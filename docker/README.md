@@ -80,6 +80,9 @@ KMP container builds require at least PHP 8.3.36, 8.4.27, or 8.5.12 within the
 corresponding supported branch. Older PHP 8.5 releases fail even though their
 version number is higher than PHP 8.4.27. Prereleases and unreviewed minor
 branches fail. See the [PHP advisory](https://www.php.net/archive/2026.php#2026-10-21-5).
+`app/composer.json` sets `config.platform.php` to the 8.3 floor, so the
+lockfile and Dependabot updates stay installable on every supported branch.
+Raise it only when the version policy drops PHP 8.3.
 
 Update the matching PHP tag and registry-verified manifest digest in both
 `Dockerfile.base` and `Dockerfile.prod`. Rebuilding a digest-pinned image or

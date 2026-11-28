@@ -39,7 +39,7 @@
         "setasign/fpdi": "^2.6.4",
         "smalot/pdfparser": "^2.12.3",
         "symfony/process": "^7.4.22",
-        "symfony/yaml": "^8.1"
+        "symfony/yaml": "^7.4"
     },
     "require-dev": {
         "cakephp/bake": "^3.8",
@@ -87,6 +87,9 @@
             "dealerdirect/phpcodesniffer-composer-installer": true,
             "dereuromark/cakephp-file-storage": true,
             "infection/extension-installer": false
+        },
+        "platform": {
+            "php": "8.3.36"
         },
         "platform-check": true,
         "sort-packages": true
