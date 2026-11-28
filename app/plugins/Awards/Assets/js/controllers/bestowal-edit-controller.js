@@ -242,7 +242,8 @@ class AwardsBestowalEditForm extends Controller {
         for (const label of this.adHocLabelTargets) {
             label.textContent = quick ? label.dataset.quickLabel : label.dataset.fullLabel;
         }
-        this.updateGatherings();
+        // Each mode offers different gatherings; a retained future gathering cannot record a given award.
+        this.resetGatheringSelection();
         if (!quick) {
             this.updateCourtSlots();
         }
@@ -1496,6 +1497,11 @@ class AwardsBestowalEditForm extends Controller {
 
     /** Include or exclude past gatherings in the gathering picker. */
     onIncludePastGatheringsChange() {
+        this.resetGatheringSelection();
+    }
+
+    /** Clear the committed gathering and refresh choices for the current filters. */
+    resetGatheringSelection() {
         if (!this.hasPlanToGiveGatheringTarget) {
             return;
         }
