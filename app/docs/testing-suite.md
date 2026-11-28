@@ -105,7 +105,11 @@ before changing them.
 
 The installer prefers the HTTPS Kernel.org mirror registered in
 [Ubuntu's official archive mirror list](https://launchpad.net/ubuntu/+archivemirrors),
-retaining the runner's Azure/Ubuntu mirrors as fallbacks. It changes only the
+retaining the runner's Azure/Ubuntu mirrors as fallbacks. Before installing, it
+fetches each mirror's signed `InRelease` index for the runner's suite with a
+10-second limit and lists only the mirrors that respond, failing if none do:
+APT waits out its timeout and retries for every index file on a mirror that has
+stopped responding, which alone can exceed the step timeout. It changes only the
 hosted mirror list and bounded network settings; Ubuntu suites, components,
 archive keyrings, and signature checks stay intact. APT index failures block
 installation instead of silently reusing stale indexes. The lockfile-installed
