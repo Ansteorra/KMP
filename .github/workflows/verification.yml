@@ -1,8 +1,6 @@
 name: Nightly / UAT Verification
 
 on:
-  schedule:
-    - cron: "30 3 * * *"
   workflow_dispatch:
     inputs:
       ref:

@@ -92,15 +92,16 @@ rerun after a successful reset; do not add competing resets inside scenarios. Sc
 Mailpit assertions with unique fixture tokens so background work from another scenario cannot
 satisfy them accidentally.
 
-Nightly verification runs Drive-enabled UAT on Chromium, Firefox and WebKit in
-sequence, with a fresh fixture reset for each browser. The destructive platform
+The manually dispatched `Nightly / UAT Verification` workflow runs Drive-enabled
+UAT on Chromium, Firefox and WebKit in sequence, with a fresh fixture reset for
+each browser. It has no schedule; run it against the exact candidate SHA. The destructive platform
 lane runs separately on Chromium with its own reset and administrative worker.
 Smoke/journey and PHP contracts retain the default Frames/Streams fallback.
 
 Hosted browser jobs use the explicit `ubuntu-24.04` runner and
 `.github/scripts/install-playwright-browser.sh` before building or starting the
 Docker test stack. Keep the runner pin and shared installer aligned across smoke,
-journey, and nightly UAT; review dependency installation and all browser lanes
+journey, and full UAT; review dependency installation and all browser lanes
 before changing them.
 
 The installer prefers the HTTPS Kernel.org mirror registered in
