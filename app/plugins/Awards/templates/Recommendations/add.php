@@ -22,6 +22,7 @@ $this->KMP->endBlock(); ?>
         ]),
         'data-action' => 'submit->awards-rec-add#submit',
         'data-awards-rec-add-award-list-url-value' => $this->URL->build(['controller' => 'Awards', 'action' => 'awardsByDomain', 'plugin' => "Awards"]),
+        'data-awards-rec-add-all-awards-url-value' => $this->URL->build(['controller' => 'Awards', 'action' => 'allAwardsForSearch', 'plugin' => "Awards"]),
         'data-awards-rec-add-gatherings-url-value' => $this->URL->build(['controller' => 'Recommendations', 'action' => 'gatheringsForAward', 'plugin' => 'Awards'])
     ]) ?>
     <fieldset>
@@ -69,6 +70,45 @@ $this->KMP->endBlock(); ?>
                 'data-action' => 'ready->awards-rec-add#acConnected'
             ]
         );
+        ?>
+
+        <!-- Award Name Search Box -->
+        <div class="mb-3">
+            <label class="form-label" for="award_search">Award Name Search</label>
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    class="form-control" 
+                    id="award_search" 
+                    placeholder="Type award name or browse category below..."
+                    data-awards-rec-add-target="searchInput"
+                    data-action="keyup->awards-rec-add#onSearchInput"
+                    autocomplete="off"
+                />
+                <button 
+                    class="btn btn-outline-secondary" 
+                    type="button" 
+                    id="clear-search"
+                    data-action="click->awards-rec-add#clearSearch"
+                >
+                    Clear
+                </button>
+            </div>
+            <small class="form-text text-muted">
+                Tip: Search for award by name, or use the Award Type dropdown below to browse by category
+            </small>
+        </div>
+
+        <!-- ARIA live region for search result announcements to screen readers -->
+        <div 
+            id="award-search-results"
+            role="status"
+            aria-live="polite"
+            aria-label="Award search results"
+            class="sr-only"
+        ></div>
+
+        <?php
         echo $this->KMP->comboBoxControl(
             $this->Form,
             'domain_name',

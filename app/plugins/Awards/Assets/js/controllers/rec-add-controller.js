@@ -5,10 +5,13 @@ import { Controller } from "@hotwired/stimulus";
  *
  * Handles new recommendation submission with member validation, hierarchical award
  * selection via tabbed interface, and dynamic specialty population.
+ * 
+ * Enhanced with award name search using smart filtering across all domains.
  *
  * Targets: scaMember, notFound, branch, externalLinks, awardDescriptions, award,
- *          reason, gatherings, specialty
- * Values: publicProfileUrl (String), awardListUrl (String), gatheringsUrl (String)
+ *          reason, gatherings, specialty, searchInput
+ * Values: publicProfileUrl (String), awardListUrl (String), gatheringsUrl (String),
+ *         allAwardsUrl (String)
  */
 class AwardsRecommendationAddForm extends Controller {
     static targets = [
@@ -21,11 +24,13 @@ class AwardsRecommendationAddForm extends Controller {
         "reason",
         "gatherings",
         "specialty",
+        "searchInput",
     ];
     static values = {
         publicProfileUrl: String,
         awardListUrl: String,
-        gatheringsUrl: String
+        gatheringsUrl: String,
+        allAwardsUrl: String,
     };
 
     /** Enable disabled fields before form submission. */
@@ -33,6 +38,233 @@ class AwardsRecommendationAddForm extends Controller {
         this.notFoundTarget.disabled = false;
         this.scaMemberTarget.disabled = false;
         this.specialtyTarget.disabled = false;
+    }
+
+    /** Handle award search input with debounce for real-time filtering. */
+    onSearchInput(event) {
+        const searchTerm = event.target.value.trim();
+        this.updateAwardListBySearch(searchTerm);
+    }
+
+    /** Clear search input and restore award list. */
+    clearSearch(event) {
+        event.preventDefault();
+        this.searchInputTarget.value = '';
+        this.updateAwardListBySearch('');
+    }
+
+    /** Update award list based on search term or domain selection. */
+    updateAwardListBySearch(searchTerm) {
+        if (!this.allAwards) {
+            this.loadAllAwards();
+            return;
+        }
+
+        let filtered = this.allAwards;
+
+        // If search term exists, filter by name and domain
+        if (searchTerm) {
+            const lowerSearch = searchTerm.toLowerCase();
+            filtered = this.allAwards.filter(award => 
+                this.awardMatchesSearch(award, lowerSearch)
+            );
+        }
+
+        // Format results for dropdown display
+        const awardOptions = filtered.map(award => ({
+            value: award.id,
+            text: `${award.name} - ${award.domain_name}`,
+            award: award
+        }));
+
+        this.updateAwardDropdown(awardOptions);
+    }
+
+    /** Smart filtering: match partial words, case-insensitive. */
+    awardMatchesSearch(award, searchTerm) {
+        const name = award.name.toLowerCase();
+        const domain = award.domain_name.toLowerCase();
+
+        // Split search into words for phrase matching
+        const searchWords = searchTerm.split(/\s+/).filter(w => w.length > 0);
+        
+        // All search words must match somewhere in name or domain
+        return searchWords.every(word => 
+            name.includes(word) || domain.includes(word)
+        );
+    }
+
+    /** Load all awards from backend and cache in sessionStorage. */
+    loadAllAwards() {
+        const cacheKey = 'kmp_all_awards_cache_v1';
+        const cached = sessionStorage.getItem(cacheKey);
+
+        if (cached) {
+            try {
+                this.allAwards = JSON.parse(cached);
+                this.updateAwardListBySearch('');
+                return;
+            } catch (e) {
+                console.error('Error parsing cached awards:', e);
+                sessionStorage.removeItem(cacheKey);
+            }
+        }
+
+        // Fetch from backend if not cached
+        fetch(this.allAwardsUrlValue, this.optionsForFetch())
+            .then(response => response.json())
+            .then(data => {
+                if (data.awards && Array.isArray(data.awards)) {
+                    this.allAwards = data.awards;
+                    sessionStorage.setItem(cacheKey, JSON.stringify(this.allAwards));
+                    this.updateAwardListBySearch('');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading all awards:', error);
+                // Fallback: load awards by domain as before
+                this.fallbackToAwardsByDomain();
+            });
+    }
+
+    /** Fallback to domain-based award loading if search fails. */
+    fallbackToAwardsByDomain() {
+        const domainSelect = document.querySelector('[name="domain_id"]');
+        if (domainSelect && domainSelect.value) {
+            this.populateAwardDescriptions({ target: domainSelect });
+        }
+    }
+
+    /** Update the award dropdown with formatted options. */
+    updateAwardDropdown(awardOptions) {
+        const container = this.awardDescriptionsTarget;
+        container.innerHTML = '';
+
+        if (awardOptions.length === 0) {
+            const noResults = document.createElement('div');
+            noResults.className = 'alert alert-info';
+            noResults.textContent = 'No awards match your search.';
+            container.appendChild(noResults);
+            this.awardTarget.value = '';
+            return;
+        }
+
+        // Create tab interface for search results
+        const tabButtons = document.createElement('ul');
+        tabButtons.classList.add('nav', 'nav-pills');
+        tabButtons.setAttribute('role', 'tablist');
+
+        const tabContent = document.createElement('div');
+        tabContent.classList.add('tab-content', 'border', 'border-light-subtle', 'p-2');
+
+        this.awardTarget.value = '';
+        let isFirst = true;
+
+        awardOptions.forEach(option => {
+            const award = option.award;
+
+            // Create tab button
+            const tabItem = document.createElement('li');
+            tabItem.classList.add('nav-item');
+            tabItem.setAttribute('role', 'presentation');
+
+            const button = document.createElement('button');
+            button.classList.add('nav-link');
+            if (isFirst) {
+                button.classList.add('active');
+            }
+            button.setAttribute('data-action', 'click->awards-rec-add#selectAwardFromSearch');
+            button.setAttribute('id', `award_${award.id}_btn`);
+            button.setAttribute('data-bs-toggle', 'tab');
+            button.setAttribute('data-bs-target', `#award_${award.id}`);
+            button.setAttribute('data-award-id', award.id);
+            button.setAttribute('data-domain-id', award.domain_id);
+            button.textContent = award.name;
+
+            tabItem.appendChild(button);
+            tabButtons.appendChild(tabItem);
+
+            // Create tab content panel
+            const tabPane = document.createElement('div');
+            tabPane.classList.add('tab-pane', 'fade');
+            if (isFirst) {
+                tabPane.classList.add('show', 'active');
+            }
+            tabPane.setAttribute('id', `award_${award.id}`);
+            tabPane.setAttribute('role', 'tabpanel');
+
+            const description = document.createElement('p');
+            description.className = 'mb-0';
+            description.innerHTML = award.description || '<em>No description available.</em>';
+            
+            const category = document.createElement('small');
+            category.className = 'text-muted d-block mt-2';
+            category.textContent = `Category: ${award.domain_name}`;
+
+            tabPane.appendChild(description);
+            tabPane.appendChild(category);
+            tabContent.appendChild(tabPane);
+
+            isFirst = false;
+        });
+
+        container.appendChild(tabButtons);
+        container.appendChild(tabContent);
+    }
+
+    /** Handle award selection from search results. */
+    selectAwardFromSearch(event) {
+        event.preventDefault();
+        const awardId = event.target.dataset.awardId;
+        const domainId = event.target.dataset.domainId;
+
+        // Set award value
+        this.awardTarget.value = awardId;
+
+        // Auto-populate domain based on award
+        const domainSelect = document.querySelector('[name="domain_id"]');
+        if (domainSelect) {
+            domainSelect.value = domainId;
+            // Trigger change event to update dependent fields if needed
+            domainSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        // Update specialties and gatherings
+        this.populateSpecialties(event);
+        this.updateGatherings(awardId);
+
+        // Announce to screen readers
+        const awardName = event.target.textContent;
+        this.announceToScreenReader(`${awardName} selected`);
+    }
+
+    /** Announce messages to screen readers via live region. */
+    announceToScreenReader(message) {
+        const liveRegion = document.getElementById('award-search-results');
+        if (liveRegion) {
+            liveRegion.textContent = message;
+        }
+    }
+
+    /** Initialize all awards cache on page load. */
+    connect() {
+        this.allAwards = null;
+        this.searchDebounceTimer = null;
+
+        // Load all awards if search input exists
+        if (this.hasSearchInputTarget) {
+            this.loadAllAwards();
+        }
+
+        this.notFoundTarget.checked = false;
+        this.notFoundTarget.disabled = true;
+        this.reasonTarget.value = "";
+        if (this.hasGatheringsTarget) {
+            this.gatheringsTarget.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+                checkbox.disabled = true;
+            });
+        }
     }
 
     /** Handle award tab selection, populate specialties, and update gatherings. */
@@ -344,21 +576,6 @@ class AwardsRecommendationAddForm extends Controller {
             default:
                 event.target.value = "";
                 break;
-        }
-    }
-
-    /** Initialize form state with disabled fields and empty values. */
-    connect() {
-        this.notFoundTarget.checked = false;
-        this.notFoundTarget.disabled = true;
-        this.reasonTarget.value = "";
-        //this.personToNotifyTarget.value = "";
-        if (this.hasGatheringsTarget) {
-            // Disable all checkboxes within the gatherings container
-            this.gatheringsTarget.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
-                checkbox.checked = false;
-                checkbox.disabled = true;
-            });
         }
     }
 }

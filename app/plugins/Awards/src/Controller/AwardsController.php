@@ -58,6 +58,7 @@ class AwardsController extends AppController
 
         $this->Authentication->allowUnauthenticated([
             'awardsByDomain',
+            'allAwardsForSearch',
         ]);
     }
 
@@ -494,6 +495,50 @@ class AwardsController extends AppController
         $this->response = $this->response
             ->withType('application/json')
             ->withStringBody(json_encode($awards));
+
+        return $this->response;
+    }
+
+    /**
+     * Provide a JSON list of all active awards across all domains for search/autocomplete.
+     *
+     * Returns all active awards with their domain names, optimized for client-side filtering
+     * and caching. Used by the award recommendation form search interface.
+     *
+     * @return \Cake\Http\Response JSON response containing an array of awards with domain names.
+     */
+    public function allAwardsForSearch()
+    {
+        $this->Authorization->skipAuthorization();
+
+        $awards = $this->Awards->find()
+            ->where(['Awards.is_active' => true])
+            ->contain([
+                'Domains' => function ($q) {
+                    return $q->select(['id', 'name']);
+                },
+            ])
+            ->select([
+                'Awards.id',
+                'Awards.name',
+                'Awards.domain_id',
+            ])
+            ->orderBy(['Awards.name' => 'ASC'])
+            ->all();
+
+        // Format for client-side consumption: include domain name for display
+        $formattedAwards = $awards->map(function ($award) {
+            return [
+                'id' => $award->id,
+                'name' => $award->name,
+                'domain_id' => $award->domain_id,
+                'domain_name' => $award->domain->name ?? '',
+            ];
+        });
+
+        $this->response = $this->response
+            ->withType('application/json')
+            ->withStringBody(json_encode(['awards' => $formattedAwards->toArray()]));
 
         return $this->response;
     }
