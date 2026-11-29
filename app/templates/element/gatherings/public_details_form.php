@@ -8,7 +8,8 @@ $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
 ?>
 <?php if ($guided) : ?>
     <?php
-    $destination = (string)($this->Form->getSourceValue('website_destination') ?: 'kmp');
+    // The group's own site is the default choice; the generated page stays the recommended alternative.
+    $destination = (string)($this->Form->getSourceValue('website_destination') ?: 'external');
     $destinationHasError = $this->Form->isFieldError('website_destination');
     $destinations = [
         'external' => __("Link to your group's website"),

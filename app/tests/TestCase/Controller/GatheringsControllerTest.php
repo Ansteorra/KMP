@@ -513,7 +513,8 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $none = strpos($body, 'id="website-destination-none"');
         $this->assertNotFalse($external);
         $this->assertTrue($external < $kmp && $kmp < $none, 'Website choices keep the requested order.');
-        $this->assertMatchesRegularExpression('/id="website-destination-kmp"[^>]*checked/', $body);
+        $this->assertMatchesRegularExpression('/id="website-destination-external"[^>]*checked/', $body);
+        $this->assertDoesNotMatchRegularExpression('/id="website-destination-kmp"[^>]*checked/', $body);
         $this->assertResponseContains('Link to your group&#039;s website');
         $this->assertResponseContains(h($siteTitle) . ' auto-generated gathering page (recommended)');
         $this->assertResponseContains('Gathering webpage or local group website');
