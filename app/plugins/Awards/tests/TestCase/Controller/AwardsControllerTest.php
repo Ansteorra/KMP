@@ -30,6 +30,100 @@ class AwardsControllerTest extends HttpIntegrationTestCase
         $this->assertSame($award->description, $byId[$award->id]['description']);
     }
 
+    public function testAllAwardsForSearchReturnsActiveAwardsWithDomainNames(): void
+    {
+        $awards = $this->getTableLocator()->get('Awards.Awards');
+        $suffix = uniqid();
+
+        // Create active award
+        $activeAward = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Search Active Award ' . $suffix,
+            'abbreviation' => 'SAA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+
+        // Create inactive award (should not be returned)
+        $inactiveAward = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Search Inactive Award ' . $suffix,
+            'abbreviation' => 'SIA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => false,
+        ]));
+
+        // Test endpoint without authentication (unauthenticated access allowed)
+        $this->configRequest(['headers' => ['Authorization' => '']]);
+        $this->get('/awards/awards/all-awards-for-search');
+        $this->assertResponseOk();
+
+        $response = json_decode((string)$this->_response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertArrayHasKey('awards', $response);
+        $this->assertIsArray($response['awards']);
+
+        // Find our test award in results
+        $awardMap = array_column($response['awards'], null, 'id');
+        $this->assertArrayHasKey($activeAward->id, $awardMap);
+        $this->assertArrayNotHasKey($inactiveAward->id, $awardMap);
+
+        // Verify format: should include id, name, domain_id, domain_name
+        $result = $awardMap[$activeAward->id];
+        $this->assertSame($activeAward->id, $result['id']);
+        $this->assertSame($activeAward->name, $result['name']);
+        $this->assertSame($activeAward->domain_id, $result['domain_id']);
+        $this->assertNotEmpty($result['domain_name']);
+    }
+
+    public function testAllAwardsForSearchReturnsResultsOrderedByName(): void
+    {
+        $awards = $this->getTableLocator()->get('Awards.Awards');
+        $suffix = 'NameOrder-' . uniqid();
+
+        $award1 = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Zebra Award ' . $suffix,
+            'abbreviation' => 'ZA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+
+        $award2 = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Apple Award ' . $suffix,
+            'abbreviation' => 'AA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+
+        $this->get('/awards/awards/all-awards-for-search');
+        $this->assertResponseOk();
+
+        $response = json_decode((string)$this->_response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $awards = $response['awards'];
+
+        // Find indices of our test awards
+        $appleIdx = null;
+        $zebraIdx = null;
+        foreach ($awards as $idx => $award) {
+            if ($award['id'] === $award2->id) {
+                $appleIdx = $idx;
+            }
+            if ($award['id'] === $award1->id) {
+                $zebraIdx = $idx;
+            }
+        }
+
+        $this->assertNotNull($appleIdx, 'Apple award not found in results');
+        $this->assertNotNull($zebraIdx, 'Zebra award not found in results');
+        // Apple should come before Zebra alphabetically
+        $this->assertLessThan($zebraIdx, $appleIdx);
+    }
+
     public function testEditCanDisableAward(): void
     {
         $awards = $this->getTableLocator()->get('Awards.Awards');
