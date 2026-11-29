@@ -292,6 +292,8 @@ When('I create the gatherings lifecycle gathering', async ({ page }) => {
     await page.getByLabel('Location').fill(data.gatheringLocation);
     await page.getByLabel('Event Timezone').selectOption('America/Chicago');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    // The group website is preselected; this journey uses the generated gathering page.
+    await page.getByLabel(/auto-generated gathering page/).check();
     // Description renders through the EasyMDE markdown-editor Stimulus controller,
     // which hides the underlying <textarea> behind a CodeMirror surface. Type into
     // the editor surface (forceSync keeps the textarea in sync for submission).

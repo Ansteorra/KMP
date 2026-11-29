@@ -112,6 +112,7 @@ echo json_encode($manager->withTenant($tenant, function () use ($input) {
         await fillQuarterHourDateTime(page, 'End Date & Time', fixture.date + 'T18:00');
         await page.locator('[name="location"]').fill('Synthetic local deputy check');
         await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await page.getByLabel(/auto-generated gathering page/).check();
         await page.getByRole('button', { name: 'Continue', exact: true }).click();
         await page.getByRole('button', { name: 'Create Gathering', exact: true }).click();
         await expect(page).toHaveURL(/\/gatherings\/view\//);
