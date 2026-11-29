@@ -12,7 +12,7 @@ $fieldsByStep = [
     ['name', 'branch_id', 'gathering_type_id'],
     ['start_date', 'end_date', 'location', 'timezone', 'latitude', 'longitude'],
     [
-        'website_destination', 'website_url', 'public_page_enabled', 'description',
+        'website_destination', 'website_url', 'description',
         'preregister_url', 'preregister_closes_on',
     ],
 ];
@@ -35,8 +35,6 @@ foreach ($fieldsByStep as $index => $fields) {
         'data-gathering-form-types-by-branch-value' => json_encode($gatheringTypesByBranch),
         'data-gathering-wizard-error-step-value' => $errorStep,
         'data-gathering-wizard-empty-value' => __('Not supplied'),
-        'data-gathering-wizard-yes-value' => __('Yes'),
-        'data-gathering-wizard-no-value' => __('No'),
         'data-gathering-wizard-end-error-value' => __('End date and time must be on or after the start.'),
         'data-gathering-wizard-hosting-group-error-value' => __('Select a hosting group from the list.'),
     ]) ?>
@@ -164,10 +162,6 @@ foreach ($fieldsByStep as $index => $fields) {
                 'name' => __('Name'), 'branch_id' => __('Hosting group'), 'gathering_type_id' => __('Gathering type'),
                 'start_date' => __('Start'), 'end_date' => __('End'), 'timezone' => __('Event timezone'),
                 'location' => __('Location'), 'website_destination' => __('Calendar link'),
-                'public_page_enabled' => __(
-                    '{0} gathering page',
-                    $this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP'),
-                ),
                 'description' => __('Description'), 'preregister_url' => __('Pre-registration'),
                 'preregister_closes_on' => __('Pre-registration closes'),
             ];

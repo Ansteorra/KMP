@@ -518,6 +518,7 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('Link to your group&#039;s website');
         $this->assertResponseContains(h($siteTitle) . ' auto-generated gathering page (recommended)');
         $this->assertResponseContains('Gathering webpage or local group website');
+        $this->assertResponseNotContains('name="public_page_enabled"');
         $this->assertResponseContains('data-bs-target="#gathering-page-info"');
         $this->assertResponseContains('id="gathering-page-info"');
         $this->assertResponseContains('img/help/gathering-page-example-header.webp');
@@ -745,7 +746,8 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             'start_date' => '2027-02-10T10:00',
             'website_destination' => $choice,
             'website_url' => $submittedUrl,
-            'public_page_enabled' => $choice === 'none' ? '1' : '0',
+            // A stale checkbox value cannot add a second destination.
+            'public_page_enabled' => '1',
         ]);
         $this->assertRedirectContains('/gatherings/view/');
         $gathering = $this->getTableLocator()->get('Gatherings')->find()->where(['name' => $name])->firstOrFail();

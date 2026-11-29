@@ -20,12 +20,10 @@ describe('Gathering creation wizard', () => {
                     <label><input type="radio" name="website_destination" value="external">External</label>
                     <div id="external">
                         <input type="url" name="website_url">
-                        <input type="checkbox" name="public_page_enabled">
                     </div>
                 </section>
                 <section id="review" hidden><h2 tabindex="-1">Review</h2>
                     <dd data-field="name"></dd><dd data-field="website_destination"></dd>
-                    <dd data-field="public_page_enabled"></dd>
                 </section>
                 <button type="button" id="previous" hidden>Previous step</button>
                 <button type="button" id="next" hidden>Continue</button>
@@ -42,8 +40,6 @@ describe('Gathering creation wizard', () => {
         controller.externalFieldsTarget = document.getElementById('external');
         controller.reviewTargets = [...document.querySelectorAll('dd')];
         controller.endErrorValue = 'End must be after start.';
-        controller.yesValue = 'Yes';
-        controller.noValue = 'No';
     });
 
     afterEach(() => {
@@ -85,7 +81,6 @@ describe('Gathering creation wizard', () => {
         url.value = 'https://example.test/practice';
         controller.next();
         expect(controller.reviewTargets[1]).toHaveTextContent(url.value);
-        expect(controller.reviewTargets[2]).toHaveTextContent('No');
         expect(controller.submitButtonTarget.hidden).toBe(false);
         expect(new FormData(controller.element).get('name')).toBe('Fighter practice');
         const event = { preventDefault: jest.fn() };

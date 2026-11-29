@@ -5,7 +5,7 @@ class GatheringWizardController extends WizardControllerBase {
     static targets = ['externalFields', 'description', 'review'];
 
     static values = {
-        errorStep: Number, empty: String, yes: String, no: String, endError: String, hostingGroupError: String,
+        errorStep: Number, empty: String, endError: String, hostingGroupError: String,
     };
 
     connect() {
@@ -106,11 +106,6 @@ class GatheringWizardController extends WizardControllerBase {
             let value = field.selectedOptions?.[0]?.textContent.trim() || field.value.trim();
             if (name === 'website_destination') {
                 value = field.value === 'external' ? this.field('website_url').value.trim() : field.labels[0].textContent.trim();
-            }
-            if (name === 'public_page_enabled') {
-                const destination = this.field('website_destination').value;
-                value = destination === 'kmp' || (destination === 'external' && field.checked)
-                    ? this.yesValue : this.noValue;
             }
             if (name === 'start_date' || name === 'end_date') {
                 value ||= this.field('start_date').value;

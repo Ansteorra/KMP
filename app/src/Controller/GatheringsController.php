@@ -991,9 +991,12 @@ class GatheringsController extends AppController
             $data = $this->request->getData();
             $destination = $data['website_destination'] ?? null;
             unset($data['website_destination']);
-            if ($destination === 'kmp' || $destination === 'none') {
-                $data['website_url'] = null;
+            if (in_array($destination, ['kmp', 'external', 'none'], true)) {
+                // The calendar links to exactly one destination: the generated page or the group's site.
                 $data['public_page_enabled'] = $destination === 'kmp';
+                if ($destination !== 'external') {
+                    $data['website_url'] = null;
+                }
             }
 
             // Set the creator automatically

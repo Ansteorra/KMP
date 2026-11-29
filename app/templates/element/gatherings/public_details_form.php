@@ -66,15 +66,17 @@ $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
             : __('The kingdom calendar opens this website when you provide a URL. '
                 . 'Leave it blank to link to the enabled KMP public event page.'),
     ]) ?>
-    <?= $this->Form->control('public_page_enabled', [
-        'type' => 'checkbox',
-        'label' => $guided ? __('Also enable the {0} gathering page', $siteTitle) : __('Enable KMP public event page'),
-        'help' => $guided ? __('Keep a separate {0} page for your schedule, activities, and staff.', $siteTitle)
-            : __('You can preview the page after saving. Publishing to the kingdom calendar is a separate step. '
-                . 'If both website options are blank or off, a published event appears without a website link.'),
-    ]) ?>
     <?php if ($guided) : ?>
     </div>
+    <?php else : ?>
+        <?= $this->Form->control('public_page_enabled', [
+            'type' => 'checkbox',
+            'label' => __('Enable KMP public event page'),
+            'help' => __(
+                'You can preview the page after saving. Publishing to the kingdom calendar is a separate step. '
+                . 'If both website options are blank or off, a published event appears without a website link.',
+            ),
+        ]) ?>
     <?php endif; ?>
     <?= $this->Form->label('description', __('Event description'), ['class' => 'form-label mb-1']) ?>
     <p id="description-help" class="form-text mt-0 mb-2">
