@@ -857,7 +857,7 @@ class GridViewController extends Controller {
         if (!actions) {
             actions = document.createElement('div')
             actions.dataset.viewActionsContainer = ''
-            actions.className = 'btn-group flex-shrink-0 mb-1'
+            actions.className = 'dropdown flex-shrink-0 mb-1'
             container.after(actions)
         }
         const focusedControl = document.activeElement

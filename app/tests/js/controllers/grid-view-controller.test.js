@@ -619,8 +619,10 @@ describe('GridViewController', () => {
         expect(active).toHaveAttribute('aria-controls', 'members-table');
         expect(active.tabIndex).toBe(0);
         expect(container.querySelector('[data-bs-toggle="dropdown"]')).toBeNull();
-        expect(controller.element.querySelector('[data-view-actions-container] [data-bs-toggle="dropdown"]'))
-            .toHaveAccessibleName('View options: Royal visits');
+        const actions = controller.element.querySelector('[data-view-actions-container]');
+        expect(actions).toHaveClass('dropdown');
+        expect(actions).not.toHaveClass('btn-group');
+        expect(actions.querySelector('[data-bs-toggle="dropdown"]')).toHaveAccessibleName('View options: Royal visits');
         expect(controller.element.querySelector('turbo-frame')).toHaveAttribute('aria-labelledby', active.id);
         controller.state.view.currentId = null;
         controller.updateViewTabs();
