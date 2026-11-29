@@ -121,21 +121,25 @@ foreach ($fieldsByStep as $index => $fields) {
         <h2 id="gathering-when-where" class="h5" tabindex="-1"><?= __('When and where will it happen?') ?></h2>
         <div class="row">
             <div class="col-md-6">
-                <?= $this->Form->control('start_date', [
-                    'type' => 'datetime-local',
-                    'required' => true,
-                    'data-gathering-form-target' => 'startDate',
-                    'data-action' => 'change->gathering-form#startDateChanged',
+                <?= $this->element('quarter_hour_datetime', [
+                    'field' => 'start_date',
                     'label' => __('Start Date & Time'),
+                    'required' => true,
+                    'inputAttributes' => [
+                        'data-gathering-form-target' => 'startDate',
+                        'data-action' => 'change->gathering-form#startDateChanged',
+                    ],
                 ]) ?>
             </div>
             <div class="col-md-6">
-                <?= $this->Form->control('end_date', [
-                    'type' => 'datetime-local',
-                    'data-gathering-form-target' => 'endDate',
-                    'data-action' => 'change->gathering-form#endDateChanged',
+                <?= $this->element('quarter_hour_datetime', [
+                    'field' => 'end_date',
                     'label' => __('End Date & Time'),
                     'help' => __('Leave blank to use the start time.'),
+                    'inputAttributes' => [
+                        'data-gathering-form-target' => 'endDate',
+                        'data-action' => 'change->gathering-form#endDateChanged',
+                    ],
                 ]) ?>
             </div>
         </div>
@@ -160,7 +164,10 @@ foreach ($fieldsByStep as $index => $fields) {
                 'name' => __('Name'), 'branch_id' => __('Hosting group'), 'gathering_type_id' => __('Gathering type'),
                 'start_date' => __('Start'), 'end_date' => __('End'), 'timezone' => __('Event timezone'),
                 'location' => __('Location'), 'website_destination' => __('Calendar link'),
-                'public_page_enabled' => __('KMP public page'),
+                'public_page_enabled' => __(
+                    '{0} gathering page',
+                    $this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP'),
+                ),
                 'description' => __('Description'), 'preregister_url' => __('Pre-registration'),
                 'preregister_closes_on' => __('Pre-registration closes'),
             ];
@@ -182,4 +189,5 @@ foreach ($fieldsByStep as $index => $fields) {
         'submitOptions' => ['data-gathering-form-target' => 'submitButton'],
     ]) ?>
     <?= $this->Form->end() ?>
+    <?= $this->element('gatherings/public_page_info_modal') ?>
 </div>

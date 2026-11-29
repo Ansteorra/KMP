@@ -11,6 +11,7 @@ use Cake\I18n\Date;
 use Cake\I18n\DateTime;
 use Cake\I18n\I18n;
 use Cake\View\Helper;
+use DateTimeInterface;
 use IntlDateFormatter;
 use Locale;
 
@@ -38,9 +39,9 @@ class TimezoneHelper extends Helper
     /**
      * Current user/member for timezone resolution
      *
-     * @var \App\Model\Entity\Member|array|null
+     * @var mixed Member entity, identity, array, or null
      */
-    protected $currentUser = null;
+    protected mixed $currentUser = null;
 
     /**
      * Initialize helper
@@ -475,5 +476,58 @@ class TimezoneHelper extends Helper
         }
 
         return TzHelper::getTimezoneList();
+    }
+
+    /**
+     * Quarter-hour time choices keyed by 24-hour `HH:MM` value.
+     *
+     * @param string|null $retain Existing off-quarter `HH:MM` value to keep selectable
+     * @return array<string, string>
+     */
+    public function quarterHourOptions(?string $retain = null): array
+    {
+        $times = [];
+        for ($minutes = 0; $minutes < 1440; $minutes += 15) {
+            $times[sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60)] = $this->timeOptionLabel($minutes);
+        }
+        $validRetain = $retain !== null && preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $retain, $parts);
+        if ($validRetain && !isset($times[$retain])) {
+            $times[$retain] = $this->timeOptionLabel((int)$parts[1] * 60 + (int)$parts[2]);
+            ksort($times);
+        }
+
+        return $times;
+    }
+
+    /**
+     * Split a datetime-local value or date object into `date` and `time` input parts.
+     *
+     * @param mixed $value `Y-m-d\TH:i` string, `Y-m-d H:i[:s]` string, or DateTimeInterface
+     * @return array{date: string, time: string}
+     */
+    public function dateTimeInputParts(mixed $value): array
+    {
+        if ($value instanceof DateTimeInterface) {
+            $value = $value->format('Y-m-d\TH:i');
+        }
+        $value = is_string($value) ? str_replace(' ', 'T', trim($value)) : '';
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/', $value, $parts)) {
+            return ['date' => '', 'time' => ''];
+        }
+
+        return ['date' => $parts[1], 'time' => $parts[2]];
+    }
+
+    /**
+     * Display label for a time of day, such as `9:15 AM`.
+     *
+     * @param int $minutes Minutes after midnight
+     * @return string
+     */
+    public function timeOptionLabel(int $minutes): string
+    {
+        $hour = intdiv($minutes, 60);
+
+        return sprintf('%d:%02d %s', $hour % 12 ?: 12, $minutes % 60, $hour < 12 ? 'AM' : 'PM');
     }
 }

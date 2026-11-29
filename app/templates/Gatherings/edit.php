@@ -3,8 +3,8 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Gathering $gathering
- * @var \App\Model\Entity\Branch[] $branches
- * @var \App\Model\Entity\GatheringType[] $gatheringTypes
+ * @var array<\App\Model\Entity\Branch> $branches
+ * @var array<\App\Model\Entity\GatheringType> $gatheringTypes
  * @var bool $lockBranch Whether the branch field should be locked (non-editable)
  * @var int $branchCount Number of branches available to the user
  */
@@ -13,17 +13,17 @@ $lockBranch = $lockBranch ?? false;
 $branchCount = $branchCount ?? count($branches);
 ?>
 <?php
-$this->extend("/layout/TwitterBootstrap/dashboard");
+$this->extend('/layout/TwitterBootstrap/dashboard');
 
-echo $this->KMP->startBlock("title");
-echo $this->KMP->getAppSetting("KMP.ShortSiteTitle") . ': Edit Gathering - ' . $gathering->name;
+echo $this->KMP->startBlock('title');
+echo $this->KMP->getAppSetting('KMP.ShortSiteTitle') . ': Edit Gathering - ' . $gathering->name;
 $this->KMP->endBlock();
 ?>
 
 <div class="gatherings form content">
     <?= $this->Form->create($gathering, [
         'data-controller' => 'gathering-form',
-        'data-action' => 'submit->gathering-form#validateForm'
+        'data-action' => 'submit->gathering-form#validateForm',
     ]) ?>
     <fieldset>
         <legend><?= $this->element('backButton') ?> <?= __('Edit Gathering') ?></legend>
@@ -32,13 +32,13 @@ $this->KMP->endBlock();
             <?= $this->Form->control('name', [
                 'required' => true,
                 'class' => 'form-control',
-                'data-gathering-form-target' => 'name'
+                'data-gathering-form-target' => 'name',
             ]) ?>
         </div>
 
         <div class="row">
             <div class="col-md-6 mb-3">
-                <?php if ($lockBranch): ?>
+                <?php if ($lockBranch) : ?>
                     <?= $this->Form->control('branch_id', [
                         'options' => $branches,
                         'empty' => false,
@@ -50,7 +50,7 @@ $this->KMP->endBlock();
                     <small class="form-text text-muted">
                         <?= __('Branch cannot be changed based on your permissions.') ?>
                     </small>
-                <?php elseif ($branchCount > 1): ?>
+                <?php elseif ($branchCount > 1) : ?>
                     <?php
                     $acAttrs = [];
                     if (!empty($gathering->branch_id) && !empty($gathering->branch)) {
@@ -67,10 +67,10 @@ $this->KMP->endBlock();
                         __('Branch'),
                         true,
                         false,
-                        $acAttrs
+                        $acAttrs,
                     );
                     ?>
-                <?php else: ?>
+                <?php else : ?>
                     <?= $this->Form->control('branch_id', [
                         'options' => $branches,
                         'empty' => __('-- Select Branch --'),
@@ -95,32 +95,33 @@ $this->KMP->endBlock();
 
         <div class="row">
             <div class="col-md-6 mb-3">
-                <?= $this->Form->control('start_date', [
-                    'type' => 'datetime-local',
+                <?= $this->element('quarter_hour_datetime', [
+                    'field' => 'start_date',
+                    'label' => __('Start Date & Time'),
                     'required' => true,
-                    'class' => 'form-control',
-                    'value' => $this->Timezone->forInput($gathering->start_date, null, null, $gathering),
-                    'data-gathering-form-target' => 'startDate',
-                    'data-action' => 'change->gathering-form#validateDates',
-                    'label' => 'Start Date & Time'
+                    'value' => $this->getRequest()->getData('start_date')
+                        ?? $this->Timezone->forInput($gathering->start_date, null, null, $gathering),
+                    'help' => __('Times shown in {0}', !empty($gathering->timezone)
+                        ? $gathering->timezone : __('your timezone')),
+                    'inputAttributes' => [
+                        'data-gathering-form-target' => 'startDate',
+                        'data-action' => 'change->gathering-form#validateDates',
+                    ],
                 ]) ?>
-                <small class="form-text text-muted">
-                    Times shown in <?= !empty($gathering->timezone) ? h($gathering->timezone) : 'your timezone' ?>
-                </small>
             </div>
             <div class="col-md-6 mb-3">
-                <?= $this->Form->control('end_date', [
-                    'type' => 'datetime-local',
+                <?= $this->element('quarter_hour_datetime', [
+                    'field' => 'end_date',
+                    'label' => __('End Date & Time'),
                     'required' => true,
-                    'class' => 'form-control',
-                    'value' => $this->Timezone->forInput($gathering->end_date, null, null, $gathering),
-                    'data-gathering-form-target' => 'endDate',
-                    'data-action' => 'change->gathering-form#validateDates',
-                    'label' => 'End Date & Time'
+                    'value' => $this->getRequest()->getData('end_date')
+                        ?? $this->Timezone->forInput($gathering->end_date, null, null, $gathering),
+                    'help' => __('End date must be on or after start date.'),
+                    'inputAttributes' => [
+                        'data-gathering-form-target' => 'endDate',
+                        'data-action' => 'change->gathering-form#validateDates',
+                    ],
                 ]) ?>
-                <small class="form-text text-muted">
-                    End date must be on or after start date.
-                </small>
             </div>
         </div>
 
@@ -132,10 +133,13 @@ $this->KMP->endBlock();
                 'options' => $this->Timezone->getTimezoneOptions(),
                 'empty' => sprintf('(Use User Timezone: %s)', $this->Timezone->getUserTimezone()),
                 'class' => 'form-select',
-                'label' => 'Event Timezone'
+                'label' => 'Event Timezone',
             ]) ?>
             <small class="form-text text-muted">
-                <?= __('Set the timezone for this event based on its location. If not set, times will display in each user\'s timezone.') ?>
+                <?= __(
+                    'Set the timezone for this event based on its location. '
+                    . "If not set, times will display in each user's timezone.",
+                ) ?>
             </small>
         </div>
     </fieldset>
@@ -144,9 +148,13 @@ $this->KMP->endBlock();
     <div class="mt-3">
         <?= $this->Form->button(__('Save Changes'), [
             'class' => 'btn btn-primary',
-            'data-gathering-form-target' => 'submitButton'
+            'data-gathering-form-target' => 'submitButton',
         ]) ?>
-        <?= $this->Html->link(__('Cancel'), ['action' => 'view', $gathering->public_id], ['class' => 'btn btn-secondary']) ?>
+        <?= $this->Html->link(
+            __('Cancel'),
+            ['action' => 'view', $gathering->public_id],
+            ['class' => 'btn btn-secondary'],
+        ) ?>
     </div>
     <?= $this->Form->end() ?>
 </div>

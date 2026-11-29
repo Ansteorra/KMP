@@ -4,28 +4,53 @@ declare(strict_types=1);
 /** @var \App\View\AppView $this */
 $guided = $guided ?? false;
 $descriptionHasError = $this->Form->isFieldError('description');
+$siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
 ?>
 <?php if ($guided) : ?>
+    <?php
+    $destination = (string)($this->Form->getSourceValue('website_destination') ?: 'kmp');
+    $destinationHasError = $this->Form->isFieldError('website_destination');
+    $destinations = [
+        'external' => __("Link to your group's website"),
+        'kmp' => __('{0} auto-generated gathering page (recommended)', $siteTitle),
+        'none' => __('Show the gathering without a website link'),
+    ];
+    ?>
 <section class="border rounded p-3 mb-3" id="gathering-wizard-step-3" aria-labelledby="gathering-public-details"
     data-gathering-wizard-target="panel">
     <h2 id="gathering-public-details" class="h5" tabindex="-1"><?= __('What should visitors see?') ?></h2>
-    <fieldset class="mb-3" data-action="change->gathering-wizard#updateWebsite">
+    <fieldset class="mb-3" data-action="change->gathering-wizard#updateWebsite"
+        aria-describedby="website-destination-help<?= $destinationHasError ? ' website-destination-error' : '' ?>">
         <legend class="h6"><?= __('Where should the kingdom calendar link to this gathering?') ?></legend>
         <p class="form-text">
-            <?= __('KMP can host a page with your event details, schedule, activities, and staff.') ?>
+            <?= __('{0} can host a page with your event details, schedule, activities, and staff.', h($siteTitle)) ?>
         </p>
-        <?= $this->Form->control('website_destination', [
-            'type' => 'radio',
-            'label' => false,
-            'default' => 'kmp',
-            'required' => true,
-            'options' => [
-                'kmp' => __('Use the KMP public page (recommended)'),
-                'external' => __('Link to another website'),
-                'none' => __('Show the gathering without a website link'),
-            ],
-            'help' => __('This choice applies after the gathering is published to the kingdom calendar.'),
-        ]) ?>
+        <?php foreach ($destinations as $value => $optionLabel) : ?>
+            <?php $checkedAttribute = $value === $destination ? ' checked' : ''; ?>
+            <div class="form-check">
+                <input class="form-check-input<?= $destinationHasError ? ' is-invalid' : '' ?>" type="radio"
+                    name="website_destination" id="website-destination-<?= h($value) ?>" value="<?= h($value) ?>"
+                    required<?= $checkedAttribute ?>>
+                <label class="form-check-label" for="website-destination-<?= h($value) ?>">
+                    <?= h($optionLabel) ?>
+                </label>
+                <?php if ($value === 'kmp') : ?>
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline"
+                        data-bs-toggle="modal" data-bs-target="#gathering-page-info" aria-haspopup="dialog">
+                        <?= $this->Icon->render('info-circle') ?> <?= __('Learn more') ?><span
+                            class="visually-hidden"> <?= __('about the {0} gathering page', h($siteTitle)) ?></span>
+                    </button>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+        <p class="form-text mb-0" id="website-destination-help">
+            <?= __('This choice applies after the gathering is published to the kingdom calendar.') ?>
+        </p>
+        <?php if ($destinationHasError) : ?>
+            <div class="invalid-feedback d-block" id="website-destination-error">
+                <?= h(implode(' ', (array)$this->Form->getContext()->error('website_destination'))) ?>
+            </div>
+        <?php endif; ?>
     </fieldset>
     <div data-gathering-wizard-target="externalFields">
 <?php else : ?>
@@ -34,7 +59,7 @@ $descriptionHasError = $this->Form->isFieldError('description');
 <?php endif; ?>
     <?= $this->Form->control('website_url', [
         'type' => 'url',
-        'label' => $guided ? __('External event website') : __('External event website (optional)'),
+        'label' => $guided ? __('Gathering webpage or local group website') : __('External event website (optional)'),
         'placeholder' => 'https://…',
         'help' => $guided ? __('Enter the full URL, starting with https:// or http://.')
             : __('The kingdom calendar opens this website when you provide a URL. '
@@ -42,8 +67,8 @@ $descriptionHasError = $this->Form->isFieldError('description');
     ]) ?>
     <?= $this->Form->control('public_page_enabled', [
         'type' => 'checkbox',
-        'label' => $guided ? __('Also enable a KMP public event page') : __('Enable KMP public event page'),
-        'help' => $guided ? __('Keep a separate KMP page for your schedule, activities, and staff.')
+        'label' => $guided ? __('Also enable the {0} gathering page', $siteTitle) : __('Enable KMP public event page'),
+        'help' => $guided ? __('Keep a separate {0} page for your schedule, activities, and staff.', $siteTitle)
             : __('You can preview the page after saving. Publishing to the kingdom calendar is a separate step. '
                 . 'If both website options are blank or off, a published event appears without a website link.'),
     ]) ?>

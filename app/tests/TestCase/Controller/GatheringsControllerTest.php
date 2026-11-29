@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\KMP\GridColumns\GatheringsGridColumns;
+use App\KMP\StaticHelpers;
 use App\KMP\Telemetry\RequestQueryCounter;
 use App\KMP\TimezoneHelper;
 use App\Model\Entity\ActionItem;
@@ -505,7 +506,24 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->get('/gatherings/add');
         $this->assertResponseOk();
         $this->assertResponseContains('gathering-form gathering-wizard');
-        $this->assertResponseContains('Use the KMP public page (recommended)');
+        $siteTitle = StaticHelpers::getAppSetting('KMP.ShortSiteTitle', 'KMP');
+        $body = (string)$this->_response->getBody();
+        $external = strpos($body, 'id="website-destination-external"');
+        $kmp = strpos($body, 'id="website-destination-kmp"');
+        $none = strpos($body, 'id="website-destination-none"');
+        $this->assertNotFalse($external);
+        $this->assertTrue($external < $kmp && $kmp < $none, 'Website choices keep the requested order.');
+        $this->assertMatchesRegularExpression('/id="website-destination-kmp"[^>]*checked/', $body);
+        $this->assertResponseContains('Link to your group&#039;s website');
+        $this->assertResponseContains(h($siteTitle) . ' auto-generated gathering page (recommended)');
+        $this->assertResponseContains('Gathering webpage or local group website');
+        $this->assertResponseContains('data-bs-target="#gathering-page-info"');
+        $this->assertResponseContains('id="gathering-page-info"');
+        $this->assertResponseContains('img/help/gathering-page-example-header.webp');
+        $this->assertResponseContains('data-controller="quarter-hour-datetime" data-datetime-field="start_date"');
+        $this->assertResponseContains('<option value="09:15">');
+        $this->assertResponseNotContains('<option value="09:10">');
+        $this->assertResponseNotContains('type="datetime-local"');
         $this->assertResponseContains('Review your gathering');
         $this->assertResponseContains('Add Gathering');
 
@@ -794,6 +812,13 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->get('/gatherings/edit/1');
         $this->assertResponseOk();
         $this->assertResponseContains('Edit Gathering');
+        $this->assertResponseContains('data-datetime-field="start_date"');
+        $this->assertResponseContains('data-datetime-field="end_date"');
+        $this->assertMatchesRegularExpression(
+            '/<input type="hidden" name="start_date"[^>]*value="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}"/',
+            (string)$this->_response->getBody(),
+        );
+        $this->assertResponseNotContains('type="datetime-local"');
     }
 
     /**

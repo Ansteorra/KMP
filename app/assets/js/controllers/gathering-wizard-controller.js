@@ -57,7 +57,10 @@ class GatheringWizardController extends WizardControllerBase {
         const panel = this.panelTargets[step - 1];
         const start = this.field('start_date');
         const end = this.field('end_date');
-        end.setCustomValidity(start.value && end.value && end.value < start.value ? this.endErrorValue : '');
+        const endControl = this.element.querySelector(
+            '[data-datetime-field="end_date"] [data-quarter-hour-datetime-target="date"]',
+        ) ?? end;
+        endControl.setCustomValidity(start.value && end.value && end.value < start.value ? this.endErrorValue : '');
         const hostingGroup = panel.querySelector('[name="branch_name-Disp"]:enabled');
         if (hostingGroup) {
             const selectedBranch = panel.querySelector('[name="branch_id"]:enabled');
@@ -84,6 +87,10 @@ class GatheringWizardController extends WizardControllerBase {
         if (name === 'branch_id') {
             return this.element.querySelector('[data-gathering-form-target="branchAutocomplete"]:enabled [role="combobox"]')
                 ?? this.element.querySelector('select[name="branch_id"]');
+        }
+        if (name === 'start_date' || name === 'end_date') {
+            // The quarter-hour date/time controls submit through a hidden combined field.
+            return this.element.querySelector(`input[name="${name}"]`);
         }
 
         return this.element.querySelector(`[name="${name}"]:not([type="hidden"])`);

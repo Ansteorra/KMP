@@ -93,6 +93,41 @@ describe('Gathering creation wizard', () => {
         expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
+    test('validates quarter-hour date and time groups through their combined fields', () => {
+        controller.panelTargets[1].innerHTML = `
+            <h2 tabindex="-1">When and where</h2>
+            <fieldset data-datetime-field="start_date">
+                <input type="date" data-quarter-hour-datetime-target="date" required value="2027-02-10">
+                <select data-quarter-hour-datetime-target="time" required>
+                    <option value="10:00" selected>10:00 AM</option>
+                </select>
+                <input type="hidden" name="start_date" value="2027-02-10T10:00">
+            </fieldset>
+            <fieldset data-datetime-field="end_date">
+                <input type="date" data-quarter-hour-datetime-target="date" value="2027-02-10">
+                <select data-quarter-hour-datetime-target="time"><option value="09:00" selected>9:00 AM</option></select>
+                <input type="hidden" name="end_date" value="2027-02-10T09:00">
+            </fieldset>`;
+        controller.reviewTargets[0].insertAdjacentHTML('afterend', '<dd data-field="start_date"></dd>');
+        controller.reviewTargets.push(controller.element.querySelector('[data-field="start_date"]'));
+        controller.connect();
+        controller.field('name').value = 'Fighter practice';
+        controller.next();
+
+        expect(controller.field('start_date')).toHaveValue('2027-02-10T10:00');
+        const endDate = controller.element.querySelector('[data-datetime-field="end_date"] input[type="date"]');
+        controller.next();
+        expect(endDate).toHaveFocus();
+        expect(endDate.validationMessage).toBe('End must be after start.');
+
+        controller.field('end_date').value = '2027-02-10T11:00';
+        controller.next();
+        expect(endDate.validationMessage).toBe('');
+        controller.next();
+        expect(controller.element.querySelector('[data-field="start_date"]')).not.toHaveTextContent('Not supplied');
+        expect(controller.element.querySelector('[data-field="start_date"]').textContent).toMatch(/2027/);
+    });
+
     test('opens the server error step and opens an invalid optional section', () => {
         controller.panelTargets[2].insertAdjacentHTML('beforeend',
             '<details><summary>Optional</summary><div class="invalid-feedback">Bad URL</div></details>');

@@ -2,6 +2,7 @@ const { createBdd } = require('playwright-bdd');
 const { expect } = require('@playwright/test');
 const {
     clickTabAndWait,
+    fillQuarterHourDateTime,
     runAndWaitForNetworkIdle,
     runPhpJson,
     waitForGridRows,
@@ -123,6 +124,7 @@ const ensureLifecycle = () => {
 
 const futureLocalDateTime = (hoursFromNow) => {
     const date = new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
+    date.setMinutes(Math.floor(date.getMinutes() / 15) * 15, 0, 0);
     const pad = (value) => String(value).padStart(2, '0');
 
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -285,8 +287,8 @@ When('I create the gatherings lifecycle gathering', async ({ page }) => {
     await selectBranch(page, data.branchName);
     await page.locator('select[name="gathering_type_id"]').selectOption({ label: data.gatheringTypeName });
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.getByLabel('Start Date & Time').fill(data.startDate);
-    await page.getByLabel('End Date & Time').fill(data.endDate);
+    await fillQuarterHourDateTime(page, 'Start Date & Time', data.startDate);
+    await fillQuarterHourDateTime(page, 'End Date & Time', data.endDate);
     await page.getByLabel('Location').fill(data.gatheringLocation);
     await page.getByLabel('Event Timezone').selectOption('America/Chicago');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
