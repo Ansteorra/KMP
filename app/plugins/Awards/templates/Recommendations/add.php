@@ -72,35 +72,49 @@ $this->KMP->endBlock(); ?>
         );
         ?>
 
-        <!-- Award Name Search Box -->
+        <!-- Unified award search with domain filter -->
         <div class="mb-3">
-            <label class="form-label" for="award_search">Award Name Search</label>
+            <label class="form-label" for="award_search">Find an Award</label>
             <div class="input-group">
-                <input 
-                    type="text" 
-                    class="form-control" 
-                    id="award_search" 
-                    placeholder="Type award name or browse category below..."
+                <select
+                    class="form-select"
+                    id="award_domain_filter"
+                    data-awards-rec-add-target="domainFilter"
+                    data-action="change->awards-rec-add#onDomainFilterChange"
+                    aria-label="Filter by award domain"
+                >
+                    <option value="">All Domains</option>
+                    <?php foreach ($awardsDomains as $domainId => $domainName): ?>
+                        <option value="<?= $domainId ?>"><?= h($domainName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="award_search"
+                    placeholder="Search awards by name..."
                     data-awards-rec-add-target="searchInput"
                     data-action="keyup->awards-rec-add#onSearchInput"
                     autocomplete="off"
+                    aria-label="Search awards"
                 />
-                <button 
-                    class="btn btn-outline-secondary" 
-                    type="button" 
+                <button
+                    class="btn btn-outline-secondary"
+                    type="button"
                     id="clear-search"
                     data-action="click->awards-rec-add#clearSearch"
+                    aria-label="Clear search"
                 >
-                    Clear
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
             <small class="form-text text-muted">
-                Tip: Search for award by name, or use the Award Type dropdown below to browse by category
+                Select a domain to filter, or search by name across all awards
             </small>
         </div>
 
         <!-- ARIA live region for search result announcements to screen readers -->
-        <div 
+        <div
             id="award-search-results"
             role="status"
             aria-live="polite"
@@ -109,16 +123,10 @@ $this->KMP->endBlock(); ?>
         ></div>
 
         <?php
-        echo $this->KMP->comboBoxControl(
-            $this->Form,
-            'domain_name',
-            'domain_id',
-            $awardsDomains->toArray(),
-            "Award Type",
-            true,
-            false,
-            ['data-action' => 'change->awards-rec-add#populateAwardDescriptions ready->awards-rec-add#acConnected']
-        ); ?>
+        // Hidden domain field for form submission
+        echo $this->Form->hidden('domain_id', [
+            'data-awards-rec-add-target' => 'hiddenDomainId',
+        ]); ?>
         <div class="role p-3" id="award_descriptions" data-awards-rec-add-target="awardDescriptions">
 
         </div>
