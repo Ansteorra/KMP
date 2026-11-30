@@ -25,6 +25,8 @@ class AwardsRecommendationAddForm extends Controller {
         "gatherings",
         "specialty",
         "searchInput",
+        "domainFilter",
+        "hiddenDomainId",
     ];
     static values = {
         publicProfileUrl: String,
@@ -43,17 +45,34 @@ class AwardsRecommendationAddForm extends Controller {
     /** Handle award search input with debounce for real-time filtering. */
     onSearchInput(event) {
         const searchTerm = event.target.value.trim();
-        this.updateAwardListBySearch(searchTerm);
+
+        // Clear existing debounce timer
+        if (this.searchDebounceTimer) {
+            clearTimeout(this.searchDebounceTimer);
+        }
+
+        // Set a new debounce timer (200ms delay for responsive feel)
+        this.searchDebounceTimer = setTimeout(() => {
+            this.updateAwardListBySearch(searchTerm);
+            this.searchDebounceTimer = null;
+        }, 200);
     }
 
     /** Clear search input and restore award list. */
     clearSearch(event) {
         event.preventDefault();
         this.searchInputTarget.value = '';
+        this.domainFilterTarget.value = '';
         this.updateAwardListBySearch('');
     }
 
-    /** Update award list based on search term or domain selection. */
+    /** Handle domain filter change. */
+    onDomainFilterChange(event) {
+        const searchTerm = this.searchInputTarget.value.trim();
+        this.updateAwardListBySearch(searchTerm);
+    }
+
+    /** Update award list based on search term and domain filter. */
     updateAwardListBySearch(searchTerm) {
         if (!this.allAwards) {
             this.loadAllAwards();
@@ -62,10 +81,16 @@ class AwardsRecommendationAddForm extends Controller {
 
         let filtered = this.allAwards;
 
+        // Filter by domain if selected
+        const domainFilter = this.hasDomainFilterTarget ? this.domainFilterTarget.value : '';
+        if (domainFilter) {
+            filtered = filtered.filter(award => award.domain_id == domainFilter);
+        }
+
         // If search term exists, filter by name and domain
         if (searchTerm) {
             const lowerSearch = searchTerm.toLowerCase();
-            filtered = this.allAwards.filter(award => 
+            filtered = filtered.filter(award =>
                 this.awardMatchesSearch(award, lowerSearch)
             );
         }
@@ -87,9 +112,9 @@ class AwardsRecommendationAddForm extends Controller {
 
         // Split search into words for phrase matching
         const searchWords = searchTerm.split(/\s+/).filter(w => w.length > 0);
-        
+
         // All search words must match somewhere in name or domain
-        return searchWords.every(word => 
+        return searchWords.every(word =>
             name.includes(word) || domain.includes(word)
         );
     }
@@ -179,6 +204,7 @@ class AwardsRecommendationAddForm extends Controller {
             button.setAttribute('data-bs-target', `#award_${award.id}`);
             button.setAttribute('data-award-id', award.id);
             button.setAttribute('data-domain-id', award.domain_id);
+            button.setAttribute('data-award-data', JSON.stringify(award));
             button.textContent = award.name;
 
             tabItem.appendChild(button);
@@ -196,7 +222,7 @@ class AwardsRecommendationAddForm extends Controller {
             const description = document.createElement('p');
             description.className = 'mb-0';
             description.innerHTML = award.description || '<em>No description available.</em>';
-            
+
             const category = document.createElement('small');
             category.className = 'text-muted d-block mt-2';
             category.textContent = `Category: ${award.domain_name}`;
@@ -217,16 +243,21 @@ class AwardsRecommendationAddForm extends Controller {
         event.preventDefault();
         const awardId = event.target.dataset.awardId;
         const domainId = event.target.dataset.domainId;
+        const awardData = JSON.parse(event.target.dataset.awardData);
 
-        // Set award value
+        // Set award value and populate options with award data for populateSpecialties
         this.awardTarget.value = awardId;
+        this.awardTarget.options = [{ value: awardId, text: awardData.name, data: awardData }];
+        this.awardTarget.disabled = false;
 
-        // Auto-populate domain based on award
-        const domainSelect = document.querySelector('[name="domain_id"]');
-        if (domainSelect) {
-            domainSelect.value = domainId;
-            // Trigger change event to update dependent fields if needed
-            domainSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        // Set hidden domain field for form submission
+        if (this.hasHiddenDomainIdTarget) {
+            this.hiddenDomainIdTarget.value = domainId;
+        }
+
+        // Update domain filter dropdown to match selected award
+        if (this.hasDomainFilterTarget) {
+            this.domainFilterTarget.value = domainId;
         }
 
         // Update specialties and gatherings
@@ -469,6 +500,17 @@ class AwardsRecommendationAddForm extends Controller {
         let options = this.awardTarget.options;
         let award = this.awardTarget.options.find(award => award.value == awardId);
         let specialtyArray = [];
+
+        // Defensive check: ensure award and award.data exist
+        if (!award || !award.data) {
+            this.specialtyTarget.options = [{ value: "No specialties available", text: "No specialties available" }];
+            this.specialtyTarget.value = "No specialties available";
+            this.specialtyTarget.disabled = true;
+            this.specialtyTarget.hidden = true;
+            this.updateGatherings(awardId);
+            return;
+        }
+
         if (award.data.specialties != null && award.data.specialties.length > 0) {
             award.data.specialties.forEach(function (specialty) {
                 specialtyArray.push({ value: specialty, text: specialty });
@@ -480,7 +522,7 @@ class AwardsRecommendationAddForm extends Controller {
         } else {
             this.specialtyTarget.options = [{ value: "No specialties available", text: "No specialties available" }];
             this.specialtyTarget.value = "No specialties available";
-            this.specialtyTarget.disabled = true
+            this.specialtyTarget.disabled = true;
             this.specialtyTarget.hidden = true;
         }
         // Also update gatherings when award changes via autocomplete selection
