@@ -490,6 +490,23 @@ class WaiverDashboardTest extends HttpIntegrationTestCase
         $this->assertGreaterThan(0, $xpath->query('//*[@id="' . $modalId . '"]//a[contains(@href, "gathering_id=' . $pastDue->id . '")]')->length);
     }
 
+    public function testMobileOmitsGatheringsWhoseTypeWasDeleted(): void
+    {
+        $listed = $this->gathering('Mobile active type', '2026-10-01 10:00:00');
+        $gatheringTypes = $this->getTableLocator()->get('GatheringTypes');
+        $deletedType = $gatheringTypes->saveOrFail($gatheringTypes->newEntity([
+            'name' => 'Mobile deleted type', 'clonable' => false, 'color' => '#6c757d',
+        ]));
+        $hidden = $this->gathering('Mobile deleted type gathering', '2026-10-02 10:00:00');
+        $gatherings = $this->getTableLocator()->get('Gatherings');
+        $gatherings->updateAll(['gathering_type_id' => $deletedType->id], ['id' => $hidden->id]);
+        $gatheringTypes->deleteOrFail($deletedType);
+
+        $ids = $this->ids((new WaiverMobileService())->getAuthorizedGatherings([self::TEST_BRANCH_LOCAL_ID], []));
+        $this->assertContains((int)$listed->id, $ids);
+        $this->assertNotContains((int)$hidden->id, $ids);
+    }
+
     public function testMobileSortsOldestEndFirstAndPreservesBranchAndStewardAccess(): void
     {
         $future = $this->gathering('Mobile future', '2026-10-12 10:00:00');

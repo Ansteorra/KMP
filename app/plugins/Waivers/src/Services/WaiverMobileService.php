@@ -90,6 +90,8 @@ class WaiverMobileService
             ->where(['Gatherings.id IN' => $gatheringIds])
             ->contain([
                 'Branches' => fn($q) => $q->select(['Branches.id', 'Branches.name']),
+                // Not displayed, but its inner join still omits gatherings whose type was deleted.
+                'GatheringTypes' => fn($q) => $q->select(['GatheringTypes.id']),
                 'GatheringActivities' => fn($q) => $q->select(['GatheringActivities.id']),
             ])
             ->orderBy(['Gatherings.end_date' => 'ASC', 'Gatherings.id' => 'ASC'])
