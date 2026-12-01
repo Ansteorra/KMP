@@ -280,7 +280,8 @@ Then('the gatherings lifecycle type should appear in the gathering types grid', 
 
 When('I create the gatherings lifecycle gathering', async ({ page }) => {
     const data = ensureLifecycle();
-    await page.goto('/gatherings/add', { waitUntil: 'domcontentloaded' });
+    // Guided Setup covers every step; the deputy browser check covers Quick Create.
+    await page.goto('/gatherings/wizard', { waitUntil: 'domcontentloaded' });
     await waitForPageBody(page);
 
     await page.getByLabel('Name').fill(data.gatheringName);
@@ -301,6 +302,11 @@ When('I create the gatherings lifecycle gathering', async ({ page }) => {
     await descriptionEditor.click();
     await page.keyboard.type(data.gatheringDescription);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    // Staff, activities and schedule are optional; the lifecycle scenario adds staff from the gathering page.
+    for (const heading of ['Who is on staff?', 'Which activities will be offered?', 'What is the schedule?']) {
+        await expect(page.getByRole('heading', { name: heading })).toBeFocused();
+        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    }
     await expect(page.getByRole('heading', { name: 'Review your gathering' })).toBeFocused();
     await runAndWaitForNetworkIdle(page, () => page.getByRole('button', { name: 'Create Gathering', exact: true }).click());
 

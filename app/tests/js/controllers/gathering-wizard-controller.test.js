@@ -40,6 +40,13 @@ describe('Gathering creation wizard', () => {
         controller.externalFieldsTarget = document.getElementById('external');
         controller.reviewTargets = [...document.querySelectorAll('dd')];
         controller.endErrorValue = 'End must be after start.';
+        controller.activityTargets = [];
+        controller.reviewListTargets = [];
+        controller.assignableValue = {};
+        controller.templateActivitiesValue = {};
+        controller.websitesValue = {};
+        controller.editableBranchesValue = [];
+        controller.labelsValue = { new: 'new', changed: 'updated', removed: 'will be removed', none: 'None' };
     });
 
     afterEach(() => {
@@ -160,5 +167,83 @@ describe('Gathering creation wizard', () => {
         controller.next();
         expect(groupReview).toHaveTextContent('Selected group');
         expect(new FormData(controller.element).get('branch_id')).toBe('39');
+    });
+
+    test('offers only assignable activities and locks the type\'s required ones', () => {
+        controller.panelTargets[0].insertAdjacentHTML('beforeend', `
+            <div data-gathering-form-target="branch"><select name="branch_id"><option value="7" selected>Group</option></select></div>
+            <select name="gathering_type_id"><option value="3" selected>Tourney</option></select>`);
+        controller.panelTargets[2].insertAdjacentHTML('afterend', `
+            <section id="activities">${[11, 12, 13].map(id => `
+                <div data-gathering-wizard-target="activity" data-activity-id="${id}" data-linked="false" data-server-lock="false">
+                    <input type="hidden" name="activities[${id}][selected]" value="0">
+                    <div class="form-check"><input type="checkbox" id="a${id}" name="activities[${id}][selected]" value="1"
+                        data-wizard-activity-checkbox><label for="a${id}">Activity ${id}</label></div>
+                    <p data-wizard-activity-note></p><div data-wizard-activity-details hidden></div>
+                </div>`).join('')}
+            </section>`);
+        controller.activityTargets = [...document.querySelectorAll('[data-gathering-wizard-target="activity"]')];
+        controller.assignableValue = { 7: [11, 12] };
+        controller.templateActivitiesValue = { 3: [{ id: 11, required: true }] };
+        controller.requiredTextValue = 'Required by the gathering type.';
+        controller.unavailableTextValue = 'Not available.';
+
+        controller.syncActivities(false);
+
+        const [required, optional, unavailable] = controller.activityTargets;
+        expect(required.querySelector('input[type="checkbox"]')).toBeChecked();
+        expect(required.querySelector('input[type="checkbox"]')).toBeDisabled();
+        expect(required.querySelector('[data-wizard-client-lock]')).toHaveValue('1');
+        expect(required).toHaveTextContent('Required by the gathering type.');
+        expect(optional.hidden).toBe(false);
+        expect(optional.querySelector('input[type="checkbox"]')).not.toBeChecked();
+        expect(unavailable.hidden).toBe(true);
+        // PHP keeps the last posted value, so the lock's hidden 1 wins over the unchecked default.
+        expect(new FormData(controller.element).getAll('activities[11][selected]').at(-1)).toBe('1');
+    });
+
+    test('limits schedule activities to the selected ones and keeps Other for editors', () => {
+        controller.panelTargets[2].insertAdjacentHTML('afterend', `
+            <div data-gathering-wizard-target="activity" data-activity-id="21" data-linked="false" data-server-lock="false">
+                <div class="form-check"><input type="checkbox" checked data-wizard-activity-checkbox id="a21"><label for="a21">Archery</label></div>
+            </div>
+            <div data-gathering-wizard-target="activity" data-activity-id="22" data-linked="false" data-server-lock="false">
+                <div class="form-check"><input type="checkbox" data-wizard-activity-checkbox id="a22"><label for="a22">Rapier</label></div>
+            </div>
+            <select data-wizard-schedule-activity data-selected="22"><option value="">Choose</option></select>
+            <template data-gathering-wizard-target="otherOption"><option value="other">Other</option></template>`);
+        controller.activityTargets = [...document.querySelectorAll('[data-gathering-wizard-target="activity"]')];
+        controller.otherOptionTarget = document.querySelector('[data-gathering-wizard-target="otherOption"]');
+        controller.allowOther = true;
+
+        controller.syncScheduleOptions();
+
+        const select = document.querySelector('[data-wizard-schedule-activity]');
+        expect([...select.options].map(option => option.value)).toEqual(['', '21', 'other']);
+        expect(select.value).toBe('');
+        controller.allowOther = false;
+        select.value = '21';
+        controller.syncScheduleOptions();
+        expect([...select.options].map(option => option.value)).toEqual(['', '21']);
+        expect(select.value).toBe('21');
+    });
+
+    test('lists staff and schedule changes on review', () => {
+        controller.panelTargets[2].insertAdjacentHTML('afterend', `
+            <section id="staff"><div data-wizard-rows-target="row" data-row-label="Lady Ada" data-row-state="new"></div>
+                <div data-wizard-rows-target="row" data-row-label="Lord Bo" data-row-state="removed"></div></section>
+            <section id="activities-step"></section>
+            <section id="schedule-step"><div data-wizard-rows-target="row" data-row-label="Court" data-row-state="unchanged"></div></section>`);
+        controller.panelTargets = [...document.querySelectorAll('section')];
+        controller.reviewTargets = [];
+        document.getElementById('review').insertAdjacentHTML('beforeend',
+            '<ul data-section="staff"></ul><ul data-section="schedule"></ul>');
+        controller.reviewListTargets = [...document.querySelectorAll('ul[data-section]')];
+        controller.activityTargets = [];
+        controller.updateReview();
+
+        expect(controller.reviewListTargets[0]).toHaveTextContent('Lady Ada (new)');
+        expect(controller.reviewListTargets[0]).toHaveTextContent('Lord Bo (will be removed)');
+        expect(controller.reviewListTargets[1].textContent.trim()).toBe('Court');
     });
 });

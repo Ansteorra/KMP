@@ -107,13 +107,10 @@ echo json_encode($manager->withTenant($tenant, function () use ($input) {
         await expect(page.locator('input[name="branch_id"]')).toHaveValue(String(fixture.branchId));
         await page.locator('[name="name"]').fill(fixture.name);
         await page.locator('[name="gathering_type_id"]').selectOption(String(fixture.typeId));
-        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+        // Quick Create: one form with the essentials.
         await fillQuarterHourDateTime(page, 'Start Date & Time', fixture.date + 'T10:00');
         await fillQuarterHourDateTime(page, 'End Date & Time', fixture.date + 'T18:00');
         await page.locator('[name="location"]').fill('Synthetic local deputy check');
-        await page.getByRole('button', { name: 'Continue', exact: true }).click();
-        await page.getByLabel(/auto-generated gathering page/).check();
-        await page.getByRole('button', { name: 'Continue', exact: true }).click();
         await page.getByRole('button', { name: 'Create Gathering', exact: true }).click();
         await expect(page).toHaveURL(/\/gatherings\/view\//);
         await page.waitForLoadState('load');

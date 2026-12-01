@@ -30,6 +30,7 @@ Own reusable business workflows, side effects, integrations, registries, workflo
   records in ID order, mutates that fixed set, and records old/new owners in the same tenant transaction. Keep
   optimistic predicates in its selection conditions. Direct `updateAll`/`deleteAll` bypass live callbacks and require
   a documented native/admin exception or explicit same-transaction invalidation. See `app/docs/hotwire-interactions.md`.
+- Batch writes that reuse services with their own `transactional()` calls must turn savepoints on for the batch and restore the previous setting afterwards (see `ActionItemService` and `GatheringWizardService`). Without savepoints, a nested failure only marks the outer transaction for rollback, and a test transaction cannot undo a partial save.
 - Actor-driven gathering activity and schedule mutations reauthorize through
   `GatheringActivityAuthorizationService` inside their transactions. Plugin-owned activity grants use
   `GatheringActivityDelegationRegistry`; batch catalogue checks use fresh operation-local data and retain

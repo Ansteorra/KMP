@@ -20,7 +20,7 @@ class GatheringFormController extends BaseGatheringFormController {
         "typeAvailability",
     ]
 
-    static values = { typesByBranch: Object }
+    static values = { typesByBranch: Object, hostingGroupError: String }
 
     connect() {
         super.connect();
@@ -38,7 +38,22 @@ class GatheringFormController extends BaseGatheringFormController {
     /** Refresh choices when the branch select or autocomplete changes. */
     branchChanged(event) {
         if (this.hasBranchTarget && this.branchTarget.contains(event.target)) {
+            this.branchTarget.querySelector('[role="combobox"]')?.setCustomValidity('');
             this.syncGatheringTypes();
+        }
+    }
+
+    /** Block submission until the hosting group combobox holds a committed choice, not just typed text. */
+    validateHostingGroup(event) {
+        if (!this.hasBranchAutocompleteTarget || this.branchAutocompleteTarget.disabled) return;
+        const combobox = this.branchAutocompleteTarget.querySelector('[role="combobox"]');
+        const selected = this.branchAutocompleteTarget.querySelector('[name="branch_id"]');
+        if (!combobox || !selected) return;
+        combobox.setCustomValidity(selected.value ? '' : this.hostingGroupErrorValue);
+        if (!selected.value) {
+            event.preventDefault();
+            combobox.reportValidity();
+            combobox.focus();
         }
     }
 

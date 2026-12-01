@@ -319,9 +319,15 @@ operator resolution.
 
 Gathering creation reauthorizes the submitted hosting branch on the server. Moving
 an existing gathering requires creation authority in the destination group as well
-as editing authority over the original event. Form dropdowns alone do not enforce scope. The add form shares one activity-rule
-catalogue read across its branch/type choices, while evaluating assignment authority
-separately for every hosting branch.
+as editing authority over the original event. Form dropdowns alone do not enforce scope.
+`GatheringFormOptionsService` builds the Quick create and Guided setup choices. It shares one
+activity-rule catalogue read across its branch, type and activity choices, while evaluating
+assignment authority separately for every hosting branch. Guided setup reauthorizes every
+activity and schedule row it changes inside its save transaction, using one shared
+`GatheringActivityAuthorizationService` instance so permissions load once per save.
+Unchanged rows, including ones the editor cannot manage, are skipped rather than reauthorized.
+Removing an activity required by the gathering type (`not_removable`) is refused by
+`GatheringActivityService` itself, not only hidden in the UI.
 
 `node tests/ui/support/local-calendar-deputy-browser-check.cjs` runs an additive
 local browser check with synthetic accounts, gatherings and a real waiver upload;

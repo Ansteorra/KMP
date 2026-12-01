@@ -9,7 +9,8 @@ $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
 <?php if ($guided) : ?>
     <?php
     // The group's own site is the default choice; the generated page stays the recommended alternative.
-    $destination = (string)($this->Form->getSourceValue('website_destination') ?: 'external');
+    // A rerun passes the gathering's current choice.
+    $destination = (string)($this->Form->getSourceValue('website_destination') ?: ($destination ?? 'external'));
     $destinationHasError = $this->Form->isFieldError('website_destination');
     $destinations = [
         'external' => __("Link to your group's website"),
@@ -20,6 +21,7 @@ $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
 <section class="border rounded p-3 mb-3" id="gathering-wizard-step-3" aria-labelledby="gathering-public-details"
     data-gathering-wizard-target="panel">
     <h2 id="gathering-public-details" class="h5" tabindex="-1"><?= __('What should visitors see?') ?></h2>
+    <?= $errorSummary ?? '' ?>
     <fieldset class="mb-3" data-action="change->gathering-wizard#updateWebsite"
         aria-describedby="website-destination-help<?= $destinationHasError ? ' website-destination-error' : '' ?>">
         <legend class="h6"><?= __('Where should the kingdom calendar link to this gathering?') ?></legend>

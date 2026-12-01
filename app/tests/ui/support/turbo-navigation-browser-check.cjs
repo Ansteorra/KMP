@@ -51,7 +51,7 @@ const { getUiTestEnvironment } = require('./test-environment.cjs');
         await expect(direct).toHaveURL(/\/members(?:\?|$)/);
         await direct.close();
         await page.goto('/gatherings/calendar');
-        const addGathering = page.getByRole('link', { name: 'Add Gathering', exact: true });
+        const addGathering = page.getByRole('link', { name: 'Quick create', exact: true });
         await expect(addGathering).toBeVisible();
         const addRequests = [];
         page.on('request', request => {

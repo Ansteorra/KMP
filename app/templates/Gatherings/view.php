@@ -22,6 +22,13 @@ $hasManagementActions = $user->checkCan('edit', $gathering)
 <?= $this->KMP->startBlock('recordActions') ?>
 <?php if ($user->checkCan('edit', $gathering)) : ?>
     <?= $this->Html->link(__('Edit'), ['action' => 'edit', $gathering->id], ['class' => 'btn btn-primary btn-sm']) ?>
+    <?php if (!$gathering->is_cancelled) : ?>
+        <?= $this->Html->link(
+            __('Guided setup'),
+            ['action' => 'wizard', $gathering->public_id],
+            ['class' => 'btn btn-outline-primary btn-sm'],
+        ) ?>
+    <?php endif; ?>
 <?php endif; ?>
 <?php if ($gathering->public_page_enabled) : ?>
     <?= $this->Html->link(
