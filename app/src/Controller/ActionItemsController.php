@@ -93,6 +93,7 @@ class ActionItemsController extends AppController
             // Email subscriptions retain their Open view even when there are no open tasks to send.
             'includeOpenView' => $this->request->getAttribute('gridSubscriptionReport') === true
                 && $this->request->getQuery('view_id') === 'sys-todos-open',
+            'retainedTitles' => $this->getSubscribedTodoTypeTitles(),
         ]);
         $baseQuery = $actionItemsTable->find()->contain(['Branches']);
         $baseQuery->where([
@@ -176,6 +177,44 @@ class ActionItemsController extends AppController
             $this->viewBuilder()->disableAutoLayout();
             $this->viewBuilder()->setTemplate('../element/dv_grid_content');
         }
+    }
+
+    /**
+     * To-do title whose type tab must stay resolvable for an emailed summary.
+     *
+     * A subscribed type tab would otherwise vanish, and the subscription stop, on a
+     * day when nothing of that type is open for the member. Titles are copied from
+     * administrator-defined to-do templates; only the one matching the subscribed
+     * view ID is returned, so no other title is exposed. Rows stay member-scoped.
+     *
+     * @return list<string>
+     */
+    private function getSubscribedTodoTypeTitles(): array
+    {
+        $viewId = $this->request->getQuery('view_id');
+        if (
+            $this->request->getAttribute('gridSubscriptionReport') !== true
+            || !is_string($viewId)
+            || !str_starts_with($viewId, ActionItemsGridColumns::TYPE_VIEW_PREFIX)
+        ) {
+            return [];
+        }
+
+        $query = $this->fetchTable('ActionItems')->find();
+        // Compare exact text: citext DISTINCT would fold case variants into one arbitrary spelling.
+        $titles = $query
+            ->select(['title' => $query->func()->cast('ActionItems.title', 'TEXT')])
+            ->distinct()
+            ->disableHydration()
+            ->all()
+            ->extract('title');
+        foreach ($titles as $title) {
+            if (ActionItemsGridColumns::typeViewId((string)$title) === $viewId) {
+                return [(string)$title];
+            }
+        }
+
+        return [];
     }
 
     /**
