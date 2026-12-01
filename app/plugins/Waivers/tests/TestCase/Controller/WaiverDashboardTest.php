@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Waivers\Test\TestCase\Controller;
 
+use App\KMP\Telemetry\RequestQueryCounter;
 use App\Model\Entity\Gathering;
 use App\Test\TestCase\Support\HttpIntegrationTestCase;
 use Cake\Http\Response;
@@ -10,6 +11,7 @@ use Cake\Http\ServerRequest;
 use Cake\I18n\DateTime;
 use DOMDocument;
 use DOMXPath;
+use ReflectionProperty;
 use Waivers\Services\WaiverDashboardService;
 use Waivers\Services\WaiverMobileService;
 use Waivers\Services\WaiverStateService;
@@ -138,6 +140,176 @@ class WaiverDashboardTest extends HttpIntegrationTestCase
         $this->assertResponseContains('<turbo-frame id="waiver-clerk-calendar-table"');
         $this->assertSame($filters, $this->viewVariable('gridState')['filters']['active']);
         $this->assertSame([$match->id], array_column($this->viewVariable('calendar')['events'], 'id'));
+    }
+
+    public function testCalendarStatusUsesMonthWideQueriesWithoutChangingCounts(): void
+    {
+        $complete = $this->gathering('Calendar batch complete', '2026-10-05 12:00:00');
+        $this->waiver($complete, $this->waiverTypeIds[0], ['is_exemption' => false, 'exemption_reason' => null]);
+        $this->waiver($complete, $this->waiverTypeIds[1]);
+        $this->waiver($complete, $this->waiverTypeIds[0], ['deleted' => new DateTime('2026-10-06 12:00:00')]);
+        $this->waiver($complete, $this->waiverTypeIds[1], [
+            'is_exemption' => false,
+            'exemption_reason' => null,
+            'declined_at' => new DateTime('2026-10-06 12:00:00'),
+            'declined_by' => self::ADMIN_MEMBER_ID,
+            'decline_reason' => 'Illegible scan',
+        ]);
+        $partial = $this->gathering('Calendar batch partial', '2026-10-12 12:00:00');
+        for ($copy = 0; $copy < 2; $copy++) {
+            $this->waiver($partial, $this->waiverTypeIds[0], ['is_exemption' => false, 'exemption_reason' => null]);
+        }
+        $missing = $this->gathering('Calendar batch missing', '2026-10-19 12:00:00');
+        $gatherings = $this->getTableLocator()->get('Gatherings');
+        $closedWithoutRequirements = $this->gathering('Calendar batch closed', '2026-10-21 12:00:00');
+        $gatherings->GatheringActivities->unlink($closedWithoutRequirements, $closedWithoutRequirements->gathering_activities);
+        $openWithoutRequirements = $this->gathering('Calendar batch no requirements', '2026-10-23 12:00:00');
+        $gatherings->GatheringActivities->unlink($openWithoutRequirements, $openWithoutRequirements->gathering_activities);
+        $closures = $this->getTableLocator()->get('Waivers.GatheringWaiverClosures');
+        $closureFields = [
+            [$closedWithoutRequirements, ['closed_at' => '2026-10-24 12:00:00', 'closed_by' => self::ADMIN_MEMBER_ID]],
+            [$partial, ['ready_to_close_at' => '2026-10-13 12:00:00', 'ready_to_close_by' => self::ADMIN_MEMBER_ID]],
+        ];
+        foreach ($closureFields as [$gathering, $fields]) {
+            $closures->saveOrFail($closures->newEntity(['gathering_id' => $gathering->id] + $fields, [
+                'accessibleFields' => ['*' => true],
+            ]));
+        }
+
+        $service = new WaiverDashboardService();
+        $branches = [self::TEST_BRANCH_LOCAL_ID];
+        $this->get('/waivers/gathering-waivers/calendar-data?year=2026&month=10');
+        $baselineQueries = $this->countQueries(fn() => $service->getCalendarData(2026, 10, $branches, null));
+        $events = collection($service->getCalendarData(2026, 10, $branches, null)['events'])
+            ->indexBy('id')->toArray();
+
+        $this->assertArrayNotHasKey($openWithoutRequirements->id, $events);
+        $expected = [
+            $complete->id => ['complete', 1, 1, 0, false],
+            $partial->id => ['partial', 2, 0, 1, true],
+            $missing->id => ['missing', 0, 0, 2, false],
+            $closedWithoutRequirements->id => ['closed', 0, 0, 0, false],
+        ];
+        foreach ($expected as $id => [$status, $uploaded, $exempted, $pending, $readyToClose]) {
+            $this->assertSame(
+                [$status, $uploaded, $exempted, $pending, $readyToClose],
+                [
+                    $events[$id]['status'],
+                    $events[$id]['uploaded'],
+                    $events[$id]['exempted'],
+                    $events[$id]['pending'],
+                    $events[$id]['ready_to_close'],
+                ],
+                "Unexpected calendar summary for gathering {$id}.",
+            );
+        }
+
+        for ($i = 0; $i < 6; $i++) {
+            $extra = $this->gathering("Calendar batch extra {$i}", sprintf('2026-10-%02d 12:00:00', 6 + $i));
+            $this->waiver($extra, $this->waiverTypeIds[$i % 2]);
+        }
+        $this->assertSame(
+            $baselineQueries,
+            $this->countQueries(fn() => $service->getCalendarData(2026, 10, $branches, null)),
+            'Calendar queries must not grow with the number of gatherings in the month.',
+        );
+    }
+
+    public function testReadyToCloseMobileAndTypeSummariesUseFixedQueries(): void
+    {
+        [$adult, $minor] = $this->waiverTypeIds;
+        $state = new WaiverStateService();
+        $readyGathering = function (string $name, array $uploadedTypeIds) use ($state): Gathering {
+            $gathering = $this->gathering($name, '2026-10-01 12:00:00');
+            foreach ($uploadedTypeIds as $typeId) {
+                $this->waiver($gathering, $typeId, ['is_exemption' => false, 'exemption_reason' => null]);
+            }
+            $this->assertTrue($state->markReadyToClose((int)$gathering->id, self::ADMIN_MEMBER_ID)->success);
+
+            return $gathering;
+        };
+        $partial = $readyGathering('Batch partial', [$adult]);
+        $missing = $readyGathering('Batch missing', []);
+        $complete = $readyGathering('Batch complete', [$adult, $minor]);
+        $this->waiver($missing, $minor, [
+            'is_exemption' => false,
+            'exemption_reason' => null,
+            'declined_at' => new DateTime('2026-10-02 12:00:00'),
+            'declined_by' => self::ADMIN_MEMBER_ID,
+            'decline_reason' => 'Wrong form',
+        ]);
+        $expected = [
+            $partial->id => [1, ['Dashboard minor waiver'], false],
+            $missing->id => [2, ['Dashboard adult waiver', 'Dashboard minor waiver'], false],
+            $complete->id => [0, [], true],
+        ];
+        $summarize = static fn(iterable $gatherings): array => collection($gatherings)
+            ->filter(static fn($gathering): bool => isset($expected[$gathering->id]))
+            ->combine('id', static fn($gathering): array => [
+                $gathering->missing_waiver_count,
+                $gathering->missing_waiver_names,
+                $gathering->is_waiver_complete,
+            ])
+            ->toArray();
+
+        $dashboard = new WaiverDashboardService();
+        $mobile = new WaiverMobileService();
+        $branches = [self::TEST_BRANCH_LOCAL_ID];
+        $ready = $dashboard->getGatheringsReadyToClose($branches);
+        $this->assertEquals($expected, $summarize($ready));
+        $this->assertNotNull(collection($ready)->firstMatch(['id' => $partial->id])->ready_to_close_at);
+        $authorized = $mobile->getAuthorizedGatherings($branches, []);
+        $this->assertEquals($expected, $summarize($authorized));
+        $this->assertTrue(collection($authorized)->firstMatch(['id' => $partial->id])->is_ready_to_close);
+        $typeCounts = collection($dashboard->getWaiverTypesSummary($branches))
+            ->combine(static fn(array $row): int => (int)$row['waiver_type']->id, 'count')->toArray();
+        $this->assertSame(2, $typeCounts[$adult]);
+        // The type summary has always counted declined uploads.
+        $this->assertSame(2, $typeCounts[$minor]);
+
+        $queries = [
+            'ready' => fn() => $dashboard->getGatheringsReadyToClose($branches),
+            'mobile' => fn() => $mobile->getAuthorizedGatherings($branches, []),
+            'types' => fn() => $dashboard->getWaiverTypesSummary($branches),
+        ];
+        $baseline = array_map(fn(callable $query): int => $this->countQueries($query), $queries);
+        for ($i = 0; $i < 4; $i++) {
+            $readyGathering("Batch extra {$i}", [$i % 2 ? $minor : $adult]);
+        }
+        $types = $this->getTableLocator()->get('Waivers.WaiverTypes');
+        $types->saveOrFail($types->newEntity([
+            'name' => 'Dashboard extra waiver',
+            'is_active' => true,
+            'retention_policy' => '{"anchor":"gathering_end_date","duration":{"years":7}}',
+        ]));
+        $this->assertSame(
+            $baseline,
+            array_map(fn(callable $query): int => $this->countQueries($query), $queries),
+            'Waiver summaries must not issue queries per gathering or per waiver type.',
+        );
+    }
+
+    /**
+     * Count the database queries a callback issues on the test connection.
+     */
+    private function countQueries(callable $callback): int
+    {
+        $driver = $this->getTableLocator()->get('Gatherings')->getConnection()->getDriver();
+        $originalLogger = $driver->getLogger();
+        $wasLogging = (new ReflectionProperty($driver, 'logQueries'))->getValue($driver);
+        $counter = new RequestQueryCounter();
+        $driver->setLogger($counter);
+        $driver->enableQueryLogging();
+        try {
+            $callback();
+        } finally {
+            (new ReflectionProperty($driver, 'logger'))->setValue($driver, $originalLogger);
+            if (!$wasLogging) {
+                $driver->disableQueryLogging();
+            }
+        }
+
+        return $counter->count();
     }
 
     public function testLostRequirementsAreCompleteAcrossClosureViewsAndCanBeClosed(): void

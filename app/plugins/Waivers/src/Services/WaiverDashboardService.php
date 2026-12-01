@@ -448,9 +448,15 @@ class WaiverDashboardService
             ->orderBy(['name' => 'ASC'])
             ->all();
 
-        $summary = [];
-        foreach ($waiverTypes as $waiverType) {
-            $count = $GatheringWaivers->find()
+        $typeIds = $waiverTypes->extract('id')->toList();
+        $counts = [];
+        if ($typeIds !== []) {
+            $countQuery = $GatheringWaivers->find();
+            $counts = $countQuery
+                ->select([
+                    'waiver_type_id' => 'GatheringWaivers.waiver_type_id',
+                    'total' => $countQuery->func()->count('*'),
+                ])
                 ->innerJoinWith('Gatherings', function ($q) use ($branchIds) {
                     return $q->where([
                         'Gatherings.branch_id IN' => $branchIds,
@@ -458,14 +464,21 @@ class WaiverDashboardService
                     ]);
                 })
                 ->where([
-                    'GatheringWaivers.waiver_type_id' => $waiverType->id,
+                    'GatheringWaivers.waiver_type_id IN' => $typeIds,
                     'GatheringWaivers.deleted IS' => null,
                 ])
-                ->count();
+                ->groupBy(['GatheringWaivers.waiver_type_id'])
+                ->disableHydration()
+                ->all()
+                ->combine('waiver_type_id', 'total')
+                ->toArray();
+        }
 
+        $summary = [];
+        foreach ($waiverTypes as $waiverType) {
             $summary[] = [
                 'waiver_type' => $waiverType,
-                'count' => $count,
+                'count' => (int)($counts[$waiverType->id] ?? 0),
             ];
         }
 
@@ -481,9 +494,7 @@ class WaiverDashboardService
     public function getGatheringsReadyToClose(array $branchIds): array
     {
         $GatheringWaiverClosures = TableRegistry::getTableLocator()->get('Waivers.GatheringWaiverClosures');
-        $GatheringWaivers = TableRegistry::getTableLocator()->get('Waivers.GatheringWaivers');
         $Gatherings = TableRegistry::getTableLocator()->get('Gatherings');
-        $GatheringActivityWaivers = TableRegistry::getTableLocator()->get('Waivers.GatheringActivityWaivers');
 
         $readyClosures = $GatheringWaiverClosures->find()
             ->where([
@@ -500,7 +511,6 @@ class WaiverDashboardService
         }
 
         $readyGatheringIds = array_keys($readyClosures);
-        $lostTypeIdsByGathering = (new GatheringWaiverSummaryService())->getLostTypeIdsByGathering($readyGatheringIds);
 
         $gatherings = $Gatherings->find()
             ->where([
@@ -515,72 +525,17 @@ class WaiverDashboardService
                 },
             ])
             ->orderBy(['Gatherings.start_date' => 'DESC'])
-            ->all();
-
-        $result = [];
+            ->all()
+            ->toList();
+        (new GatheringWaiverSummaryService())->applyMissingWaiverStatus($gatherings);
 
         foreach ($gatherings as $gathering) {
             $closure = $readyClosures[$gathering->id] ?? null;
             $gathering->ready_to_close_at = $closure?->ready_to_close_at;
             $gathering->ready_to_close_by_member = $closure?->ready_to_close_by_member;
-
-            $gathering->missing_waiver_count = 0;
-            $gathering->missing_waiver_names = [];
-            $gathering->is_waiver_complete = true;
-
-            if (!empty($gathering->gathering_activities)) {
-                $activityIds = collection($gathering->gathering_activities)->extract('id')->toArray();
-
-                $requiredWaiverTypes = $GatheringActivityWaivers->find()
-                    ->where([
-                        'gathering_activity_id IN' => $activityIds,
-                        'deleted IS' => null,
-                    ])
-                    ->select(['waiver_type_id'])
-                    ->distinct(['waiver_type_id'])
-                    ->all()
-                    ->extract('waiver_type_id')
-                    ->toArray();
-
-                if (!empty($requiredWaiverTypes)) {
-                    $uploadedWaiverTypes = $GatheringWaivers->find()
-                        ->where([
-                            'gathering_id' => $gathering->id,
-                            'deleted IS' => null,
-                            'declined_at IS' => null,
-                        ])
-                        ->select(['waiver_type_id'])
-                        ->distinct(['waiver_type_id'])
-                        ->all()
-                        ->extract('waiver_type_id')
-                        ->toArray();
-
-                    $missingWaiverTypes = array_diff(
-                        $requiredWaiverTypes,
-                        $uploadedWaiverTypes,
-                        $lostTypeIdsByGathering[$gathering->id] ?? [],
-                    );
-
-                    if (!empty($missingWaiverTypes)) {
-                        $WaiverTypes = TableRegistry::getTableLocator()->get('Waivers.WaiverTypes');
-                        $missingWaiverNames = $WaiverTypes->find()
-                            ->where(['id IN' => $missingWaiverTypes])
-                            ->orderBy(['name' => 'ASC'])
-                            ->all()
-                            ->extract('name')
-                            ->toArray();
-
-                        $gathering->missing_waiver_count = count($missingWaiverTypes);
-                        $gathering->missing_waiver_names = $missingWaiverNames;
-                        $gathering->is_waiver_complete = false;
-                    }
-                }
-            }
-
-            $result[] = $gathering;
         }
 
-        return $result;
+        return $gatherings;
     }
 
     /**
@@ -815,7 +770,6 @@ class WaiverDashboardService
         $GatheringWaivers = TableRegistry::getTableLocator()->get('Waivers.GatheringWaivers');
         $Gatherings = TableRegistry::getTableLocator()->get('Gatherings');
         $GatheringWaiverClosures = TableRegistry::getTableLocator()->get('Waivers.GatheringWaiverClosures');
-        $GatheringActivityWaivers = TableRegistry::getTableLocator()->get('Waivers.GatheringActivityWaivers');
 
         $userTimezone = TimezoneHelper::getUserTimezone($currentUser);
         $timezone = new DateTimeZone($userTimezone);
@@ -855,62 +809,63 @@ class WaiverDashboardService
         $gatherings = $filterGatherings ? $filterGatherings($query) : $query->all();
         $gatheringIds = $gatherings->extract('id')->toList();
 
-        $closedGatheringIds = $GatheringWaiverClosures->getClosedGatheringIds($gatheringIds);
-        $readyToCloseGatheringIds = $GatheringWaiverClosures->getReadyToCloseGatheringIds($gatheringIds);
-        $lostTypeIdsByGathering = (new GatheringWaiverSummaryService())->getLostTypeIdsByGathering($gatheringIds);
+        $closedGatheringIds = array_flip($GatheringWaiverClosures->getClosedGatheringIds($gatheringIds));
+        $readyToCloseGatheringIds = array_flip($GatheringWaiverClosures->getReadyToCloseGatheringIds($gatheringIds));
+        $summaryService = new GatheringWaiverSummaryService();
+        $lostTypeIdsByGathering = $summaryService->getLostTypeIdsByGathering($gatheringIds);
+
+        // Resolve requirements and submissions for the whole month at once, not per gathering.
+        $requiredTypeIdsByGathering = $summaryService->getRequiredTypeIdsByGathering($gatherings);
+        foreach (array_keys($closedGatheringIds) as $closedGatheringId) {
+            $requiredTypeIdsByGathering[$closedGatheringId] ??= [];
+        }
+
+        $submissionsByGathering = [];
+        if ($requiredTypeIdsByGathering !== []) {
+            $submissions = $GatheringWaivers->find();
+            $submissions
+                ->select([
+                    'gathering_id',
+                    'waiver_type_id',
+                    'uploaded' => $submissions->func()->sum(
+                        $submissions->expr()->case()->when(['is_exemption' => false])->then(1)->else(0),
+                    ),
+                    'exempted' => $submissions->func()->sum(
+                        $submissions->expr()->case()->when(['is_exemption' => true])->then(1)->else(0),
+                    ),
+                ])
+                ->where([
+                    'gathering_id IN' => array_keys($requiredTypeIdsByGathering),
+                    'deleted IS' => null,
+                    'declined_at IS' => null,
+                ])
+                ->groupBy(['gathering_id', 'waiver_type_id'])
+                ->disableHydration();
+            foreach ($submissions as $row) {
+                $gatheringId = (int)$row['gathering_id'];
+                $summary = $submissionsByGathering[$gatheringId] ?? ['uploaded' => 0, 'exempted' => 0, 'typeIds' => []];
+                $summary['uploaded'] += (int)$row['uploaded'];
+                $summary['exempted'] += (int)$row['exempted'];
+                $summary['typeIds'][] = (int)$row['waiver_type_id'];
+                $submissionsByGathering[$gatheringId] = $summary;
+            }
+        }
+
         $events = [];
         foreach ($gatherings as $gathering) {
-            $isClosed = in_array($gathering->id, $closedGatheringIds);
-
-            $activityIds = collection($gathering->gathering_activities)->extract('id')->toArray();
-            $requiredTypeIds = [];
-            if (!empty($activityIds)) {
-                $requiredTypeIds = $GatheringActivityWaivers->find()
-                    ->where([
-                        'gathering_activity_id IN' => $activityIds,
-                        'deleted IS' => null,
-                    ])
-                    ->select(['waiver_type_id'])
-                    ->distinct(['waiver_type_id'])
-                    ->all()->extract('waiver_type_id')->toList();
-            }
-            $requiredCount = count($requiredTypeIds);
-
-            if ($requiredCount === 0 && !$isClosed) {
+            if (!isset($requiredTypeIdsByGathering[$gathering->id])) {
                 continue;
             }
-
-            $uploadedCount = $GatheringWaivers->find()
-                ->where([
-                    'gathering_id' => $gathering->id,
-                    'deleted IS' => null,
-                    'declined_at IS' => null,
-                    'is_exemption' => false,
-                ])
-                ->count();
-
-            $exemptedCount = $GatheringWaivers->find()
-                ->where([
-                    'gathering_id' => $gathering->id,
-                    'deleted IS' => null,
-                    'declined_at IS' => null,
-                    'is_exemption' => true,
-                ])
-                ->count();
-
-            $uploadedTypeIds = $GatheringWaivers->find()
-                ->where([
-                    'gathering_id' => $gathering->id,
-                    'deleted IS' => null,
-                    'declined_at IS' => null,
-                ])
-                ->select(['waiver_type_id'])
-                ->distinct(['waiver_type_id'])
-                ->all()->extract('waiver_type_id')->toList();
+            $isClosed = isset($closedGatheringIds[$gathering->id]);
+            $requiredTypeIds = $requiredTypeIdsByGathering[$gathering->id];
+            $requiredCount = count($requiredTypeIds);
+            $submitted = $submissionsByGathering[$gathering->id] ?? [];
+            $uploadedCount = $submitted['uploaded'] ?? 0;
+            $exemptedCount = $submitted['exempted'] ?? 0;
 
             $pendingCount = count(array_diff(
                 $requiredTypeIds,
-                $uploadedTypeIds,
+                $submitted['typeIds'] ?? [],
                 $lostTypeIdsByGathering[$gathering->id] ?? [],
             ));
 
@@ -954,7 +909,7 @@ class WaiverDashboardService
                 'uploaded' => $uploadedCount,
                 'exempted' => $exemptedCount,
                 'pending' => $pendingCount,
-                'ready_to_close' => in_array($gathering->id, $readyToCloseGatheringIds),
+                'ready_to_close' => isset($readyToCloseGatheringIds[$gathering->id]),
                 'url' => Router::url([
                     'plugin' => 'Waivers',
                     'controller' => 'GatheringWaivers',
