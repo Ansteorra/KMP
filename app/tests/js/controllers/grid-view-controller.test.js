@@ -631,6 +631,30 @@ describe('GridViewController', () => {
         expect(all.closest('li').querySelector('[data-bs-toggle="dropdown"]')).toBeNull();
     });
 
+    test('tab count badges announce their wording instead of a bare number', () => {
+        controller.element.insertAdjacentHTML(
+            'beforeend',
+            '<ul data-view-tabs-container role="tablist"><li class="d-none" data-no-all-tab></li></ul>',
+        );
+        controller.state = { view: { currentId: 'pending', available: [
+            { id: 'pending', name: 'Pending', canManage: false, count: 4, countLabel: '4 awaiting your response' },
+            { id: 'awards', name: 'Award Recommendation', canManage: false, count: 3,
+                countLabel: '3 awaiting your response', isPreferred: true },
+            { id: 'legacy', name: 'Legacy', canManage: false, count: 2 },
+            { id: 'decisions', name: 'Decisions', canManage: false, count: 0 },
+        ] } };
+        controller.updateViewTabs();
+        const tabs = [...controller.element.querySelectorAll('[data-view-tabs-container] [role="tab"]')];
+
+        expect(tabs[0]).toHaveAccessibleName('Pending (4 awaiting your response)');
+        expect(tabs[0].querySelector('.badge')).toHaveTextContent('4');
+        expect(tabs[0].querySelector('.badge')).toHaveAttribute('aria-hidden', 'true');
+        expect(tabs[1]).toHaveAccessibleName('Award Recommendation (3 awaiting your response) (Default view)');
+        expect(tabs[2].querySelector('.badge')).not.toHaveAttribute('aria-hidden');
+        expect(tabs[2].querySelector('.visually-hidden')).toBeNull();
+        expect(tabs[3].querySelector('.badge')).toBeNull();
+    });
+
     test('saved tabs use manual keyboard activation and retain focus through refresh without stealing input focus', () => {
         controller.element.insertAdjacentHTML('beforeend', '<ul data-view-tabs-container role="tablist"></ul>');
         controller.state = { view: { currentId: null, available: [

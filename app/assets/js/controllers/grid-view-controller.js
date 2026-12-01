@@ -898,7 +898,9 @@ class GridViewController extends Controller {
                 const isPreferred = view.isPreferred || view.isUserDefault || false
                 const canManage = view.canManage !== false
                 const count = view.count || null
-                const viewTab = this.createViewTab(view.name, view.id, isActive, isPreferred, canManage, count)
+                const viewTab = this.createViewTab(
+                    view.name, view.id, isActive, isPreferred, canManage, count, view.countLabel || '',
+                )
                 container.appendChild(viewTab)
             })
         }
@@ -932,6 +934,29 @@ class GridViewController extends Controller {
         }
     }
 
+    /**
+     * Append a view's count badge. When wording is supplied, screen readers hear it
+     * instead of the bare number.
+     * @param {HTMLElement} tab Tab button
+     * @param {number|null} count Count to display
+     * @param {string} countLabel Optional screen-reader wording for the count
+     */
+    appendViewCount(tab, count, countLabel = '') {
+        if (count === null || count === undefined) return
+        tab.appendChild(document.createTextNode(' '))
+        const badge = document.createElement('span')
+        badge.className = 'badge bg-secondary ms-1'
+        badge.textContent = count
+        tab.appendChild(badge)
+        if (countLabel) {
+            badge.setAttribute('aria-hidden', 'true')
+            const label = document.createElement('span')
+            label.className = 'visually-hidden'
+            label.textContent = ` (${countLabel})`
+            tab.appendChild(label)
+        }
+    }
+
     /** Move focus between saved tabs; Enter and Space activate the focused native button. */
     handleViewTabKeydown(event) {
         const tab = event.target.closest('[role="tab"]')
@@ -960,8 +985,9 @@ class GridViewController extends Controller {
      * @param {boolean} isPreferred Is this the preferred (default) view
      * @param {boolean} canManage Can this view be managed
      * @param {number|null} count Optional count for badge display
+     * @param {string} countLabel Optional screen-reader wording for the count
      */
-    createViewTab(name, viewId, isActive, isPreferred, canManage, count = null) {
+    createViewTab(name, viewId, isActive, isPreferred, canManage, count = null, countLabel = '') {
         const li = document.createElement('li')
         li.className = 'nav-item'
         li.setAttribute('role', 'presentation')
@@ -987,13 +1013,7 @@ class GridViewController extends Controller {
             }
 
             mainBtn.textContent = name
-            if (count !== null) {
-                mainBtn.appendChild(document.createTextNode(' '))
-                const badge = document.createElement('span')
-                badge.className = 'badge bg-secondary ms-1'
-                badge.textContent = count
-                mainBtn.appendChild(badge)
-            }
+            this.appendViewCount(mainBtn, count, countLabel)
             if (isPreferred) {
                 const star = createIcon('star-circle', { class: 'text-warning' })
                 star.style.fontSize = '0.75rem'
@@ -1073,14 +1093,7 @@ class GridViewController extends Controller {
             mainBtn.setAttribute('role', 'tab')
             mainBtn.setAttribute('aria-selected', 'true')
             mainBtn.textContent = name
-
-            if (count !== null) {
-                mainBtn.appendChild(document.createTextNode(' '))
-                const badge = document.createElement('span')
-                badge.className = 'badge bg-secondary ms-1'
-                badge.textContent = count
-                mainBtn.appendChild(badge)
-            }
+            this.appendViewCount(mainBtn, count, countLabel)
 
             if (isPreferred) {
                 const star = createIcon('star-circle', { class: 'text-warning' })
@@ -1136,13 +1149,7 @@ class GridViewController extends Controller {
             }
 
             btn.textContent = name
-            if (count !== null) {
-                btn.appendChild(document.createTextNode(' '))
-                const badge = document.createElement('span')
-                badge.className = 'badge bg-secondary ms-1'
-                badge.textContent = count
-                btn.appendChild(badge)
-            }
+            this.appendViewCount(btn, count, countLabel)
             if (isPreferred) {
                 const star = createIcon('star-circle', { class: 'text-warning' })
                 star.style.fontSize = '0.75rem'

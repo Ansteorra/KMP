@@ -348,7 +348,13 @@ class ApprovalsController extends AppController
 
         $currentUser = $this->request->getAttribute('identity');
         $approvalsTable = $this->fetchTable('WorkflowApprovals');
-        $systemViews = ApprovalsGridColumns::getSystemViews();
+        $memberId = (int)$currentUser->id;
+        $eligibleIds = WorkflowApprovalsTable::getPendingApprovalIdsForMember($memberId);
+        $systemViews = ApprovalsGridColumns::getSystemViews([
+            'pendingCount' => count($eligibleIds),
+            'pendingTypeCounts' => WorkflowApprovalsTable::getWorkflowNameCountsForApprovalIds($eligibleIds),
+            'retainedTypeNames' => $this->getSubscribedApprovalTypeNames(),
+        ]);
         $queryContext = $this->resolveDataverseGridQueryContext([
             'gridKey' => 'Workflows.approvals.main',
             'gridColumnsClass' => ApprovalsGridColumns::class,
@@ -371,7 +377,6 @@ class ApprovalsController extends AppController
         $baseQuery = $approvalsTable->find()->contain($contain);
         $baseQuery->leftJoinWith('CurrentApprover');
         $baseQuery->leftJoinWith('RequesterMember');
-        $memberId = (int)$currentUser->id;
         $personalApprovalScope = [sprintf(
             'EXISTS (
                 SELECT 1
@@ -381,7 +386,6 @@ class ApprovalsController extends AppController
             )',
             $memberId,
         )];
-        $eligibleIds = WorkflowApprovalsTable::getPendingApprovalIdsForMember($memberId);
         if ($eligibleIds !== []) {
             $personalApprovalScope[] = ['WorkflowApprovals.id IN' => $eligibleIds];
         }
@@ -396,6 +400,8 @@ class ApprovalsController extends AppController
             'defaultPageSize' => 25,
             'systemViews' => $systemViews,
             'defaultSystemView' => 'sys-approvals-pending',
+            // Refreshes after a response must replace the type tabs and counts as well as the rows.
+            'metadataMode' => $this->isDataverseTableFrameRequest() ? 'views' : 'full',
             'showAllTab' => false,
             'canAddViews' => true,
             'canFilter' => true,
@@ -723,6 +729,31 @@ class ApprovalsController extends AppController
                 }
             }
         }
+    }
+
+    /**
+     * Workflow names whose type tabs must stay resolvable for an emailed summary.
+     *
+     * A subscribed type tab would otherwise vanish, and the subscription stop, on a
+     * day when nothing of that type awaits the member. Rows stay member-scoped.
+     *
+     * @return list<string>
+     */
+    private function getSubscribedApprovalTypeNames(): array
+    {
+        $viewId = $this->request->getQuery('view_id');
+        if (
+            $this->request->getAttribute('gridSubscriptionReport') !== true
+            || !is_string($viewId)
+            || !str_starts_with($viewId, ApprovalsGridColumns::TYPE_VIEW_PREFIX)
+        ) {
+            return [];
+        }
+
+        /** @var \App\Model\Table\WorkflowDefinitionsTable $definitions */
+        $definitions = $this->fetchTable('WorkflowDefinitions');
+
+        return $definitions->getDistinctNames();
     }
 
     /**

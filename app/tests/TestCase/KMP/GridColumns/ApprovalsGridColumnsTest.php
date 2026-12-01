@@ -231,6 +231,74 @@ class ApprovalsGridColumnsTest extends BaseTestCase
         $this->assertSame('request', $view['config']['columns'][0]['key']);
     }
 
+    public function testMemberSystemViewsAddCountedTypeTabsAfterPending(): void
+    {
+        $views = ApprovalsGridColumns::getSystemViews([
+            'pendingCount' => 4,
+            'pendingTypeCounts' => ['Authorization Request' => 1, 'Award Recommendation' => 3, 'Empty Type' => 0],
+        ]);
+        $reordered = ApprovalsGridColumns::getSystemViews([
+            'pendingCount' => 4,
+            'pendingTypeCounts' => ['Award Recommendation' => 3, 'Authorization Request' => 1],
+        ]);
+
+        $this->assertSame(
+            ['Pending Action Items', 'Authorization Request', 'Award Recommendation', 'Triage Board', 'Decisions'],
+            array_column($views, 'name'),
+        );
+        $this->assertSame(4, $views['sys-approvals-pending']['count']);
+        $this->assertSame('4 awaiting your response', $views['sys-approvals-pending']['countLabel']);
+
+        $byName = array_column($views, null, 'name');
+        $award = $byName['Award Recommendation'];
+        $this->assertSame(ApprovalsGridColumns::typeViewId('Award Recommendation'), $award['id']);
+        $this->assertStringStartsWith(ApprovalsGridColumns::TYPE_VIEW_PREFIX, $award['id']);
+        $this->assertSame($award['id'], array_column($reordered, null, 'name')['Award Recommendation']['id']);
+        $this->assertSame(3, $award['count']);
+        $this->assertSame('3 awaiting your response', $award['countLabel']);
+        $this->assertFalse($award['canManage']);
+        $this->assertSame(
+            [
+                ['field' => 'status_label', 'operator' => 'eq', 'value' => WorkflowApproval::STATUS_PENDING],
+                [
+                    'field' => 'member_scope',
+                    'operator' => 'eq',
+                    'value' => ApprovalsGridColumns::MEMBER_SCOPE_AWAITING_RESPONSE,
+                ],
+                ['field' => 'workflow_name', 'operator' => 'eq', 'value' => 'Award Recommendation'],
+            ],
+            $award['config']['filters'],
+        );
+    }
+
+    public function testMemberSystemViewsWithoutPendingApprovalsKeepFixedTabsWithoutCounts(): void
+    {
+        $views = ApprovalsGridColumns::getSystemViews(['pendingCount' => 0, 'pendingTypeCounts' => []]);
+
+        $this->assertSame(
+            ['sys-approvals-pending', 'sys-approvals-triage-board', 'sys-approvals-decisions'],
+            array_keys($views),
+        );
+        $this->assertArrayNotHasKey('count', $views['sys-approvals-pending']);
+        $this->assertSame(array_keys(ApprovalsGridColumns::getSystemViews()), array_keys($views));
+    }
+
+    public function testRetainedTypeNamesResolveWithoutPendingApprovals(): void
+    {
+        $views = ApprovalsGridColumns::getSystemViews([
+            'pendingCount' => 2,
+            'pendingTypeCounts' => ['Award Recommendation' => 2],
+            'retainedTypeNames' => ['Award Recommendation', 'Warrant Roster Approval', ' '],
+        ]);
+
+        $warrantId = ApprovalsGridColumns::typeViewId('Warrant Roster Approval');
+        $this->assertArrayHasKey($warrantId, $views);
+        $this->assertArrayNotHasKey('count', $views[$warrantId]);
+        $this->assertSame(2, $views[ApprovalsGridColumns::typeViewId('Award Recommendation')]['count']);
+        $this->assertCount(5, $views);
+        $this->assertSame('sys-approvals-decisions', array_key_last($views));
+    }
+
     public function testGetAdminSystemViewsReturnsViews(): void
     {
         $views = ApprovalsGridColumns::getAdminSystemViews();

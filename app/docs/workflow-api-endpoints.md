@@ -24,6 +24,24 @@ remain only for backward compatibility:
 New links and client code must use `/approvals/*`. Requests to the older
 `/authorization-approvals/my-queue` path receive a temporary redirect to `/approvals`.
 
+## My Approvals tabs
+
+My Approvals always shows **Pending Action Items**, **Triage Board**, and
+**Decisions**. After Pending, it adds a tab for each workflow (approval type)
+with approvals waiting for the current member's response, ordered by workflow
+name. Feedback requests use their own workflow, so they get their own tab.
+Pending and each type tab show how many approvals are waiting. Type tabs and
+counts come from the same live eligibility check as the Pending rows. Responded,
+completed, and other members' approvals do not add tabs.
+
+A type tab is the Pending view plus a `workflow_name` filter. Its ID is
+`sys-approvals-type-` followed by a SHA-256 hash of the workflow name, so it is
+stable when tabs are added or removed. Grid refreshes after a response use the
+`views` metadata mode to replace the tabs and counts. A tab disappears once
+nothing of that type is waiting, and a request for it falls back to Pending.
+Members can set a type tab as their default or save a personal view from it.
+Personal views follow the built-in tabs.
+
 ## Authorization and request rules
 
 Authentication, controller-level abilities, entity policies, and approval eligibility are
