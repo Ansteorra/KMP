@@ -76,9 +76,22 @@ class WaiverMobileService
         }
 
         $Gatherings = TableRegistry::getTableLocator()->get('Gatherings');
+        // Load only what the picker shows; this list includes every open gathering with requirements.
         $allGatherings = $Gatherings->find()
+            ->select([
+                'Gatherings.id',
+                'Gatherings.name',
+                'Gatherings.branch_id',
+                'Gatherings.start_date',
+                'Gatherings.end_date',
+                'Gatherings.location',
+                'Gatherings.timezone',
+            ])
             ->where(['Gatherings.id IN' => $gatheringIds])
-            ->contain(['Branches', 'GatheringTypes', 'GatheringActivities'])
+            ->contain([
+                'Branches' => fn($q) => $q->select(['Branches.id', 'Branches.name']),
+                'GatheringActivities' => fn($q) => $q->select(['GatheringActivities.id']),
+            ])
             ->orderBy(['Gatherings.end_date' => 'ASC', 'Gatherings.id' => 'ASC'])
             ->all()
             ->toArray();
