@@ -55,6 +55,13 @@ Legacy tenant `pg_dump` records remain readable by compatibility paths, but new
 tenant backups are JSON. The JSON engine materializes logical/compressed data in
 worker memory; size workers and prove restore behavior for large tenants.
 
+Schema manifests record decimal columns with CakePHP's keys: `length` is the
+total digit count and `precision` is the digits after the decimal point. Restore
+recreates `DECIMAL(length, precision)`. Restores before this was fixed created
+gathering coordinates as `DECIMAL(8,0)`; migration
+`20261201000000_RepairGatheringCoordinatePrecision` widens them again, and
+**Config → Gathering Map Repair** re-geocodes the rounded values.
+
 PostgreSQL schema manifests preserve partial-index predicates, including the
 one-terminal-task-per-bestowal-template constraint. Restore recreates the
 condition instead of applying uniqueness to every row. Restore targets must be PostgreSQL; unsupported engines are rejected before
