@@ -115,22 +115,9 @@ $activityName = $values['activity'] === 'other'
                     <div class="invalid-feedback" id="<?= h($prefix) ?>-display_title-error"><?= h($message) ?></div>
                 <?php endforeach; ?>
             </div>
-            <div class="col-md-8">
-                <?= $this->element('quarter_hour_datetime', [
-                    'field' => "schedule.$key.start",
-                    'label' => __('Starts'),
-                    'required' => true,
-                    'value' => (string)$values['start'] !== '' ? (string)$values['start'] : null,
-                    'idPrefix' => $prefix . '-start',
-                    'help' => __('In the event timezone. It must fall within the gathering dates.'),
-                    'inputAttributes' => ['data-wizard-schedule-start' => true],
-                ]) ?>
-                <?php foreach (($rowErrors['start_datetime'] ?? []) as $message) : ?>
-                    <div class="invalid-feedback d-block"><?= h($message) ?></div>
-                <?php endforeach; ?>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="<?= h($prefix) ?>-duration"><?= __('Duration') ?></label>
+            <div class="col-12">
+                <?php ob_start(); ?>
+                <label class="form-label small mb-1" for="<?= h($prefix) ?>-duration"><?= __('Duration') ?></label>
                 <select class="form-select" id="<?= h($prefix) ?>-duration" name="<?= h($name('duration')) ?>">
                     <?php foreach ($durationOptions as $value => $optionLabel) : ?>
                         <?php $isSelected = (string)$value === (string)$values['duration']; ?>
@@ -139,6 +126,21 @@ $activityName = $values['activity'] === 'other'
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <?php $durationControl = (string)ob_get_clean(); ?>
+                <?= $this->element('quarter_hour_datetime', [
+                    'field' => "schedule.$key.start",
+                    'label' => __('Scheduled time frame'),
+                    'timeLabel' => __('Start time'),
+                    'required' => true,
+                    'value' => (string)$values['start'] !== '' ? (string)$values['start'] : null,
+                    'idPrefix' => $prefix . '-start',
+                    'help' => __('In the event timezone, within the gathering\'s dates and times.'),
+                    'inputAttributes' => ['data-wizard-schedule-start' => true],
+                    'trailing' => $durationControl,
+                ]) ?>
+                <?php foreach (($rowErrors['start_datetime'] ?? []) as $message) : ?>
+                    <div class="invalid-feedback d-block"><?= h($message) ?></div>
+                <?php endforeach; ?>
             </div>
             <div class="col-12">
                 <label class="form-label" for="<?= h($prefix) ?>-description">

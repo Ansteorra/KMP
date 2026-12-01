@@ -15,8 +15,13 @@ declare(strict_types=1);
  * @var string|null $help Help text below the controls
  * @var string|null $idPrefix Document-unique ID prefix
  * @var array<string, mixed>|null $inputAttributes Attributes for the submitted hidden field
+ * @var string|null $timeLabel Label for the time select (defaults to "Time")
+ * @var string|null $trailing Pre-rendered, labeled control shown as a third column in the same group
  */
 $required = $required ?? false;
+$timeLabel = $timeLabel ?? __('Time');
+$trailing = $trailing ?? null;
+$columns = $trailing !== null ? ['col-sm-5', 'col-sm-3', 'col-sm-4'] : ['col-sm-7', 'col-sm-5'];
 $help = $help ?? null;
 $id = $idPrefix ?? str_replace('_', '-', $field);
 $parts = $this->Timezone->dateTimeInputParts($value ?? $this->Form->getSourceValue($field));
@@ -41,13 +46,13 @@ $controlAttributes = static fn(string $target): string => sprintf(
         <?php endif; ?>
     </legend>
     <div class="row g-2">
-        <div class="col-sm-7">
+        <div class="<?= $columns[0] ?>">
             <label class="form-label small mb-1" for="<?= h($id) ?>-date"><?= __('Date') ?></label>
             <input type="date" class="form-control<?= $hasError ? ' is-invalid' : '' ?>"
                 value="<?= h($parts['date']) ?>" <?= $controlAttributes('date') ?>>
         </div>
-        <div class="col-sm-5">
-            <label class="form-label small mb-1" for="<?= h($id) ?>-time"><?= __('Time') ?></label>
+        <div class="<?= $columns[1] ?>">
+            <label class="form-label small mb-1" for="<?= h($id) ?>-time"><?= h($timeLabel) ?></label>
             <select class="form-select<?= $hasError ? ' is-invalid' : '' ?>" <?= $controlAttributes('time') ?>>
                 <option value=""><?= __('Choose a time') ?></option>
                 <?php foreach ($this->Timezone->quarterHourOptions($parts['time'] ?: null) as $time => $timeLabel) : ?>
@@ -57,6 +62,9 @@ $controlAttributes = static fn(string $target): string => sprintf(
                 <?php endforeach; ?>
             </select>
         </div>
+        <?php if ($trailing !== null) : ?>
+            <div class="<?= $columns[2] ?>"><?= $trailing ?></div>
+        <?php endif; ?>
     </div>
     <?= $this->Form->hidden($field, [
         'id' => $id . '-value',
