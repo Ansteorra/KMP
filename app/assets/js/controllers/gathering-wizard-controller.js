@@ -10,7 +10,7 @@ import WizardControllerBase from '../wizard-controller-base.js';
 class GatheringWizardController extends WizardControllerBase {
     static targets = [
         'externalFields', 'description', 'review', 'reviewList', 'staffIntro', 'staffUnavailable', 'staffList',
-        'activity', 'activityStatus', 'activityEmpty', 'otherOption', 'timezoneNotice',
+        'activity', 'activityStatus', 'activityEmpty', 'otherOption', 'timezoneNotice', 'scheduleWindow',
     ];
 
     static values = {
@@ -27,6 +27,8 @@ class GatheringWizardController extends WizardControllerBase {
         unavailableText: String,
         noGroupText: String,
         noActivitiesText: String,
+        scheduleWindowText: String,
+        scheduleEndError: String,
         labels: Object,
     };
 
@@ -75,7 +77,20 @@ class GatheringWizardController extends WizardControllerBase {
             this.syncBranchState(true);
         } else if (name === 'gathering_type_id') {
             this.syncActivities(true);
+        } else {
+            const row = event.target?.closest?.('[data-wizard-rows-target="row"]');
+            if (row?.querySelector('[data-wizard-schedule-start]')) this.syncScheduleTiming([row]);
         }
+    }
+
+    /** A schedule row was added, removed or restored: give new rows a sensible start and fit them. */
+    scheduleRowsChanged(event) {
+        const row = event.target?.closest?.('[data-wizard-rows-target="row"]');
+        if (!row?.querySelector('[data-wizard-schedule-start]')) return;
+        if (row.dataset.rowExisting !== 'true' && !row.querySelector('[data-wizard-schedule-start]').value) {
+            this.applyDefaultStart(row);
+        }
+        this.syncScheduleTiming([row]);
     }
 
     updateWebsite() {
@@ -101,8 +116,11 @@ class GatheringWizardController extends WizardControllerBase {
         if (this.hasDescriptionTarget && panel.contains(this.descriptionTarget)) {
             this.descriptionTarget.dataset.controller = 'markdown-editor';
         }
-        if (panel.contains(this.element.querySelector('[data-wizard-schedule-activity]'))) {
+        const scheduleTemplate = [...panel.querySelectorAll('template')]
+            .some(template => template.content.querySelector('[data-wizard-schedule-start]'));
+        if (scheduleTemplate || panel.querySelector('[data-wizard-schedule-start]')) {
             this.syncScheduleOptions();
+            this.syncScheduleTiming();
         }
         if (isLast) this.updateReview();
     }
@@ -235,6 +253,126 @@ class GatheringWizardController extends WizardControllerBase {
             this.activityEmptyTarget.textContent = branchId ? this.noActivitiesTextValue : this.noGroupTextValue;
         }
         this.syncScheduleOptions();
+    }
+
+    /** The gathering's start and end as wall-clock `YYYY-MM-DDTHH:MM` strings; a blank end means the start. */
+    gatheringWindow() {
+        const start = this.field('start_date')?.value ?? '';
+        const end = this.field('end_date')?.value || start;
+        return { start, end };
+    }
+
+    /** Add minutes to a wall-clock `YYYY-MM-DDTHH:MM` value. */
+    static addMinutes(value, minutes) {
+        const date = new Date(`${value}:00Z`);
+        date.setUTCMinutes(date.getUTCMinutes() + minutes);
+        return date.toISOString().slice(0, 16);
+    }
+
+    /** Round a wall-clock value up to the next quarter hour. */
+    static roundUpToQuarter(value) {
+        const minutes = Number(value.slice(14, 16));
+        const extra = (15 - (minutes % 15)) % 15;
+        return extra ? GatheringWizardController.addMinutes(value, extra) : value;
+    }
+
+    scheduleRows() {
+        const panel = this.element.querySelector('[data-wizard-schedule-start]')
+            ?.closest('[data-gathering-wizard-target="panel"]');
+        return panel ? [...panel.querySelectorAll('[data-wizard-rows-target="row"]')]
+            .filter(row => row.querySelector('[data-wizard-schedule-start]')) : [];
+    }
+
+    /** Start a new entry when the latest entry ends, or at the gathering start; stay inside the gathering. */
+    applyDefaultStart(row) {
+        const { start, end } = this.gatheringWindow();
+        if (!start) return;
+        let next = start;
+        this.scheduleRows().forEach(other => {
+            if (other === row || other.dataset.rowRemoved === 'true') return;
+            const otherStart = other.querySelector('[data-wizard-schedule-start]')?.value;
+            if (!otherStart) return;
+            const minutes = Number(other.querySelector('select[name$="[duration]"]')?.value);
+            const otherEnd = Number.isFinite(minutes) && minutes > 0
+                ? GatheringWizardController.addMinutes(otherStart, minutes) : otherStart;
+            if (otherEnd > next) next = otherEnd;
+        });
+        next = GatheringWizardController.roundUpToQuarter(next);
+        if (next >= end) next = GatheringWizardController.roundUpToQuarter(start);
+        const date = row.querySelector('[data-quarter-hour-datetime-target="date"]');
+        const time = row.querySelector('[data-quarter-hour-datetime-target="time"]');
+        if (!date || !time) return;
+        date.value = next.slice(0, 10);
+        time.value = next.slice(11, 16);
+        // A just-added row's date/time controller may not be connected yet, so write the submitted value too.
+        const hidden = row.querySelector('[data-wizard-schedule-start]');
+        hidden.value = next;
+        time.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    /**
+     * Keep schedule choices inside the gathering: dates between its first and last day, times within
+     * its hours on those days, and durations that end by its end. New rows are moved to a valid choice;
+     * stored entries keep their values so validation can explain the conflict.
+     */
+    syncScheduleTiming(rows = this.scheduleRows()) {
+        const { start, end } = this.gatheringWindow();
+        if (this.hasScheduleWindowTarget) {
+            this.scheduleWindowTarget.hidden = !start;
+            if (start) {
+                const format = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+                    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+                });
+                this.scheduleWindowTarget.textContent = String(this.scheduleWindowTextValue || '{0} to {1}')
+                    .replace('{0}', format.format(new Date(`${start}:00Z`)))
+                    .replace('{1}', format.format(new Date(`${end}:00Z`)));
+            }
+        }
+        if (!start) return;
+        rows.forEach(row => {
+            const date = row.querySelector('[data-quarter-hour-datetime-target="date"]');
+            const time = row.querySelector('[data-quarter-hour-datetime-target="time"]');
+            const duration = row.querySelector('select[name$="[duration]"]');
+            if (!date || !time || date.disabled) return;
+            const isNew = row.dataset.rowExisting !== 'true';
+            date.min = start.slice(0, 10);
+            date.max = end.slice(0, 10);
+            if (isNew && date.value && (date.value < date.min || date.value > date.max)) {
+                date.value = date.value < date.min ? date.min : date.max;
+            }
+            let firstAllowed = '';
+            [...time.options].forEach(option => {
+                if (!option.value) return;
+                const at = date.value ? `${date.value}T${option.value}` : '';
+                const outside = Boolean(at) && (at < start || at > end);
+                option.disabled = outside;
+                option.hidden = outside;
+                if (!outside && !firstAllowed) firstAllowed = option.value;
+            });
+            if (isNew && time.selectedOptions[0]?.disabled && firstAllowed) {
+                time.value = firstAllowed;
+                time.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (!duration) return;
+            const entryStart = date.value && time.value ? `${date.value}T${time.value}` : '';
+            let longest = '';
+            [...duration.options].forEach(option => {
+                const minutes = Number(option.value);
+                if (!Number.isFinite(minutes) || minutes <= 0) return;
+                const tooLong = Boolean(entryStart)
+                    && GatheringWizardController.addMinutes(entryStart, minutes) > end;
+                option.disabled = tooLong;
+                option.hidden = tooLong;
+                if (!tooLong) longest = option.value;
+            });
+            const selected = duration.selectedOptions[0];
+            if (selected?.disabled) {
+                if (isNew) duration.value = longest || 'other';
+                duration.setCustomValidity(isNew ? '' : this.scheduleEndErrorValue);
+            } else {
+                duration.setCustomValidity('');
+            }
+        });
     }
 
     /** Schedule entries can use the selected activities, plus Other for gathering editors. */

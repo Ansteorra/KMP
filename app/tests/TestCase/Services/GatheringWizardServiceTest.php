@@ -69,6 +69,29 @@ class GatheringWizardServiceTest extends BaseTestCase
         $this->assertTrue($entries->exists(['gathering_id' => $gathering->id, 'display_title' => 'Wizard Lunch']));
     }
 
+    /** A member without gathering edit rights cannot slip in Other schedule entries. */
+    public function testOtherEntriesNeedGatheringEditAccess(): void
+    {
+        $gathering = $this->gathering();
+        $member = $this->getTableLocator()->get('Members')->get(self::TEST_MEMBER_AGATHA_ID);
+        $member->setAuthorization(new AuthorizationService(new OrmResolver()));
+
+        try {
+            (new GatheringWizardService())->save($gathering, [
+                'schedule' => ['n1' => [
+                    'activity' => 'other', 'start' => '2027-06-01T10:00', 'duration' => '30', 'title' => 'Sneaky Slot',
+                ]],
+            ], $member);
+            $this->fail('Other entries require gathering edit access.');
+        } catch (GatheringWizardException $exception) {
+            $this->assertSame(GatheringWizardService::STEP_SCHEDULE, $exception->getErrors()[0]['step']);
+            $this->assertStringContainsString('only gathering editors', $exception->getErrors()[0]['message']);
+        }
+        $this->assertFalse($this->getTableLocator()->get('GatheringScheduledActivities')->exists([
+            'display_title' => 'Sneaky Slot',
+        ]));
+    }
+
     /** A failing row rolls back the gathering and every earlier row. */
     public function testFailureRollsBackEverything(): void
     {

@@ -269,6 +269,7 @@ class GatheringWizardService
             throw new GatheringWizardException($this->gatheringErrors($gathering));
         }
         $gathering = $gatherings->get($gathering->id);
+        $this->assertPostedRowsPermitted($gathering, $rows, $identity);
 
         $selected = $this->applyActivityAdditions($gathering, (array)($rows['activities'] ?? []), $actorId);
         $this->applyScheduleRemovals($gathering, (array)($rows['schedule'] ?? []), $actorId);
@@ -285,6 +286,109 @@ class GatheringWizardService
         }
 
         return $gathering;
+    }
+
+    /**
+     * Check posted activity and schedule rows against current permissions before any child write.
+     *
+     * Posted values are never trusted: each activity added or removed must be assignable by the actor
+     * at this gathering, and every new or changed schedule entry must use an activity that will be
+     * attached after the save (or Other, for gathering editors). All problems are reported together.
+     *
+     * @param \App\Model\Entity\Gathering $gathering Saved gathering with its final group and type.
+     * @param array<string, mixed> $rows Posted rows.
+     * @param \App\KMP\KmpIdentityInterface $identity Request identity.
+     * @return void
+     * @throws \App\Services\GatheringWizard\GatheringWizardException When any row is not permitted.
+     */
+    private function assertPostedRowsPermitted(Gathering $gathering, array $rows, KmpIdentityInterface $identity): void
+    {
+        $links = $this->fetchTable('GatheringsGatheringActivities')->find()
+            ->where(['gathering_id' => $gathering->id])
+            ->all()
+            ->indexBy('gathering_activity_id')
+            ->toArray();
+        $posted = [];
+        foreach ((array)($rows['activities'] ?? []) as $key => $row) {
+            if (is_array($row)) {
+                $selected = filter_var($row['selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                $posted[(int)($row['activity_id'] ?? $key)] = $selected;
+            }
+        }
+        $ids = array_values(array_filter(array_unique([...array_keys($posted), ...array_keys($links)])));
+        $catalogue = $ids === [] ? [] : $this->fetchTable('GatheringActivities')->find()
+            ->where(['GatheringActivities.id IN' => $ids])
+            ->all()
+            ->indexBy('id')
+            ->toArray();
+        $errors = [];
+        $attached = [];
+        foreach ($links as $activityId => $link) {
+            $activityId = (int)$activityId;
+            $keep = $link->not_removable || ($posted[$activityId] ?? false);
+            if ($keep) {
+                $attached[$activityId] = true;
+                continue;
+            }
+            $activity = $catalogue[$activityId] ?? null;
+            if ($activity !== null && !$this->authorization->canAssign($identity, $activity, $gathering)) {
+                $errors[] = $this->error(self::STEP_ACTIVITIES, __(
+                    'You are not authorized to remove {0} from this gathering.',
+                    $activity->name,
+                ), (string)$activityId);
+                $attached[$activityId] = true;
+            }
+        }
+        foreach ($posted as $activityId => $selected) {
+            if (!$selected || isset($links[$activityId])) {
+                continue;
+            }
+            $activity = $catalogue[$activityId] ?? null;
+            if ($activity === null) {
+                $errors[] = $this->error(
+                    self::STEP_ACTIVITIES,
+                    __('One of the selected activities no longer exists.'),
+                    (string)$activityId,
+                );
+            } elseif (!$this->authorization->canAssign($identity, $activity, $gathering)) {
+                $errors[] = $this->error(self::STEP_ACTIVITIES, __(
+                    'You are not authorized to add {0} to gatherings in this hosting group.',
+                    $activity->name,
+                ), (string)$activityId);
+            } else {
+                $attached[$activityId] = true;
+            }
+        }
+
+        $canEdit = null;
+        foreach ((array)($rows['schedule'] ?? []) as $key => $row) {
+            if (!is_array($row) || $this->isRemoved($row)) {
+                continue;
+            }
+            $values = self::scheduleValues($row);
+            $unchanged = !empty($row['id']) && self::fingerprint($values) === (string)($row['fingerprint'] ?? '');
+            if ($unchanged) {
+                continue;
+            }
+            $title = $values['title'] !== '' ? $values['title'] : __('This schedule entry');
+            if ($values['activity'] === 'other') {
+                $canEdit ??= $identity->isSuperUser() || (new GatheringPolicy())->canEdit($identity, $gathering);
+                if (!$canEdit) {
+                    $errors[] = $this->error(self::STEP_SCHEDULE, __(
+                        '{0}: only gathering editors can schedule Other activities.',
+                        $title,
+                    ), (string)$key, 'gathering_activity_id');
+                }
+            } elseif (!isset($attached[(int)$values['activity']])) {
+                $errors[] = $this->error(self::STEP_SCHEDULE, __(
+                    '{0}: choose an activity that is part of this gathering.',
+                    $title,
+                ), (string)$key, 'gathering_activity_id');
+            }
+        }
+        if ($errors !== []) {
+            throw new GatheringWizardException($errors);
+        }
     }
 
     /**

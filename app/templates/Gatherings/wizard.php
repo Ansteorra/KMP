@@ -110,7 +110,7 @@ foreach ([...$staffRows, ...$scheduleRows] as $row) {
         'url' => $formUrl,
         'data-controller' => 'gathering-form gathering-wizard',
         'data-action' => 'submit->gathering-wizard#submit change->gathering-form#branchChanged '
-            . 'change->gathering-wizard#formChanged',
+            . 'change->gathering-wizard#formChanged wizard-rows:changed->gathering-wizard#scheduleRowsChanged',
         'data-gathering-form-types-by-branch-value' => json_encode($gatheringTypesByBranch),
         'data-gathering-wizard-error-step-value' => $errorStep,
         'data-gathering-wizard-furthest-step-value' => $isRerun || $errorStep > 0 ? count($steps) : 0,
@@ -129,6 +129,8 @@ foreach ([...$staffRows, ...$scheduleRows] as $row) {
         'data-gathering-wizard-no-group-text-value' => __(
             'Choose a hosting group in step 1 to see the activities you can add.',
         ),
+        'data-gathering-wizard-schedule-window-text-value' => __('This gathering runs from {0} to {1}.'),
+        'data-gathering-wizard-schedule-end-error-value' => __('This entry would end after the gathering ends.'),
         'data-gathering-wizard-no-activities-text-value' => __(
             'There are no activities you can add for this hosting group.',
         ),
@@ -317,6 +319,7 @@ foreach ([...$staffRows, ...$scheduleRows] as $row) {
                 h($displayTimezone),
             ) ?>
         </p>
+        <p class="fw-semibold" data-gathering-wizard-target="scheduleWindow" hidden></p>
         <div data-wizard-rows-target="list">
             <?php foreach ($scheduleRows as $scheduleRow) : ?>
                 <?= $this->element('gatherings/wizard/schedule_row', [

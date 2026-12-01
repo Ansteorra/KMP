@@ -105,6 +105,20 @@ one flow. A rerun can add, edit, and remove staff, activities, and schedule entr
 - Members who can create but not edit gatherings for a group skip the staff step and cannot add
   "Other" schedule entries.
 
+Guided setup never trusts the posted form. Before writing any staff, activity, or schedule row,
+the save rechecks every activity being added or removed against the member's current
+permissions for the hosting group. It also rejects new or changed schedule entries whose
+activity will not be attached to the gathering. Any problem stops the whole save, and the
+problem is shown on its step.
+
+The activities step lists only activities the member can add for the chosen hosting group,
+plus ones already attached. The schedule step uses the gathering's dates and times:
+
+- Dates are limited to the gathering's days, and times to its hours on those days.
+- Durations that would run past the end are not offered.
+- A new entry starts when the latest entry ends, or at the gathering start.
+- Stored entries that no longer fit keep their values and are flagged so the organizer can fix them.
+
 To change public details without the wizard, use **Public event details** in **Edit Gathering**.
 Use **View Public Page** after saving to see what attendees can see.
 

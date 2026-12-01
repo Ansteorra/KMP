@@ -892,6 +892,44 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('Choose a hosting group in step 1 to see the activities you can add.');
     }
 
+    /** A forged post cannot add a restricted activity or schedule entries that depend on it. */
+    public function testWizardRejectsForgedActivityAndItsSchedule(): void
+    {
+        [, $allowed, , $permission] = $this->createTypePermissionFixtures();
+        $protected = (int)$this->getTableLocator()->get('GatheringActivityAssignmentPermissions')->find()
+            ->where(['permission_id' => $permission->id])->firstOrFail()->gathering_activity_id;
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+
+        $this->post('/gatherings/wizard', [
+            'name' => 'Forged activity gathering',
+            'branch_id' => self::TEST_BRANCH_STARGATE_ID,
+            'gathering_type_id' => $allowed->id,
+            'start_date' => '2027-05-01T09:00',
+            'end_date' => '2027-05-01T17:00',
+            'website_destination' => 'kmp',
+            'activities' => [(string)$protected => ['activity_id' => $protected, 'selected' => '1']],
+            'schedule' => [
+                'n1' => ['activity' => (string)$protected, 'start' => '2027-05-01T10:00', 'duration' => '60',
+                    'title' => 'Forged Bout'],
+                'n2' => ['activity' => '999999', 'start' => '2027-05-01T11:00', 'duration' => '60',
+                    'title' => 'Unknown Activity Slot'],
+            ],
+        ]);
+
+        $this->assertResponseCode(422);
+        $this->assertResponseContains('data-gathering-wizard-error-step-value="5"');
+        $this->assertResponseContains('You are not authorized to add Protected default fixture');
+        $this->assertResponseContains('Forged Bout: choose an activity that is part of this gathering.');
+        $this->assertResponseContains('Unknown Activity Slot: choose an activity that is part of this gathering.');
+        $this->assertFalse($this->getTableLocator()->get('Gatherings')->exists(['name' => 'Forged activity gathering']));
+        $this->assertFalse($this->getTableLocator()->get('GatheringsGatheringActivities')->exists([
+            'gathering_activity_id' => $protected,
+        ]));
+        $this->assertFalse($this->getTableLocator()->get('GatheringScheduledActivities')->exists([
+            'display_title IN' => ['Forged Bout', 'Unknown Activity Slot'],
+        ]));
+    }
+
     /** Rerunning Guided Setup loads the gathering's staff and schedule for editing. */
     public function testWizardRerunLoadsExistingDetails(): void
     {

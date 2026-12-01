@@ -276,4 +276,84 @@ describe('Gathering creation wizard', () => {
         expect(controller.activityTargets.map(option => option.hidden)).toEqual([true, false]);
         expect(document.getElementById('empty').hidden).toBe(true);
     });
+
+    describe('schedule timing', () => {
+        const scheduleRow = (key, existing, start = '', duration = '60') => `
+            <div data-wizard-rows-target="row" data-row-existing="${existing}" data-row-key="${key}">
+                <div data-controller="quarter-hour-datetime">
+                    <input type="date" data-quarter-hour-datetime-target="date" value="${start.slice(0, 10)}">
+                    <select data-quarter-hour-datetime-target="time">
+                        <option value="">Choose</option>
+                        ${['08:45', '09:00', '09:15', '10:00', '15:00', '16:00', '16:45', '17:00', '17:15'].map(time =>
+                            `<option value="${time}"${start.slice(11) === time ? ' selected' : ''}>${time}</option>`).join('')}
+                    </select>
+                    <input type="hidden" name="schedule[${key}][start]" value="${start}" data-wizard-schedule-start>
+                </div>
+                <select name="schedule[${key}][duration]">
+                    ${['15', '60', '120', 'other'].map(value =>
+                        `<option value="${value}"${value === duration ? ' selected' : ''}>${value}</option>`).join('')}
+                </select>
+            </div>`;
+
+        beforeEach(() => {
+            controller.panelTargets[1].querySelector('[name="start_date"]').value = '2027-02-10T09:00';
+            controller.panelTargets[1].querySelector('[name="end_date"]').value = '2027-02-10T17:00';
+            controller.panelTargets[2].insertAdjacentHTML('afterend', `<section id="schedule-step" data-gathering-wizard-target="panel">
+                <p id="window" hidden></p>
+                ${scheduleRow('7', true, '2027-02-10T15:00', '60')}
+                ${scheduleRow('n1', false)}
+            </section>`);
+            // Compose like the quarter-hour controller: visible choices write the hidden start.
+            document.querySelectorAll('#schedule-step [data-quarter-hour-datetime-target="time"]').forEach(time => {
+                time.addEventListener('change', () => {
+                    const root = time.closest('[data-controller="quarter-hour-datetime"]');
+                    const date = root.querySelector('[data-quarter-hour-datetime-target="date"]').value;
+                    root.querySelector('[data-wizard-schedule-start]').value = date && time.value ? `${date}T${time.value}` : '';
+                });
+            });
+            Object.defineProperty(controller, 'hasScheduleWindowTarget', { get: () => true });
+            Object.defineProperty(controller, 'scheduleWindowTarget', { get: () => document.getElementById('window') });
+            controller.scheduleWindowTextValue = 'Runs {0} to {1}.';
+            controller.scheduleEndErrorValue = 'Ends after the gathering.';
+        });
+
+        test('starts a new entry when the latest entry ends and fits it inside the gathering', () => {
+            const row = document.querySelector('[data-row-key="n1"]');
+            controller.scheduleRowsChanged({ target: row });
+
+            expect(row.querySelector('[data-wizard-schedule-start]')).toHaveValue('2027-02-10T16:00');
+            const date = row.querySelector('input[type="date"]');
+            expect(date.min).toBe('2027-02-10');
+            expect(date.max).toBe('2027-02-10');
+            const hiddenTimes = [...row.querySelectorAll('[data-quarter-hour-datetime-target="time"] option')]
+                .filter(option => option.hidden).map(option => option.value);
+            expect(hiddenTimes).toEqual(['08:45', '17:15']);
+            // 16:00 + 120 minutes would end after 17:00, so the longest allowed duration is chosen.
+            const durations = row.querySelector('select[name$="[duration]"]');
+            expect(durations.querySelector('option[value="120"]').disabled).toBe(true);
+            expect(durations.value).toBe('60');
+            expect(document.getElementById('window').hidden).toBe(false);
+            expect(document.getElementById('window').textContent).toMatch(/^Runs .*2027.* to .*2027.*\.$/);
+        });
+
+        test('keeps a stored entry that no longer fits and explains the conflict', () => {
+            controller.panelTargets[1].querySelector('[name="end_date"]').value = '2027-02-10T15:30';
+            const stored = document.querySelector('[data-row-key="7"]');
+
+            controller.syncScheduleTiming([stored]);
+
+            const durations = stored.querySelector('select[name$="[duration]"]');
+            expect(durations.value).toBe('60');
+            expect(durations.validationMessage).toBe('Ends after the gathering.');
+            expect(stored.querySelector('[data-wizard-schedule-start]')).toHaveValue('2027-02-10T15:00');
+        });
+
+        test('wraps to the gathering start when the day is already full', () => {
+            controller.panelTargets[1].querySelector('[name="end_date"]').value = '2027-02-10T16:00';
+            const row = document.querySelector('[data-row-key="n1"]');
+            controller.scheduleRowsChanged({ target: row });
+
+            expect(row.querySelector('[data-wizard-schedule-start]')).toHaveValue('2027-02-10T09:00');
+        });
+    });
 });
