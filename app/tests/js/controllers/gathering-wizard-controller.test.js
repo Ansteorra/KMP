@@ -246,4 +246,34 @@ describe('Gathering creation wizard', () => {
         expect(controller.reviewListTargets[0]).toHaveTextContent('Lord Bo (will be removed)');
         expect(controller.reviewListTargets[1].textContent.trim()).toBe('Court');
     });
+
+    test('offers no activities until a hosting group is chosen, then only that group\'s', () => {
+        controller.panelTargets[0].insertAdjacentHTML('beforeend', `
+            <div data-gathering-form-target="branch"><select name="branch_id"><option value="" selected>Choose</option>
+                <option value="7">Group</option></select></div>`);
+        controller.panelTargets[2].insertAdjacentHTML('afterend', `
+            <p id="empty" hidden></p>
+            ${[31, 32].map(id => `
+                <div data-gathering-wizard-target="activity" data-activity-id="${id}" data-linked="false" data-server-lock="false">
+                    <div class="form-check"><input type="checkbox" id="b${id}" data-wizard-activity-checkbox>
+                        <label for="b${id}">Activity ${id}</label></div>
+                    <p data-wizard-activity-note></p><div data-wizard-activity-details hidden></div>
+                </div>`).join('')}`);
+        controller.activityTargets = [...document.querySelectorAll('[data-gathering-wizard-target="activity"]')];
+        Object.defineProperty(controller, 'hasActivityEmptyTarget', { get: () => true });
+        Object.defineProperty(controller, 'activityEmptyTarget', { get: () => document.getElementById('empty') });
+        controller.assignableValue = { 7: [32] };
+        controller.noGroupTextValue = 'Choose a hosting group first.';
+        controller.noActivitiesTextValue = 'Nothing to add here.';
+
+        controller.syncActivities(false);
+        expect(controller.activityTargets.every(option => option.hidden)).toBe(true);
+        expect(document.getElementById('empty').hidden).toBe(false);
+        expect(document.getElementById('empty')).toHaveTextContent('Choose a hosting group first.');
+
+        controller.element.querySelector('[name="branch_id"]').value = '7';
+        controller.syncActivities(true);
+        expect(controller.activityTargets.map(option => option.hidden)).toEqual([true, false]);
+        expect(document.getElementById('empty').hidden).toBe(true);
+    });
 });

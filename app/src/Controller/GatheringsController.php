@@ -1171,6 +1171,21 @@ class GatheringsController extends AppController
         }
 
         $catalogue = $this->setCreateFormOptions($formOptions, $branches, $existing);
+        // Offer only activities the actor may add in at least one hosting group, plus ones already attached;
+        // the browser narrows this to the chosen group and the save reauthorizes every addition.
+        $assignableByBranch = (array)$this->viewBuilder()->getVar('assignableByBranch');
+        $offeredIds = array_fill_keys(array_merge(...array_values($assignableByBranch)), true);
+        if ($existing !== null) {
+            $linkedIds = $this->fetchTable('GatheringsGatheringActivities')->find()
+                ->select(['gathering_activity_id'])
+                ->where(['gathering_id' => $existing->id])
+                ->all()->extract('gathering_activity_id')->toList();
+            $offeredIds += array_fill_keys(array_map('intval', $linkedIds), true);
+        }
+        $catalogue = array_values(array_filter(
+            $catalogue,
+            static fn($activity): bool => isset($offeredIds[(int)$activity->id]),
+        ));
         $displayTimezone = $oldTimezone ?? TimezoneHelper::getUserTimezone($currentUser);
         $editableBranchIds = [];
         foreach (array_keys($branches) as $branchId) {

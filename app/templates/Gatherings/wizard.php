@@ -82,6 +82,8 @@ foreach ($activityRows as $activityRow) {
     }
 }
 $branchEditable = in_array((int)$gathering->branch_id, $editableBranchIds, true);
+// Rows render hidden unless the actor may add them for the current group or they are already attached.
+$currentAssignable = array_fill_keys($assignableByBranch[(int)$gathering->branch_id] ?? [], true);
 // Staff and Other schedule entries need gathering editing; an unchosen group shows the step until one is picked.
 $staffAvailable = $branchEditable || !$gathering->branch_id;
 $formUrl = $isRerun ? ['action' => 'wizard', $existing->public_id] : ['action' => 'wizard'];
@@ -124,6 +126,12 @@ foreach ([...$staffRows, ...$scheduleRows] as $row) {
         'data-gathering-wizard-editable-branches-value' => json_encode($editableBranchIds),
         'data-gathering-wizard-required-text-value' => __('Required by the gathering type.'),
         'data-gathering-wizard-unavailable-text-value' => __('Not available for this hosting group.'),
+        'data-gathering-wizard-no-group-text-value' => __(
+            'Choose a hosting group in step 1 to see the activities you can add.',
+        ),
+        'data-gathering-wizard-no-activities-text-value' => __(
+            'There are no activities you can add for this hosting group.',
+        ),
         'data-gathering-wizard-labels-value' => json_encode([
             'new' => __('new'),
             'changed' => __('updated'),
@@ -221,6 +229,15 @@ foreach ([...$staffRows, ...$scheduleRows] as $row) {
             <?= __('Activities appear on the public page and decide which waivers are needed. '
                 . 'The gathering type adds its default activities automatically.') ?>
         </p>
+        <?php $anyOffered = array_filter(
+            $activityRows,
+            static fn(array $row): bool => $row['linked'] || isset($currentAssignable[(int)$row['id']]),
+        ) !== []; ?>
+        <p class="alert alert-info" data-gathering-wizard-target="activityEmpty"<?= $anyOffered ? ' hidden' : '' ?>>
+            <?= $gathering->branch_id
+                ? __('There are no activities you can add for this hosting group.')
+                : __('Choose a hosting group in step 1 to see the activities you can add.') ?>
+        </p>
         <fieldset>
             <legend class="visually-hidden"><?= __('Activities') ?></legend>
             <?php foreach ($activityRows as $activityRow) : ?>
@@ -232,9 +249,10 @@ foreach ([...$staffRows, ...$scheduleRows] as $row) {
                     && $activityRow['lock'] === __('You are not authorized to change this activity.');
                 $activityErrors = $rowErrors['activities'][(string)$activityId][''] ?? [];
                 ?>
+                <?php $offered = $activityRow['linked'] || isset($currentAssignable[$activityId]); ?>
                 <div class="border-bottom py-2" data-gathering-wizard-target="activity"
                     data-activity-id="<?= $activityId ?>" data-linked="<?= $activityRow['linked'] ? 'true' : 'false' ?>"
-                    data-server-lock="<?= $locked ? 'true' : 'false' ?>">
+                    data-server-lock="<?= $locked ? 'true' : 'false' ?>"<?= $offered ? '' : ' hidden' ?>>
                     <input type="hidden" name="activities[<?= $activityId ?>][activity_id]" value="<?= $activityId ?>">
                     <input type="hidden" name="activities[<?= $activityId ?>][selected]" value="0">
                     <div class="form-check">

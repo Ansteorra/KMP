@@ -866,6 +866,32 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseNotContains('name="_modified"');
     }
 
+    /** Step 5 offers only activities the member may add; restricted ones need their grant. */
+    public function testWizardOffersOnlyAssignableActivities(): void
+    {
+        [, , $ordinary, $permission] = $this->createTypePermissionFixtures();
+        $protected = $this->getTableLocator()->get('GatheringActivityAssignmentPermissions')->find()
+            ->where(['permission_id' => $permission->id])->firstOrFail()->gathering_activity_id;
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+
+        $this->get('/gatherings/wizard');
+
+        $this->assertResponseOk();
+        $offered = array_column($this->viewVariable('activityRows'), 'id');
+        $this->assertNotContains((int)$protected, $offered, 'Restricted activities need their assignment grant.');
+        $this->assertResponseNotContains('id="wizard-activity-' . $protected . '"');
+        $assignable = $this->viewVariable('assignableByBranch');
+        $this->assertNotEmpty($assignable, 'The member can create gatherings in at least one group.');
+        foreach ($assignable as $branchActivityIds) {
+            $this->assertNotContains((int)$protected, $branchActivityIds);
+        }
+        if (in_array((int)$ordinary->id, array_merge(...array_values($assignable)), true)) {
+            // Unrestricted activities stay open to members who can edit gatherings in a group.
+            $this->assertContains((int)$ordinary->id, $offered);
+        }
+        $this->assertResponseContains('Choose a hosting group in step 1 to see the activities you can add.');
+    }
+
     /** Rerunning Guided Setup loads the gathering's staff and schedule for editing. */
     public function testWizardRerunLoadsExistingDetails(): void
     {

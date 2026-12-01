@@ -10,7 +10,7 @@ import WizardControllerBase from '../wizard-controller-base.js';
 class GatheringWizardController extends WizardControllerBase {
     static targets = [
         'externalFields', 'description', 'review', 'reviewList', 'staffIntro', 'staffUnavailable', 'staffList',
-        'activity', 'activityStatus', 'otherOption', 'timezoneNotice',
+        'activity', 'activityStatus', 'activityEmpty', 'otherOption', 'timezoneNotice',
     ];
 
     static values = {
@@ -25,6 +25,8 @@ class GatheringWizardController extends WizardControllerBase {
         editableBranches: Array,
         requiredText: String,
         unavailableText: String,
+        noGroupText: String,
+        noActivitiesText: String,
         labels: Object,
     };
 
@@ -205,7 +207,8 @@ class GatheringWizardController extends WizardControllerBase {
             option.querySelector('[data-wizard-client-lock]')?.remove();
             if (serverLocked) return;
 
-            const available = assignable.has(id) || !branchId;
+            // Only activities the actor may add for the chosen hosting group are offered.
+            const available = assignable.has(id);
             const required = templateIds.get(id) === true;
             option.hidden = !available && !linked;
             if (!available && !linked) checkbox.checked = false;
@@ -226,6 +229,11 @@ class GatheringWizardController extends WizardControllerBase {
             }
             option.querySelector('[data-wizard-activity-details]').hidden = !checkbox.checked;
         });
+        if (this.hasActivityEmptyTarget) {
+            const empty = this.activityTargets.every(option => option.hidden);
+            this.activityEmptyTarget.hidden = !empty;
+            this.activityEmptyTarget.textContent = branchId ? this.noActivitiesTextValue : this.noGroupTextValue;
+        }
         this.syncScheduleOptions();
     }
 
