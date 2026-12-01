@@ -23,6 +23,8 @@ class ActionItemsGridColumns extends BaseGridColumns
 
     public const MEMBER_SCOPE_COMPLETED_BY_ME = 'completed_by_me';
 
+    public const TYPE_VIEW_PREFIX = 'sys-todos-type-';
+
     /**
      * Column definitions for the My To-Dos grid.
      *
@@ -332,7 +334,10 @@ class ActionItemsGridColumns extends BaseGridColumns
     /**
      * System views for the My To-Dos grid.
      *
-     * @param array<string, mixed> $options Optional openTitles from the member's eligible open items.
+     * @param array<string, mixed> $options Member context:
+     *   - openTitles (list<string>): titles of the member's eligible open items.
+     *   - includeOpenView (bool): keep Open To-Dos when nothing is open.
+     *   - retainedTitles (list<string>): titles whose type tabs must resolve with nothing open.
      * @return array<string, array<string, mixed>>
      */
     public static function getSystemViews(array $options = []): array
@@ -390,14 +395,17 @@ class ActionItemsGridColumns extends BaseGridColumns
             return $views;
         }
 
-        $titles = array_values(array_unique($options['openTitles']));
+        $titles = array_values(array_unique(array_merge(
+            (array)$options['openTitles'],
+            (array)($options['retainedTitles'] ?? []),
+        )));
         if ($titles === [] && !($options['includeOpenView'] ?? false)) {
             return ['sys-todos-completed' => $views['sys-todos-completed']];
         }
 
         $openViews = ['sys-todos-open' => $views['sys-todos-open']];
         foreach ($titles as $title) {
-            $id = 'sys-todos-type-' . hash('sha256', $title);
+            $id = self::typeViewId((string)$title);
             $view = $views['sys-todos-open'];
             $view['id'] = $id;
             $view['name'] = $title;
@@ -409,5 +417,16 @@ class ActionItemsGridColumns extends BaseGridColumns
         $openViews['sys-todos-completed'] = $views['sys-todos-completed'];
 
         return $openViews;
+    }
+
+    /**
+     * Stable view ID for a To-Do type tab, independent of tab order.
+     *
+     * @param string $title To-do title.
+     * @return string
+     */
+    public static function typeViewId(string $title): string
+    {
+        return self::TYPE_VIEW_PREFIX . hash('sha256', $title);
     }
 }
