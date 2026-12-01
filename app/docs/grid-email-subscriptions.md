@@ -61,6 +61,8 @@ ineligibility, deleted/inaccessible saved views, and denied grid access stop the
 subscription. Reduced row scope is reflected in each report; an empty personal
 queue skips delivery. A My Approvals approval-type tab stays available to its
 subscription while that workflow exists, even when nothing of that type is waiting.
+A My To-Dos type tab stays available to its subscription while any to-do with
+that title exists, even when none is open for the member.
 Transient failures use normal queue retries.
 
 A row lock serializes cancellation and delivery. A cancellation takes effect
