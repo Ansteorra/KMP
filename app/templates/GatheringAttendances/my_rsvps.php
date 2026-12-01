@@ -27,14 +27,14 @@ $this->set('mobileBackUrl', $authCardUrl);
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="upcoming-tab" data-bs-toggle="tab" data-bs-target="#upcoming-pane"
                 type="button" role="tab" aria-controls="upcoming-pane" aria-selected="true">
-                <kmp-icon name="calendar-event" class="me-1" aria-hidden="true"></kmp-icon>Upcoming
-                <span class="badge bg-primary ms-1" data-my-rsvps-target="upcomingCount" hidden>0</span>
+                <kmp-icon name="calendar-event" aria-hidden="true"></kmp-icon>Upcoming
+                <span class="badge bg-primary" data-my-rsvps-target="upcomingCount" hidden>0</span>
             </button>
         </li>
         <li class="nav-item online-only" role="presentation">
             <button class="nav-link" id="past-tab" data-bs-toggle="tab" data-bs-target="#past-pane" type="button"
                 role="tab" aria-controls="past-pane" aria-selected="false">
-                <kmp-icon name="history" class="me-1" aria-hidden="true"></kmp-icon>Past
+                <kmp-icon name="history" aria-hidden="true"></kmp-icon>Past
             </button>
         </li>
     </ul>
