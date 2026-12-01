@@ -87,8 +87,18 @@ Organizers create gatherings two ways:
   group's links); organizers can choose the generated page or a listing without a website link.
 
 The hosting group is pre-filled only when the organizer can create gatherings for exactly one
-group. Otherwise it starts blank so the organizer chooses it. You can enter a venue name or
-address manually whenever Google Maps suggestions are unavailable.
+group. Otherwise it starts blank so the organizer chooses it. Google Maps suggestions
+(`GoogleMaps.ApiKey`) cover both venues and street addresses. Picking a venue saves its name in
+front of the address (for example "Southeast Expo Center, 4500 West, 4500 US-270, McAlester, OK")
+along with the venue's exact coordinates, which the directions and map links use. You can enter a
+venue name or address manually whenever suggestions are unavailable; the links then use the address
+text.
+
+**Config → Gathering Map Repair** (`/gatherings/repair-coordinates`, policy
+`GatheringsTablePolicy::canRepairCoordinates`) fixes coordinates that an older logical restore
+rounded to whole degrees. The admin's browser geocodes each affected address with the Maps key,
+and `GatheringCoordinateRepairService` saves only results within 0.5° of the stored values, so a
+lookup that finds a different place is left for an editor to pick by hand.
 
 Editors can rerun **Guided setup** from a gathering's page to fill in or change everything in
 one flow. A rerun can add, edit, and remove staff, activities, and schedule entries:

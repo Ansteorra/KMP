@@ -142,7 +142,9 @@ describe('Gathering location autocomplete', () => {
             geometry: { location: { lat: () => 32.7767, lng: () => -96.797 } },
         });
         await controller.connect();
-        expect(Autocomplete).toHaveBeenCalledWith(address, { types: ['geocode'] });
+        expect(Autocomplete).toHaveBeenCalledWith(address, {
+            fields: ['formatted_address', 'geometry', 'name', 'types'],
+        });
         expect(widget.addListener).toHaveBeenCalledWith('place_changed', expect.any(Function));
         widget.addListener.mock.calls[0][1]();
 
@@ -154,6 +156,40 @@ describe('Gathering location autocomplete', () => {
         controller.addressChanged();
         expect(controller.latitudeTarget).toHaveValue('');
         expect(controller.longitudeTarget).toHaveValue('');
+    });
+
+    test('saves a venue name in front of its address', async () => {
+        widget.getPlace.mockReturnValue({
+            name: 'Southeast Expo Center',
+            types: ['establishment', 'point_of_interest'],
+            formatted_address: '4500 West, 4500 US-270, McAlester, OK 74501, USA',
+            geometry: { location: { lat: () => 34.94454, lng: () => -95.82499 } },
+        });
+        await controller.connect();
+        widget.addListener.mock.calls[0][1]();
+
+        expect(address).toHaveValue('Southeast Expo Center, 4500 West, 4500 US-270, McAlester, OK 74501, USA');
+        expect(controller.latitudeTarget).toHaveValue('34.94454');
+
+        controller.addressChanged();
+        expect(controller.latitudeTarget).toHaveValue('34.94454');
+    });
+
+    test('keeps street addresses and already-named addresses unchanged', () => {
+        const { placeLocationText } = require('../../../assets/js/controllers/gathering-location-autocomplete-controller.js');
+        expect(placeLocationText({
+            name: '4500 US-270', types: ['premise', 'street_address'],
+            formatted_address: '4500 US-270, McAlester, OK 74501, USA',
+        })).toBe('4500 US-270, McAlester, OK 74501, USA');
+        expect(placeLocationText({
+            name: 'West Street', types: ['route'], formatted_address: 'West St, Crowder, OK 74501, USA',
+        })).toBe('West St, Crowder, OK 74501, USA');
+        expect(placeLocationText({
+            name: 'Fairgrounds', types: ['establishment'], formatted_address: 'Fairgrounds, 1 Main St, Town, TX',
+        })).toBe('Fairgrounds, 1 Main St, Town, TX');
+        expect(placeLocationText({
+            name: 'N'.repeat(250), types: ['establishment'], formatted_address: '1 Main St, Town, TX',
+        })).toBe('1 Main St, Town, TX');
     });
 
     test('disconnect prevents a late Maps response from enhancing a departed form', async () => {

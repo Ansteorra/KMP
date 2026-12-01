@@ -11,6 +11,7 @@ use App\Services\GatheringActivityAuthorizationService;
 use App\Services\GatheringActivityPresentationService;
 use App\Services\GatheringActivityService;
 use App\Services\GatheringCloneService;
+use App\Services\GatheringCoordinateRepairService;
 use App\Services\GatheringFormOptionsService;
 use App\Services\GatheringScheduleService;
 use App\Services\GatheringWizard\GatheringWizardException;
@@ -86,6 +87,7 @@ class GatheringsController extends AppController
             'calendarGridData',
             'mobileCalendar',
             'mobileCalendarData',
+            'repairCoordinates',
         );
     }
 
@@ -1032,6 +1034,41 @@ class GatheringsController extends AppController
 
         $this->setCreateFormOptions($formOptions, $branches);
         $this->set(compact('gathering'));
+    }
+
+    /**
+     * Re-geocode gathering addresses whose coordinates an earlier restore rounded to whole degrees.
+     *
+     * The browser looks each address up with the Maps key; the service saves only results that round to the
+     * stored coordinates.
+     *
+     * @return \Cake\Http\Response|null|void
+     */
+    public function repairCoordinates()
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $service = new GatheringCoordinateRepairService($this->Gatherings);
+        if ($this->request->is('post')) {
+            $result = $service->apply((array)$this->request->getData('repairs', []));
+            if ($result['updated'] > 0) {
+                $this->Flash->success(__n(
+                    'Repaired the map location of {0} gathering.',
+                    'Repaired the map locations of {0} gatherings.',
+                    $result['updated'],
+                    $result['updated'],
+                ));
+            }
+            foreach ($result['rejected'] as $reason) {
+                $this->Flash->error($reason);
+            }
+            if ($result['updated'] === 0 && $result['rejected'] === []) {
+                $this->Flash->warning(__('Select at least one matched gathering to save.'));
+            }
+
+            return $this->redirect(['action' => 'repairCoordinates'], 303);
+        }
+
+        $this->set('gatherings', $service->candidates());
     }
 
     /**

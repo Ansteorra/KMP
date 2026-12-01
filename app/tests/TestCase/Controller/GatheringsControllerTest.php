@@ -3340,4 +3340,67 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         ]);
         $this->assertNotFalse($requirements->save($otherRequirement));
     }
+
+    public function testRepairCoordinatesListsRoundedGatherings(): void
+    {
+        $gatherings = $this->getTableLocator()->get('Gatherings');
+        $gatherings->updateAll(['latitude' => null, 'longitude' => null], ['1 = 1']);
+        $gathering = $gatherings->find()->where(['deleted IS' => null])->orderBy(['id' => 'ASC'])->firstOrFail();
+        $gatherings->updateAll(
+            ['location' => '4500 US-270, McAlester, OK 74501, USA', 'latitude' => '35', 'longitude' => '-96'],
+            ['id' => $gathering->id],
+        );
+
+        $this->get('/gatherings/repair-coordinates');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('Gathering Map Repair');
+        $this->assertResponseContains('data-controller="gathering-coordinate-repair"');
+        $this->assertResponseContains(h($gathering->name));
+        $this->assertResponseContains('data-address="4500 US-270, McAlester, OK 74501, USA"');
+        $this->assertResponseContains('name="repairs[' . $gathering->id . '][apply]"');
+        $this->assertResponseContains('Save the looked-up location for');
+    }
+
+    public function testRepairCoordinatesSavesOnlyMatchedRows(): void
+    {
+        $gatherings = $this->getTableLocator()->get('Gatherings');
+        $gatherings->updateAll(['latitude' => null, 'longitude' => null], ['1 = 1']);
+        [$near, $far] = $gatherings->find()->where(['deleted IS' => null])->orderBy(['id' => 'ASC'])->limit(2)
+            ->all()->toList();
+        $gatherings->updateAll(
+            ['location' => '4500 US-270, McAlester, OK', 'latitude' => '35', 'longitude' => '-96'],
+            ['id IN' => [$near->id, $far->id]],
+        );
+
+        $this->post('/gatherings/repair-coordinates', ['repairs' => [
+            $near->id => ['apply' => '1', 'latitude' => '34.94457290', 'longitude' => '-95.82496190'],
+            $far->id => ['apply' => '1', 'latitude' => '33.10000000', 'longitude' => '-96.00000000'],
+        ]]);
+
+        $this->assertResponseCode(303);
+        $this->assertRedirectContains('/gatherings/repair-coordinates');
+        $this->assertSame('34.94457290', (string)$gatherings->get($near->id)->latitude);
+        $this->assertSame('35.00000000', (string)$gatherings->get($far->id)->latitude);
+    }
+
+    public function testRepairCoordinatesRequiresTheRepairPolicy(): void
+    {
+        $gatherings = $this->getTableLocator()->get('Gatherings');
+        $gathering = $gatherings->find()->where(['deleted IS' => null])->orderBy(['id' => 'ASC'])->firstOrFail();
+        $gatherings->updateAll(
+            ['location' => '4500 US-270, McAlester, OK', 'latitude' => '35', 'longitude' => '-96'],
+            ['id' => $gathering->id],
+        );
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+
+        $this->get('/gatherings/repair-coordinates');
+        $this->assertRedirectContains('/pages/unauthorized');
+
+        $this->post('/gatherings/repair-coordinates', ['repairs' => [
+            $gathering->id => ['apply' => '1', 'latitude' => '34.94457290', 'longitude' => '-95.82496190'],
+        ]]);
+        $this->assertRedirectContains('/pages/unauthorized');
+        $this->assertSame('35.00000000', (string)$gatherings->get($gathering->id)->latitude);
+    }
 }

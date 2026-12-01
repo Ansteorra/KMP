@@ -297,6 +297,17 @@ class CoreNavigationProvider
             [
                 'type' => 'link',
                 'mergePath' => ['Config'],
+                'label' => 'Gathering Map Repair',
+                'order' => 72,
+                'url' => [
+                    'controller' => 'Gatherings',
+                    'action' => 'repairCoordinates',
+                ],
+                'icon' => 'map-pin',
+            ],
+            [
+                'type' => 'link',
+                'mergePath' => ['Config'],
                 'label' => 'Gathering Activities',
                 'order' => 80,
                 'url' => [

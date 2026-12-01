@@ -2,6 +2,9 @@ import { Controller } from '@hotwired/stimulus'
 
 const mapsAuthFailureEvent = 'kmp:maps-auth-failure'
 const placesLoadTimeout = 10_000
+const locationMaxLength = 255
+const placeFields = ['formatted_address', 'geometry', 'name', 'types']
+const namedPlaceTypes = ['establishment', 'point_of_interest']
 let placesRequest
 let watchingAuthentication = false
 let authenticationFailed = false
@@ -59,7 +62,21 @@ function loadPlaces(apiKey) {
     return placesRequest
 }
 
-/** Enhance the native address input with optional Google Places suggestions. */
+/**
+ * Text to save for a selected place: venues keep their name in front of the address
+ * (for example "Southeast Expo Center, 4500 US-270, McAlester, OK"). Plain addresses stay as they are.
+ */
+export function placeLocationText(place) {
+    const address = place.formatted_address
+    const name = place.name?.trim()
+    const isVenue = place.types?.some(type => namedPlaceTypes.includes(type))
+    if (!isVenue || !name || address.toLowerCase().includes(name.toLowerCase())) return address
+
+    const named = `${name}, ${address}`
+    return named.length <= locationMaxLength ? named : address
+}
+
+/** Enhance the native address input with optional Google Places suggestions for venues and addresses. */
 class GatheringLocationAutocompleteController extends Controller {
     static targets = ['input', 'latitude', 'longitude', 'help']
     static values = { apiKey: String, fallbackMessage: String }
@@ -101,7 +118,7 @@ class GatheringLocationAutocompleteController extends Controller {
         this.inputObserver = new MutationObserver(checkInput)
         this.inputObserver.observe(input, { attributes: true, attributeFilter: ['disabled', 'readonly', 'class'] })
 
-        const autocomplete = new Autocomplete(input, { types: ['geocode'] })
+        const autocomplete = new Autocomplete(input, { fields: placeFields })
         if (!this.usingFallback) {
             this.placeListener = autocomplete.addListener('place_changed', () => this.selectPlace(autocomplete))
             checkInput()
@@ -114,7 +131,7 @@ class GatheringLocationAutocompleteController extends Controller {
             if (!place?.formatted_address) return
 
             const location = place.geometry?.location
-            this.address = place.formatted_address
+            this.address = placeLocationText(place)
             this.inputTarget.value = this.address
             this.setCoordinates(location?.lat() ?? '', location?.lng() ?? '')
         } catch {
