@@ -107,6 +107,7 @@ class RenameBestowalTodoLabelsTest extends BaseTestCase
                 ->select(['source_ref', 'title'])
                 ->where(['entity_type' => Bestowal::ACTION_ITEM_ENTITY_TYPE])
                 ->where(['source_ref IN' => ['has_scroll', 'regalia_allotted']])
+                ->orderBy(['source_ref' => 'ASC'])
                 ->all()
                 ->combine('source_ref', 'title')
                 ->toArray(),

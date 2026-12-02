@@ -3,22 +3,52 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 30453d2c60975f7cb598bd613b9af36775355893 -->
-<!-- LAST_SYNCED_DATE: 2026-11-27 -->
+<!-- LAST_SYNCED_COMMIT: 0c27105af2a341361d02c21601b4945cc781b699 -->
+<!-- LAST_SYNCED_DATE: 2026-12-02 -->
 
-## KMP 1.5.16 — November 25, 2026
+## KMP 1.5.16 — December 2, 2026
 
-KMP 1.5.16 gives kingdoms more control over their public calendar, makes gathering and waiver workflows easier to navigate, and helps awards staff organize repeat recommendations.
+KMP 1.5.16 gives kingdoms more control over their public calendar, adds quick and guided ways to create gatherings, speeds up waiver workflows, and helps awards staff organize repeat recommendations.
+
+### Public Calendar
 
 - Customize the public events calendar in **Config → Public Events Calendar**. Set the title, icon or logo, theme, fonts, colors, introduction, footer, and calendar subscription link.
 - Embed the public calendar on approved kingdom websites. Show or hide the header, introduction, and footer independently in the iframe. Visitors can filter events in place and open RSVP in KMP.
-- Create gatherings through a guided form. The hosting-group autocomplete defaults to your home group when permitted, and address entry works when map suggestions are unavailable.
-- Choose what visitors will see and review the gathering before saving. The hosted KMP event page is the default. Organizers can link to an external website or show the gathering without a website link.
+
+### Gatherings
+
+- Create a gathering in a single form with **Quick Create**, or use **Guided Setup** to enter the basics, date and location, public page, staff, activities, and schedule, then review everything before saving. Editors can rerun Guided Setup from a gathering's page to add, edit, or remove staff, activities, and schedule entries at once.
+- Both forms fill in the hosting group when you can create gatherings for only one group. Guided Setup offers only activities you may add for the chosen hosting group. Schedule dates, times, and durations stay within the gathering's dates and times, and new entries start when the latest entry ends.
+- Choose where the kingdom calendar links: your group's website (the Guided Setup default, filled in from the hosting group), the KMP auto-generated gathering page (recommended, with a **Learn more** example), or no website link. Quick Create links to the hosting group's website when it has one, and otherwise to the generated page.
+- Set gathering start and end times in quarter-hour steps in Guided Setup, the edit form, and the clone dialog, matching activity schedules. Existing times that are not on a quarter hour are kept.
+- Location suggestions include venues as well as street addresses. Choosing a venue saves its name with the address and uses the venue's exact map location for directions. You can still type an address when map suggestions are unavailable.
 - Gathering creation and waiver uploads share numbered steps and the same navigation controls on desktop and mobile. Return to an earlier step without losing your entries.
+
+### Waivers
+
 - Use Dataverse search and filters in the **Waiver Clerk Calendar** to narrow the month by hosting group, gathering type, activity, or waiver status. Filters stay applied while you move between months.
+- The Waiver Clerk Calendar, ready-to-close list, waiver type summary, and mobile waiver gathering picker load much faster when a kingdom has many gatherings.
+
+### Awards
+
 - Open **Recs. Like This** on a recommendation to see other submissions for the same recipient and award, including closed history. Group open matches from the detail page or add them to an in-flight bestowal while keeping its recommendation as the group lead.
 - Use **Record Award Given** on Award Bestowals to select a recipient, award, and past or ongoing gathering. KMP saves the bestowal as **Given**, links it to the gathering, and uses the gathering's start date without creating a preparation checklist.
 - In the full **Record Ad-Hoc Bestowal** form, turn on **Include past gatherings** to find earlier events. Award Type search preserves ampersands in labels such as **Arts & Sciences**.
+
+### Approvals, To-Dos, and Navigation
+
+- **My Approvals** adds a tab for each type of approval waiting on you, after **Pending Action Items**. Each tab shows a count, and tabs and counts update after you respond.
+- **Email this view** subscriptions on a My To-Dos or My Approvals type tab keep running on days when nothing of that type is waiting, instead of being stopped.
+- Tabs space icons, labels, and count badges consistently. Gathering page header actions share one size, and grid view option buttons have rounded corners.
+
+### Administration and Security
+
+- Use **Config → Gathering Map Repair** to find gatherings whose map locations an earlier backup restore rounded to whole degrees. KMP looks up each address again and saves only corrections close to the stored location. Restores now keep full map-location precision.
+- Update the container runtime to PHP 8.5.13 and apply dependency security fixes, including CakePHP 5.4.5, Twig 3.31.1, PDF Parser 2.14.0, ws, cross-spawn, and Addressable.
+
+### Upgrade Notes
+
+- Apply the normal core, platform, and tenant/plugin migration workflow before serving the new image. A core migration restores full precision to gathering map-location columns narrowed by an earlier restore and keeps the rounded values for repair. Administrators of affected kingdoms should then run **Config → Gathering Map Repair**, which requires the Google Maps key.
 
 ---
 
