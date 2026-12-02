@@ -561,11 +561,29 @@ production code and features.
 One-time setup:
 
 1. Provision the tenant on production (Platform Admin → Tenants, or the
-   provision job with `bin/cake tenant provision <slug> ...`). Bind its hostname
-   the same way as the rehearsal tenant hostname.
+   provision job with `bin/cake tenant provision <slug> ...`) without an
+   initial super user. Bind its hostname the same way as the rehearsal tenant
+   hostname: add a CNAME to the web app's default hostname and a TXT record
+   `asuid.<host>` with the app's custom-domain verification ID, then run
+   `az containerapp hostname add` followed by `az containerapp hostname bind
+   --validation-method CNAME`. Check two prerequisites first:
+   - **Pool slots.** The training database is one more pool route. If the web
+     app's `KMP_DB_POOL_DATABASE_SLOTS` is already used by the platform,
+     default, and tenant databases, every pool refresh fails and each request to
+     the new host fails with "PostgreSQL pool route or credentials are awaiting
+     refresh". Raise `databasePoolSlots` (or the environment variable) before
+     provisioning, within the connection budget above.
+   - **Schema owner.** Provisioning makes the administrative role the owner of
+     the new database's `public` schema. On Azure, new databases inherit a
+     `public` schema owned by `azure_pg_admin`. An administrative role that is
+     not a member (for example, a delegated per-environment role on a shared
+     server) fails with "must be owner of schema public". The server
+     administrator then runs `ALTER SCHEMA public OWNER TO <admin-role>` in the
+     new, empty database, and provisioning is rerun; it reuses the database and
+     role.
 2. Start the provision job once with
    `bin/cake training enable <slug> --yes`. This sets `training.enabled` and
-   turns the tenant's email off, and refuses a tenant that already has members.
+   turns the tenant's email off. It refuses a tenant with more than one member.
 3. Create a `training` GitHub environment with no required reviewers, limited to
    `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
@@ -585,6 +603,52 @@ after each successful production release, and on demand. It runs
 execution on the job's current image with its administrative environment. The
 password is passed as the job secret reference `training-password`. The workflow
 holds the production deploy concurrency lock.
+
+`--source` and `--target` are tenant slugs, not hostnames. One tenant can serve
+several hostnames; list slugs from the platform `tenants` table or Platform
+Admin → Tenants.
+
+### Rehearse on POC
+
+Rehearse a training change on POC before it reaches `main`. The workflow only
+runs from `main`, so run the script from an operator workstation signed in with
+`az`:
+
+1. Merge the change into `dev` and wait for the POC deployment to succeed.
+2. POC has no provision job. Use `<prefix>-migrate` instead: it is a manual,
+   `KMP_ADMIN_JOB` job with administrative URLs, and the script only overrides
+   one execution's arguments. Run provisioning and `training enable` as
+   one-off executions of that job with the same kind of override:
+
+   ```bash
+   az containerapp job show -g <poc-rg> -n <prefix>-migrate -o json \
+     | jq '.properties.template
+         | .containers[0].args = ["bin/cake", "training", "enable", "training", "--yes"]
+         | {containers: [.containers[] | {image, name, command, args, env, resources}]}' \
+     > override.json
+   az containerapp job start -g <poc-rg> -n <prefix>-migrate --yaml override.json
+   ```
+3. Copy configuration from the POC kingdom tenant:
+
+   ```bash
+   bash deploy/azure/training-reset.sh --resource-group <poc-rg> \
+     --job <prefix>-migrate --source <poc-tenant-slug> --target training --dry-run
+   ```
+
+   Then run it again without `--dry-run`, with `KMP_TRAINING_PASSWORD` set.
+4. Read the execution's output in the environment's Log Analytics workspace:
+   `ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith
+   '<execution-name>'`. Output arrives a few minutes after the execution ends.
+
+A POC rehearsal checks the reset mechanics, sign-in, and generated data. It
+copies POC's configuration, not production's, so check production roles after
+the first production reset.
+
+For other one-off commands through a job override, pass shell scripts as
+`/bin/sh -lc '<script>'`, and give the override arguments as a JSON array
+rather than building them from newline-separated text. The application's
+database URLs use Cake's `ssl_mode` parameter, which `psql` rejects. Strip the
+query string and add `sslmode=require` before you pass a URL to `psql`.
 
 ## Common operations
 
