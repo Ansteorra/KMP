@@ -30,6 +30,7 @@ Own the CakePHP application runtime: PHP source, configuration, templates, front
   core/plugin history, skips current databases without backups, and verifies pending tenants after migration.
 - Suspended tenants must remain migration-current and cannot be reactivated when their recorded schema is behind the
   migration target shipped by the running code.
+- Training tenants (`tenant_config.training.enabled`) are disposable. `bin/cake training rebuild` copies the tables in `TrainingConfigCatalog` from a production tenant, keeping their ids, and fills everything else from `resources/training/training-seed.json` plus generated events, recommendations, and warrant requests. Add new security or catalogue tables to that list so training stays identical to production; see `docs/training-tenant.md`.
 - Do not commit runtime output from `tmp/`, `logs/`, generated reports, built caches, or local environment files.
 
 ## Work Guidance

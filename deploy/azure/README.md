@@ -548,6 +548,44 @@ The script creates separate `kmp-poc-github-oidc` and
 the `production` environment, accepts `v*` release tags, and requires the
 configured reviewer.
 
+## Training tenant
+
+The training tenant is a disposable practice kingdom for new Crowns and
+officers; behavior and data rules are in
+[`app/docs/training-tenant.md`](../../app/docs/training-tenant.md). It is an
+ordinary tenant on the production deployment: no extra Azure resources, one more
+database on the existing PostgreSQL server, and a short provision-job execution
+per reset. Because release migrations run for every tenant, it always has the
+production code and features.
+
+One-time setup:
+
+1. Provision the tenant on production (Platform Admin → Tenants, or the
+   provision job with `bin/cake tenant provision <slug> ...`). Bind its hostname
+   the same way as the rehearsal tenant hostname.
+2. Start the provision job once with
+   `bin/cake training enable <slug> --yes`. This sets `training.enabled` and
+   turns the tenant's email off, and refuses a tenant that already has members.
+3. Create a `training` GitHub environment with no required reviewers, limited to
+   `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+   `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
+   `KMP_TRAINING_SOURCE_TENANT` (the production kingdom slug), and
+   `KMP_TRAINING_TENANT`. Add the secret `KMP_TRAINING_PASSWORD`: the shared
+   practice password (at least 12 characters) that trainees use with persona
+   addresses.
+4. Trust the `training` environment from a separate Entra application
+   (federated subject `repo:Ansteorra/KMP:environment:training`). Scope it to
+   the production resource group's provision job. It needs to read the job and
+   its executions, set job secrets, and start executions. Do not reuse the
+   production deployment identity, which requires reviewer approval.
+
+`.github/workflows/training-reset.yml` then rebuilds the tenant every Monday,
+after each successful production release, and on demand. It runs
+[`training-reset.sh`](./training-reset.sh), which starts one provision-job
+execution on the job's current image with its administrative environment. The
+password is passed as the job secret reference `training-password`. The workflow
+holds the production deploy concurrency lock.
+
 ## Common operations
 
 These examples assume `AZURE_RESOURCE_GROUP` and `AZURE_NAME_PREFIX` are
@@ -560,6 +598,7 @@ exported from the intended environment profile.
 | Run migrations on-demand | `az containerapp job start -g "$AZURE_RESOURCE_GROUP" -n "${AZURE_NAME_PREFIX}-migrate"` |
 | See recent worker executions | `az containerapp job execution list -g "$AZURE_RESOURCE_GROUP" -n "${AZURE_NAME_PREFIX}-queue" -o table` |
 | Run one stored schedule now | From an operator-controlled container with the normal runtime configuration, run `bin/cake platform schedule run <schedule-name>`; do not start a parked `sched-*` compatibility job |
+| Rebuild the training tenant | Run the **Training / Reset tenant** workflow, or `KMP_TRAINING_PASSWORD=... bash deploy/azure/training-reset.sh --resource-group "$AZURE_RESOURCE_GROUP" --job <provision-job> --source <prod-slug> --target <training-slug>` |
 | Reset the default POC seed database | Start `<prefix>-restore` only after confirming the target is disposable POC data; never use it for production or customer data |
 | Rotate a secret | Follow [environment rotation and verification](../../docs/8.1-environment-setup.md#rotation-and-verification), then refresh every affected web and job revision |
 | Inspect document storage | `az storage container list --account-name <documentStorageAccountName> --auth-mode login -o table` |
@@ -609,6 +648,10 @@ Managed-platform residency boundaries, retention defaults, breach-notification o
 - `ensure-postgres-extension.sh` — preserves the PostgreSQL extension allowlist
   while adding an extension required by migrations
 - `seed/` — encrypted seed backup + bake helper; see `seed/README.md`
+- `training-reset.sh` — starts a provision-job execution that rebuilds the
+  training tenant from production configuration
+- `../../.github/workflows/training-reset.yml` — scheduled, post-release, and
+  manual training tenant resets
 - `nightly.env.example` — settings template (copy to `nightly.env`)
 - `../../docker/reset-and-seed.sh` — in-container reset script invoked by
   the restore job (engine-agnostic, restores from `seed/nightly-seed.kmpbackup`)
