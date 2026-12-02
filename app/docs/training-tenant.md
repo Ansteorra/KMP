@@ -66,6 +66,8 @@ KMP_TRAINING_PASSWORD='shared practice password' \
   bin/cake training rebuild --source <production-slug> --target training --yes
 ```
 
+`--source` and `--target` are tenant slugs, not hostnames.
+
 Options: `--as-of YYYY-MM-DD`, `--horizon-months 1-6`, `--events 0-25`,
 `--recommendations N`, `--seed-file PATH`, and `--dry-run` (validates and reads
 production config without changing anything). Every persona's password is set
@@ -88,7 +90,8 @@ command. It runs:
 
 It shares the production deploy concurrency group, so it never overlaps release
 migrations. See [`deploy/azure/README.md`](../../deploy/azure/README.md#training-tenant)
-for one-time setup.
+for one-time setup, provisioning prerequisites, and how to rehearse a change on
+POC before it reaches `main`.
 
 ## Tuning the seed
 
