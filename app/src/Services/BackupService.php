@@ -23,7 +23,7 @@ use Throwable;
  */
 class BackupService
 {
-    private const FORMAT_VERSION = 2;
+    public const FORMAT_VERSION = 2;
     private const CIPHER = 'aes-256-gcm';
     private const PBKDF2_ITERATIONS = 100000;
     private const PBKDF2_ALGO = 'sha256';
@@ -73,6 +73,16 @@ class BackupService
     private static function isExcludedTable(string $tableName): bool
     {
         return in_array($tableName, self::EXCLUDED_TABLES, true);
+    }
+
+    /**
+     * Transient tables whose rows never appear in a logical archive.
+     *
+     * @return list<string>
+     */
+    public static function excludedTables(): array
+    {
+        return self::EXCLUDED_TABLES;
     }
 
     /**

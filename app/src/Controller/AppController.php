@@ -15,9 +15,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\KMP\StaticHelpers;
+use App\KMP\TenantContext;
 use App\Model\Entity\Member;
 use App\Services\ImpersonationService;
 use App\Services\RestoreStatusService;
+use App\Services\Training\TrainingTenantGuard;
 use App\Services\TurboConfig;
 use App\Services\ViewCellRegistry;
 use Cake\Controller\Controller;
@@ -198,6 +200,11 @@ class AppController extends Controller
         // Set view context variables
         $this->set('user', $this->request->getAttribute('identity'));
         $this->set('impersonationState', $impersonationState);
+        $currentTenant = TenantContext::tryCurrent();
+        $this->set(
+            'trainingEnvironment',
+            $currentTenant !== null && TrainingTenantGuard::isTrainingTenant($currentTenant),
+        );
 
         $recordId = $this->request->getParam('pass');
         if (is_array($recordId) && count($recordId) > 0) {
