@@ -7,12 +7,17 @@ use App\KMP\TenantMetadata;
 use RuntimeException;
 
 /**
- * Safety rules that keep training rebuilds away from real kingdom data.
+ * Keeps a training rebuild from wiping a real tenant.
  */
 final class TrainingTenantGuard
 {
     /**
-     * Whether platform metadata marks the tenant as a disposable training tenant.
+     * A tenant with at most this many members is new and may become a training tenant.
+     */
+    public const NEW_TENANT_MEMBER_LIMIT = 1;
+
+    /**
+     * Whether platform metadata marks the tenant as a training tenant.
      *
      * @param \App\KMP\TenantMetadata $tenant Tenant metadata
      * @return bool
@@ -23,50 +28,33 @@ final class TrainingTenantGuard
     }
 
     /**
-     * Whether outbound email is disabled for the tenant.
+     * Refuse a rebuild that could overwrite real data.
      *
-     * @param \App\KMP\TenantMetadata $tenant Tenant metadata
-     * @return bool
-     */
-    public static function emailDisabled(TenantMetadata $tenant): bool
-    {
-        return strtolower(trim((string)($tenant->tenantConfig['email']['mode'] ?? ''))) === 'disabled';
-    }
-
-    /**
-     * Refuse any rebuild that could overwrite or copy from the wrong tenant.
+     * The target must be a training tenant already, or a new tenant with at most
+     * one member. A successful rebuild marks the target as a training tenant.
      *
-     * @param \App\KMP\TenantMetadata $source Production tenant supplying configuration
-     * @param \App\KMP\TenantMetadata $target Training tenant to replace
+     * @param \App\KMP\TenantMetadata $source Tenant supplying configuration
+     * @param \App\KMP\TenantMetadata $target Tenant to replace
+     * @param int $targetMembers Members currently in the target tenant
      * @return void
      */
-    public static function assertRebuildAllowed(TenantMetadata $source, TenantMetadata $target): void
+    public static function assertRebuildAllowed(
+        TenantMetadata $source,
+        TenantMetadata $target,
+        int $targetMembers,
+    ): void
     {
         $sameDatabase = $source->dbName === $target->dbName && $source->dbServer === $target->dbServer;
         if ($source->id === $target->id || $sameDatabase) {
             throw new RuntimeException('The source and training tenants must be different databases.');
         }
-        if (!self::isTrainingTenant($target)) {
+        if (!self::isTrainingTenant($target) && $targetMembers > self::NEW_TENANT_MEMBER_LIMIT) {
             throw new RuntimeException(sprintf(
-                'Tenant "%s" is not marked as a training tenant. Run `bin/cake training enable %s` first.',
+                'Tenant "%s" has %d members and is not a training tenant. '
+                . 'Rebuild only a new tenant or an existing training tenant.',
                 $target->slug,
-                $target->slug,
+                $targetMembers,
             ));
-        }
-        if (!self::emailDisabled($target)) {
-            throw new RuntimeException(sprintf(
-                'Training tenant "%s" must have email mode "disabled" so practice actions never send mail.',
-                $target->slug,
-            ));
-        }
-        if (self::isTrainingTenant($source)) {
-            throw new RuntimeException('The configuration source must be a real (non-training) tenant.');
-        }
-        if ($source->status !== 'active') {
-            throw new RuntimeException(sprintf('Source tenant "%s" must be active.', $source->slug));
-        }
-        if (!in_array($target->status, ['active', 'suspended'], true)) {
-            throw new RuntimeException(sprintf('Training tenant "%s" must be active or suspended.', $target->slug));
         }
     }
 }
