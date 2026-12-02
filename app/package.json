@@ -68,7 +68,7 @@
         "@hugeicons/core-free-icons": "4.4.0",
         "@tabler/icons": "3.50.0",
         "@techstark/opencv-js": "^5.0.0-release.1",
-        "bootstrap": "^5.3.8",
+        "bootstrap": "^5.3.9",
         "drawflow": "^0.0.60",
         "easymde": "^2.21.0",
         "eventsource-parser": "4.1.3",
