@@ -579,7 +579,33 @@ One-time setup:
    `az containerapp hostname add` and `az containerapp hostname bind
    --validation-method CNAME`.
 3. In Platform Admin → Tenants → the tenant's configuration, set email mode
-   **SMTP** with Mailpit's host and port, so practice mail goes to Mailpit.
+   **SMTP** with Mailpit's host, port and username, and the SMTP password
+   reference `tenant.<slug>.smtp-password` (the name only, never the password).
+   Mailpit requires authentication: without a password, every message fails
+   in the queue job with "530 5.7.0 Authentication required".
+   Then copy the password into the database secret store once. Release deploys
+   run the same import, but their job has no environment value for this name.
+   Start one execution of the provision job (POC: `<prefix>-migrate`) with the
+   password mapped to `KMP_SECRET_TENANT_<SLUG>_SMTP_PASSWORD`, copying the job's
+   template so its environment is kept (`--args` and `--env-vars` would replace
+   it). POC's migrate job already holds Mailpit's password as `email-smtp-password`;
+   elsewhere, add it first with
+   `az containerapp job secret set ... --secrets "email-smtp-password=$MAILPIT_SMTP_PASSWORD"`.
+
+   ```bash
+   az containerapp job show -g <rg> -n <job> -o json | jq '
+     .properties.template
+     | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
+     | .containers[0].env += [{name: "KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD",
+                               secretRef: "email-smtp-password"}]
+     | {containers: [.containers[] | {image, name, command, args, env, resources}
+         | with_entries(select(.value != null))]}' > template.json
+   az containerapp job start -g <rg> -n <job> --yaml template.json
+   ```
+
+   The log should report `1 imported`. The import only fills a missing secret,
+   so it cannot change a password that is already stored. Mail that failed
+   before the import is not resent.
 4. Create a `training` GitHub environment with no required reviewers, limited to
    `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
