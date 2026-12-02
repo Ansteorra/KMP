@@ -66,7 +66,7 @@
         "@hotwired/stimulus": "^3.2.2",
         "@hotwired/turbo": "^8.0.23",
         "@hugeicons/core-free-icons": "4.4.0",
-        "@tabler/icons": "3.50.0",
+        "@tabler/icons": "3.53.0",
         "@techstark/opencv-js": "^5.0.0-release.1",
         "bootstrap": "^5.3.8",
         "drawflow": "^0.0.60",
