@@ -15,7 +15,6 @@ if (empty($trainingEnvironment)) {
     role="note" aria-labelledby="kmp-training-banner-title">
     <strong id="kmp-training-banner-title"><?= __('Training environment') ?></strong>
     <span><?= __(
-        'Practice freely: these people and records are not real, email is turned off, '
-        . 'and everything is reset regularly.',
+        'Practice freely: these people and records are not real, and everything is reset regularly.',
     ) ?></span>
 </div>

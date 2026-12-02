@@ -1158,6 +1158,25 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $this->assertArrayNotHasKey('email', $config);
     }
 
+    public function testTenantConfigSaveKeepsTrainingMarker(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $this->platform()->update(
+            'tenants',
+            ['tenant_config' => json_encode(['training' => ['enabled' => true]])],
+            ['slug' => 'example'],
+        );
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/example/config', [
+            'email_mode' => 'default', 'documents_blob_prefix' => 'tenants/example',
+        ]);
+        $this->assertRedirect();
+        $config = json_decode((string)$this->platform()
+            ->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0), true);
+        $this->assertSame(['enabled' => true], $config['training']);
+        $this->assertSame('tenants/example', $config['documents']['blob_prefix']);
+    }
+
     public function testPlatformLogoutGetDoesNotClearSessionButCsrfProtectedPostDoes(): void
     {
         $this->enablePortal();

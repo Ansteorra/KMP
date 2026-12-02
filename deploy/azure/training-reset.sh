@@ -2,12 +2,12 @@
 # =============================================================================
 # training-reset.sh — rebuild the KMP training tenant in an Azure environment.
 #
-# Starts one execution of the existing privileged provision job (the job the
-# release workflow keeps on the current production image) with its command
-# overridden to `bin/cake training rebuild`. The job definition is not changed:
-# the execution reuses the job's own image, administrative environment, and
-# secret references, and adds only the training persona password as a job
-# secret reference.
+# Starts one execution of an existing privileged job (production: the provision
+# job; POC: the migrate job) with its arguments overridden to
+# `bin/cake training rebuild`. `az containerapp job start --args` would replace
+# the job's environment, so the script copies the job's own template, changes
+# only the arguments, and adds the persona password as a job secret reference.
+# The job definition is not changed.
 #
 # Usage:
 #   deploy/azure/training-reset.sh \
@@ -83,13 +83,8 @@ jq --argjson args "$args_json" --argjson dry "$DRY_RUN" '
         [(.containers[0].env // [])[] | select(.name != "KMP_TRAINING_PASSWORD")]
         + (if $dry == 1 then [] else [{name: "KMP_TRAINING_PASSWORD", secretRef: "training-password"}] end)
       )
-    | {
-        containers: [.containers[] | {image, name, command, args, env, resources}
-            | with_entries(select(.value != null))],
-        initContainers: ((.initContainers // []) | map({image, name, command, args, env, resources}
-            | with_entries(select(.value != null))))
-      }
-    | if (.initContainers | length) == 0 then del(.initContainers) else . end
+    | {containers: [.containers[] | {image, name, command, args, env, resources}
+        | with_entries(select(.value != null))]}
 ' "$workdir/job.json" > "$workdir/template.json"
 
 echo "Starting: ${cake_args[*]}"

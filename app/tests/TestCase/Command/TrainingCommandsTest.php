@@ -46,12 +46,4 @@ class TrainingCommandsTest extends TestCase
         $this->assertExitError();
         $this->assertErrorContains('--as-of');
     }
-
-    public function testEnableRequiresConfirmation(): void
-    {
-        $this->exec('training enable training');
-
-        $this->assertExitError();
-        $this->assertErrorContains('Pass --yes');
-    }
 }

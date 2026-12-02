@@ -554,101 +554,65 @@ The training tenant is a disposable practice kingdom for new Crowns and
 officers; behavior and data rules are in
 [`app/docs/training-tenant.md`](../../app/docs/training-tenant.md). It is an
 ordinary tenant on the production deployment: no extra Azure resources, one more
-database on the existing PostgreSQL server, and a short provision-job execution
-per reset. Because release migrations run for every tenant, it always has the
-production code and features.
+database on the existing PostgreSQL server, and a short job execution per reset.
+Release migrations run for every tenant, so it always has production's code and
+features.
 
 One-time setup:
 
 1. Provision the tenant on production (Platform Admin → Tenants, or the
    provision job with `bin/cake tenant provision <slug> ...`) without an
-   initial super user. Bind its hostname the same way as the rehearsal tenant
-   hostname: add a CNAME to the web app's default hostname and a TXT record
-   `asuid.<host>` with the app's custom-domain verification ID, then run
-   `az containerapp hostname add` followed by `az containerapp hostname bind
-   --validation-method CNAME`. Check two prerequisites first:
+   initial super user. Check two prerequisites first:
    - **Pool slots.** The training database is one more pool route. If the web
-     app's `KMP_DB_POOL_DATABASE_SLOTS` is already used by the platform,
-     default, and tenant databases, every pool refresh fails and each request to
-     the new host fails with "PostgreSQL pool route or credentials are awaiting
-     refresh". Raise `databasePoolSlots` (or the environment variable) before
-     provisioning, within the connection budget above.
-   - **Schema owner.** Provisioning makes the administrative role the owner of
-     the new database's `public` schema. On Azure, new databases inherit a
-     `public` schema owned by `azure_pg_admin`. An administrative role that is
-     not a member (for example, a delegated per-environment role on a shared
-     server) fails with "must be owner of schema public". The server
-     administrator then runs `ALTER SCHEMA public OWNER TO <admin-role>` in the
-     new, empty database, and provisioning is rerun; it reuses the database and
-     role.
-2. Start the provision job once with
-   `bin/cake training enable <slug> --yes`. This sets `training.enabled` and
-   turns the tenant's email off. It refuses a tenant with more than one member.
-3. Create a `training` GitHub environment with no required reviewers, limited to
+     app's `KMP_DB_POOL_DATABASE_SLOTS` is already full, every request to the new
+     host fails with "PostgreSQL pool route or credentials are awaiting
+     refresh". Raise `databasePoolSlots` first, within the connection budget
+     above.
+   - **Schema owner.** On Azure, a new database's `public` schema is owned by
+     `azure_pg_admin`. An administrative role that is not a member (for example,
+     POC's delegated role on the shared server) fails with "must be owner of
+     schema public". The server administrator then runs
+     `ALTER SCHEMA public OWNER TO <admin-role>` in the new, empty database, and
+     provisioning is rerun; it reuses the database and role.
+2. Bind its hostname: a CNAME to the web app's default hostname, a TXT record
+   `asuid.<host>` with the app's custom-domain verification ID, then
+   `az containerapp hostname add` and `az containerapp hostname bind
+   --validation-method CNAME`.
+3. In Platform Admin → Tenants → the tenant's configuration, set email mode
+   **SMTP** with Mailpit's host and port, so practice mail goes to Mailpit.
+4. Create a `training` GitHub environment with no required reviewers, limited to
    `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
-   `KMP_TRAINING_SOURCE_TENANT` (the production kingdom slug), and
-   `KMP_TRAINING_TENANT`. Add the secret `KMP_TRAINING_PASSWORD`: the shared
-   practice password (at least 12 characters) that trainees use with persona
-   addresses.
-4. Trust the `training` environment from a separate Entra application
-   (federated subject `repo:Ansteorra/KMP:environment:training`). Scope it to
-   the production resource group's provision job. It needs to read the job and
-   its executions, set job secrets, and start executions. Do not reuse the
-   production deployment identity, which requires reviewer approval.
+   `KMP_TRAINING_SOURCE_TENANT` (the production kingdom's slug), and
+   `KMP_TRAINING_TENANT`, and the secret `KMP_TRAINING_PASSWORD` (the shared
+   practice password, at least 12 characters). Give the environment an OIDC
+   identity (federated subject `repo:Ansteorra/KMP:environment:training`) that
+   can read the provision job and its executions, set its secrets, and start it.
+   Do not reuse the `production` environment, which requires reviewer approval.
 
-`.github/workflows/training-reset.yml` then rebuilds the tenant every Monday,
-after each successful production release, and on demand. It runs
-[`training-reset.sh`](./training-reset.sh), which starts one provision-job
-execution on the job's current image with its administrative environment. The
-password is passed as the job secret reference `training-password`. The workflow
-holds the production deploy concurrency lock.
-
-`--source` and `--target` are tenant slugs, not hostnames. One tenant can serve
-several hostnames; list slugs from the platform `tenants` table or Platform
-Admin → Tenants.
+The first reset turns the new tenant into a training tenant. After that,
+`.github/workflows/training-reset.yml` rebuilds it every Monday and on demand. It
+runs [`training-reset.sh`](./training-reset.sh), which starts one provision-job
+execution with the rebuild command, and holds the production deploy concurrency
+lock. `--source` and `--target` are tenant slugs, not hostnames.
 
 ### Rehearse on POC
 
-Rehearse a training change on POC before it reaches `main`. The workflow only
-runs from `main`, so run the script from an operator workstation signed in with
-`az`:
+The workflow only runs from `main`. To try a training change first, merge it
+into `dev`, wait for the POC deployment, and run the script from a workstation
+signed in with `az`. POC has no provision job; use `<prefix>-migrate`, which is
+also a manual `KMP_ADMIN_JOB` job:
 
-1. Merge the change into `dev` and wait for the POC deployment to succeed.
-2. POC has no provision job. Use `<prefix>-migrate` instead: it is a manual,
-   `KMP_ADMIN_JOB` job with administrative URLs, and the script only overrides
-   one execution's arguments. Run provisioning and `training enable` as
-   one-off executions of that job with the same kind of override:
+```bash
+bash deploy/azure/training-reset.sh --resource-group <poc-rg> \
+  --job <prefix>-migrate --source <poc-tenant-slug> --target training --dry-run
+```
 
-   ```bash
-   az containerapp job show -g <poc-rg> -n <prefix>-migrate -o json \
-     | jq '.properties.template
-         | .containers[0].args = ["bin/cake", "training", "enable", "training", "--yes"]
-         | {containers: [.containers[] | {image, name, command, args, env, resources}]}' \
-     > override.json
-   az containerapp job start -g <poc-rg> -n <prefix>-migrate --yaml override.json
-   ```
-3. Copy configuration from the POC kingdom tenant:
-
-   ```bash
-   bash deploy/azure/training-reset.sh --resource-group <poc-rg> \
-     --job <prefix>-migrate --source <poc-tenant-slug> --target training --dry-run
-   ```
-
-   Then run it again without `--dry-run`, with `KMP_TRAINING_PASSWORD` set.
-4. Read the execution's output in the environment's Log Analytics workspace:
-   `ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith
-   '<execution-name>'`. Output arrives a few minutes after the execution ends.
-
-A POC rehearsal checks the reset mechanics, sign-in, and generated data. It
-copies POC's configuration, not production's, so check production roles after
-the first production reset.
-
-For other one-off commands through a job override, pass shell scripts as
-`/bin/sh -lc '<script>'`, and give the override arguments as a JSON array
-rather than building them from newline-separated text. The application's
-database URLs use Cake's `ssl_mode` parameter, which `psql` rejects. Strip the
-query string and add `sslmode=require` before you pass a URL to `psql`.
+Then run it again without `--dry-run`, with `KMP_TRAINING_PASSWORD` set. Read
+the output in Log Analytics (`ContainerAppConsoleLogs_CL | where
+ContainerGroupName_s startswith '<execution-name>'`); it arrives a few minutes
+after the execution ends. A POC rehearsal copies POC's configuration, not
+production's.
 
 ## Common operations
 
@@ -714,8 +678,8 @@ Managed-platform residency boundaries, retention defaults, breach-notification o
 - `seed/` — encrypted seed backup + bake helper; see `seed/README.md`
 - `training-reset.sh` — starts a provision-job execution that rebuilds the
   training tenant from production configuration
-- `../../.github/workflows/training-reset.yml` — scheduled, post-release, and
-  manual training tenant resets
+- `../../.github/workflows/training-reset.yml` — weekly and manual training
+  tenant resets
 - `nightly.env.example` — settings template (copy to `nightly.env`)
 - `../../docker/reset-and-seed.sh` — in-container reset script invoked by
   the restore job (engine-agnostic, restores from `seed/nightly-seed.kmpbackup`)

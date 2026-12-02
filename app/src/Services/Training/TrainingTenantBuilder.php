@@ -7,6 +7,7 @@ use App\Application;
 use App\KMP\TenantMetadata;
 use App\Services\BackupSchemaManifestService;
 use App\Services\BackupService;
+use App\Services\Platform\TenantHostResolver;
 use App\Services\Platform\TenantLifecycleService;
 use App\Services\RestoreStatusService;
 use App\Services\TenantConnectionManager;
@@ -87,7 +88,13 @@ class TrainingTenantBuilder
         $this->counts = [];
         $source = $this->tenant($sourceSlug);
         $target = $this->tenant($targetSlug);
-        TrainingTenantGuard::assertRebuildAllowed($source, $target);
+        $targetMembers = $this->tenants->withTenant($target, function (): int {
+            /** @var \Cake\Database\Connection $connection */
+            $connection = ConnectionManager::get('default');
+
+            return (int)$connection->execute('SELECT COUNT(*) FROM members')->fetchColumn(0);
+        });
+        TrainingTenantGuard::assertRebuildAllowed($source, $target, $targetMembers);
         $seed = TrainingSeed::load($options->seedPath);
 
         $this->report(sprintf('Reading production configuration from %s.', $source->slug));
@@ -131,11 +138,14 @@ class TrainingTenantBuilder
             }
         });
 
-        $this->platform->update(
-            'tenants',
-            ['schema_version' => $source->schemaVersion, 'modified_at' => gmdate('Y-m-d H:i:s')],
-            ['id' => $target->id],
-        );
+        $config = $target->tenantConfig;
+        $config['training'] = ['enabled' => true];
+        $this->platform->update('tenants', [
+            'schema_version' => $source->schemaVersion,
+            'tenant_config' => json_encode($config, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            'modified_at' => gmdate('Y-m-d H:i:s'),
+        ], ['id' => $target->id]);
+        TenantHostResolver::clearCache();
         $lifecycle->transition($target->id, 'active', null, $reason, ['tenantId' => $target->id]);
         $this->report(sprintf('Training tenant %s is active again.', $target->slug));
 

@@ -89,25 +89,28 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertFalse(TrainingConfigCatalog::isCopied('awards_recommendations'));
     }
 
-    public function testGuardRequiresMarkedTrainingTargetWithEmailDisabled(): void
+    public function testGuardOnlyReplacesTrainingOrNewTenants(): void
     {
         $prod = $this->tenant('prod', []);
-        $training = $this->tenant('training', ['training' => ['enabled' => true], 'email' => ['mode' => 'disabled']]);
+        $training = $this->tenant('training', ['training' => ['enabled' => true]]);
+        $fresh = $this->tenant('fresh', []);
 
-        TrainingTenantGuard::assertRebuildAllowed($prod, $training);
+        TrainingTenantGuard::assertRebuildAllowed($prod, $training, 57);
+        TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 0);
+        TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 1);
         $this->assertTrue(TrainingTenantGuard::isTrainingTenant($training));
+        $this->assertFalse(TrainingTenantGuard::isTrainingTenant($fresh));
 
         foreach (
             [
-                [$prod, $this->tenant('other', [])],
-                [$prod, $this->tenant('other', ['training' => ['enabled' => true]])],
-                [$training, $this->tenant('t2', ['training' => ['enabled' => true], 'email' => ['mode' => 'disabled']])],
-                [$prod, $prod],
-            ] as [$source, $target]
+                'real tenant' => [$prod, $this->tenant('kingdom', []), 2],
+                'same tenant' => [$training, $training, 57],
+                'same database' => [$prod, $this->tenant('prod', ['training' => ['enabled' => true]]), 0],
+            ] as $case => [$source, $target, $members]
         ) {
             try {
-                TrainingTenantGuard::assertRebuildAllowed($source, $target);
-                $this->fail(sprintf('Rebuild %s -> %s should be refused.', $source->slug, $target->slug));
+                TrainingTenantGuard::assertRebuildAllowed($source, $target, $members);
+                $this->fail(sprintf('Rebuild should be refused: %s.', $case));
             } catch (RuntimeException) {
                 $this->addToAssertionCount(1);
             }

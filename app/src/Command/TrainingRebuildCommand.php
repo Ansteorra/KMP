@@ -44,7 +44,11 @@ class TrainingRebuildCommand extends Command
                 . 'training personas, kingdom events, award recommendations, and pending warrants.',
             )
             ->addOption('source', ['help' => 'Production tenant slug supplying configuration.', 'required' => true])
-            ->addOption('target', ['help' => 'Training tenant slug to wipe and rebuild.', 'required' => true])
+            ->addOption('target', [
+                'help' => 'Tenant slug to wipe and rebuild: an existing training tenant, or a new tenant '
+                    . 'with at most one member, which becomes a training tenant.',
+                'required' => true,
+            ])
             ->addOption('as-of', ['help' => 'Training calendar start date (YYYY-MM-DD). Defaults to today (UTC).'])
             ->addOption('horizon-months', [
                 'help' => sprintf(

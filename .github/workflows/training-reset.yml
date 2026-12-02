@@ -1,9 +1,9 @@
 name: Training / Reset tenant
 
-# Rebuilds the training tenant on the production platform from production's
-# live security and catalogue configuration plus the committed persona seed.
-# The training tenant runs on the production deployment, so it always has the
-# production codebase and features; this workflow only refreshes its data.
+# Rebuilds the training tenant from production's live security and catalogue
+# configuration plus the committed persona seed. The training tenant runs on the
+# production deployment, so releases already keep its code current; this
+# workflow only refreshes its data.
 
 on:
   workflow_dispatch:
@@ -30,12 +30,8 @@ on:
         required: false
         default: false
   schedule:
-    # Mondays 08:00 UTC: a fresh week of dates for new officers.
+    # Mondays 08:00 UTC: a fresh week of dates and production's current configuration.
     - cron: '0 8 * * 1'
-  workflow_run:
-    # Re-sync after every production release so training matches new config.
-    workflows: ["Release Docker Image"]
-    types: [completed]
 
 permissions:
   contents: read
@@ -49,7 +45,6 @@ concurrency:
 jobs:
   reset:
     name: Rebuild training tenant
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: training

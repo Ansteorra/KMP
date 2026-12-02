@@ -39,14 +39,11 @@ are not copied.
 
 ## Safety rules
 
-`TrainingTenantGuard` refuses a rebuild unless:
-
-- the target tenant's platform config has `training.enabled: true` and
-  `email.mode: disabled`;
-- the source is a different, active, non-training tenant.
-
-`training enable` sets both flags, and only on a tenant that has at most one
-member (a newly provisioned tenant). During a rebuild the target is suspended,
+A rebuild deletes everything in the target, so `TrainingTenantGuard` refuses it
+unless the source and target are different databases and the target is either
+already a training tenant (`tenant_config.training.enabled`) or a new tenant
+with at most one member. A successful rebuild marks the target as a training
+tenant. During a rebuild the target is suspended,
 the restore lock is held, and data is replaced through the standard logical
 restore path. After a restore, the reconciliation step republishes the
 bundled workflow definitions; the rebuild then sets workflows and award processes
@@ -56,10 +53,6 @@ back to production's rows. Every page in a training tenant shows a
 ## Commands
 
 Run as a dedicated `KMP_ADMIN_JOB` process (the Azure provision job):
-
-```bash
-bin/cake training enable training --yes
-```
 
 ```bash
 KMP_TRAINING_PASSWORD='shared practice password' \
@@ -84,7 +77,6 @@ which starts one execution of the production provision job with the rebuild
 command. It runs:
 
 - every Monday at 08:00 UTC;
-- after each successful production release;
 - on demand from the Actions tab. You can set the date, horizon, number of
   events, number of recommendations, or a dry run.
 
@@ -105,5 +97,7 @@ POC before it reaches `main`.
 
 Personas keep the development seed's demo sign-in addresses (`@ampdemo.com`,
 `@example.test`, and the seed administrator). Contact details are fictional, and
-phone numbers are in the reserved 555-01xx range. Email is always disabled for
-training tenants.
+phone numbers are in the reserved 555-01xx range.
+
+The training tenant's email is an ordinary tenant SMTP setting pointed at
+Mailpit, so practice mail can be read there and never reaches real people.
