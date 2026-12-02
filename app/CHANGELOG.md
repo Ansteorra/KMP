@@ -3,10 +3,10 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 146b33b11f5e4882ce55d294bbc47793eb0cf7b4 -->
+<!-- LAST_SYNCED_COMMIT: 0c27105af2a341361d02c21601b4945cc781b699 -->
 <!-- LAST_SYNCED_DATE: 2026-12-02 -->
 
-## KMP 1.5.16 — November 25, 2026
+## KMP 1.5.16 — December 2, 2026
 
 KMP 1.5.16 gives kingdoms more control over their public calendar, adds quick and guided ways to create gatherings, speeds up waiver workflows, and helps awards staff organize repeat recommendations.
 
@@ -44,7 +44,7 @@ KMP 1.5.16 gives kingdoms more control over their public calendar, adds quick an
 ### Administration and Security
 
 - Use **Config → Gathering Map Repair** to find gatherings whose map locations an earlier backup restore rounded to whole degrees. KMP looks up each address again and saves only corrections close to the stored location. Restores now keep full map-location precision.
-- Update the container runtime to PHP 8.5.13 and apply dependency security fixes, including Twig 3.31.1, ws, cross-spawn, and Addressable.
+- Update the container runtime to PHP 8.5.13 and apply dependency security fixes, including CakePHP 5.4.5, Twig 3.31.1, PDF Parser 2.14.0, ws, cross-spawn, and Addressable.
 
 ### Upgrade Notes
 
