@@ -10,6 +10,8 @@ stack is documented separately as unsupported.
 | Path | Role |
 | --- | --- |
 | `Dockerfile.base` | Pinned PHP 8.5/Apache base with application extensions and database clients |
+| `build-php-extensions.sh` | Compiles PHP extensions in the cacheable `php-extensions` stage and records their runtime packages |
+| `install-runtime.sh` | Refreshes OS packages, installs extension libraries and database clients, and verifies the runtime |
 | `Dockerfile.prod` | Immutable application image with compiled frontend assets, production dependencies, health check, and POC seed |
 | `entrypoint.prod.sh` | Production configuration, database wait, compatibility migrations/cron, and command launch |
 | `Dockerfile.app` | Local-development application image |
@@ -106,6 +108,18 @@ The development image includes `jq` and Python for the complete repository
 verification suite, and uses PHP's built-in OPcache when available.
 Native extension builds use four jobs by default; `PHP_BUILD_JOBS` adjusts this
 for development and production runtime builds.
+
+Production and base images compile extensions in a separate `php-extensions`
+stage that BuildKit can cache, because gRPC alone takes about 12 minutes to
+build. The `runtime-base` stage starts again from the pinned PHP image,
+refreshes Debian packages on every CI build (CI passes a unique
+`KMP_RUNTIME_REFRESH` build argument to that step instead of
+`--no-cache-filter`, which would also discard the extension cache), installs the shared libraries
+recorded in `/opt/kmp-php-extensions/runtime-packages.txt`, and copies in only
+the compiled modules and their ini files. It fails if any module has an
+unresolved library or does not load. Debian keeps library ABIs stable within a
+release, so cached modules stay valid as packages are patched; the weekly
+uncached base build recompiles them anyway.
 
 Development images and the production frontend build stage pin npm separately
 through `NPM_VERSION`. Node distributions can bundle older vulnerable npm
