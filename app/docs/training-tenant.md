@@ -101,3 +101,7 @@ phone numbers are in the reserved 555-01xx range.
 
 The training tenant's email is an ordinary tenant SMTP setting pointed at
 Mailpit, so practice mail can be read there and never reaches real people.
+Mailpit requires authentication, so the setting also names the password
+reference `tenant.<slug>.smtp-password`, and the password is imported into the
+database secret store once; see the training section of
+`deploy/azure/README.md`.
