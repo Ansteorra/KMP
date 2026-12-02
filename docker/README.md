@@ -80,6 +80,9 @@ KMP container builds require at least PHP 8.3.36, 8.4.27, or 8.5.12 within the
 corresponding supported branch. Older PHP 8.5 releases fail even though their
 version number is higher than PHP 8.4.27. Prereleases and unreviewed minor
 branches fail. See the [PHP advisory](https://www.php.net/archive/2026.php#2026-10-21-5).
+`app/composer.json` sets `config.platform.php` to the 8.3 floor, so the
+lockfile and Dependabot updates stay installable on every supported branch.
+Raise it only when the version policy drops PHP 8.3.
 
 Update the matching PHP tag and registry-verified manifest digest in both
 `Dockerfile.base` and `Dockerfile.prod`. Rebuilding a digest-pinned image or
@@ -88,8 +91,8 @@ The local-development image also checks the actual interpreter before installing
 dependencies. The devcontainer package build requires PHP 8.4.27 or later in 8.4.
 CI and production builds check prebuilt base overrides as well as the default base.
 
-The production/base pins select the official PHP 8.5.12 Apache/Trixie manifest
-`sha256:4d1f268dd3b670bd003861c5385cb2f8ba7196dbc88ee84dcae47270c116f242`,
+The production/base pins select the official PHP 8.5.13 Apache/Trixie manifest
+`sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1`,
 verified to include Linux AMD64 and ARM64 images. Replace both pins together
 when refreshing this runtime; never substitute an unverified digest or bypass
 the version check. The local Bookworm tag may remain affected until its publisher

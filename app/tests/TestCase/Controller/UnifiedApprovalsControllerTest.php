@@ -9,6 +9,7 @@ use App\Model\Entity\GridView;
 use App\Model\Entity\WorkflowApproval;
 use App\Model\Entity\WorkflowApprovalResponse;
 use App\Model\Entity\WorkflowApprovalTriageState;
+use App\Model\Table\WorkflowApprovalsTable;
 use App\Services\GridViewService;
 use App\Test\TestCase\Support\HttpIntegrationTestCase;
 use Awards\Model\Entity\ApprovalProcessStep;
@@ -771,6 +772,130 @@ class UnifiedApprovalsControllerTest extends HttpIntegrationTestCase
         );
     }
 
+    public function testMyApprovalsAddsCountedTabForEachPendingWorkflowType(): void
+    {
+        $this->authenticateAsSuperUser();
+        $this->cancelSeededPendingApprovals();
+        $suffix = uniqid();
+        $scrollName = 'Scroll Type ' . $suffix;
+        $warrantName = 'Approval Type ' . $suffix;
+        [$scrollInstanceId, $scrollLogId] = $this->createNamedWorkflowContext($scrollName);
+        [$warrantInstanceId, $warrantLogId] = $this->createNamedWorkflowContext($warrantName);
+        [$otherInstanceId, $otherLogId] = $this->createNamedWorkflowContext('Other Member Type ' . $suffix);
+        [$decidedInstanceId, $decidedLogId] = $this->createNamedWorkflowContext('Decided Type ' . $suffix);
+        $this->createApproval($scrollInstanceId, $scrollLogId, 'Type Tab Scroll 1');
+        $this->createApproval($scrollInstanceId, $scrollLogId, 'Type Tab Scroll 2');
+        $this->createApproval($warrantInstanceId, $warrantLogId, 'Type Tab Warrant');
+        $this->createApproval(
+            $otherInstanceId,
+            $otherLogId,
+            'Type Tab Other',
+            ['member_id' => self::TEST_MEMBER_AGATHA_ID],
+        );
+        $decidedId = $this->createApproval($decidedInstanceId, $decidedLogId, 'Type Tab Decided');
+        $this->getTableLocator()->get('WorkflowApprovals')->updateAll(
+            ['status' => WorkflowApproval::STATUS_APPROVED],
+            ['id' => $decidedId],
+        );
+        $responses = $this->getTableLocator()->get('WorkflowApprovalResponses');
+        $responses->saveOrFail($responses->newEntity([
+            'workflow_approval_id' => $decidedId,
+            'member_id' => self::ADMIN_MEMBER_ID,
+            'decision' => WorkflowApprovalResponse::DECISION_APPROVE,
+            'responded_at' => DateTime::now(),
+        ]));
+        WorkflowApprovalsTable::clearPendingApprovalEligibilityCache();
+
+        $this->get('/approvals/grid-data?search=no-matching-approvals');
+
+        $this->assertResponseOk();
+        $state = $this->viewVariable('gridState');
+        $this->assertSame(
+            ['Pending Action Items', $warrantName, $scrollName, 'Triage Board', 'Decisions'],
+            array_column($state['view']['available'], 'name'),
+        );
+        $this->assertSame('sys-approvals-pending', $state['view']['currentId']);
+        $byName = array_column($state['view']['available'], null, 'name');
+        $this->assertSame(3, $byName['Pending Action Items']['count']);
+        $this->assertSame('3 awaiting your response', $byName['Pending Action Items']['countLabel']);
+        $this->assertSame(2, $byName[$scrollName]['count']);
+        $this->assertSame('2 awaiting your response', $byName[$scrollName]['countLabel']);
+        $this->assertSame(1, $byName[$warrantName]['count']);
+        $this->assertSame(ApprovalsGridColumns::typeViewId($scrollName), $byName[$scrollName]['id']);
+        $this->assertFalse($byName[$scrollName]['canManage']);
+        $this->assertArrayNotHasKey('count', $byName['Decisions']);
+    }
+
+    public function testApprovalTypeTabListsOnlyThatWorkflowsApprovalsAwaitingMember(): void
+    {
+        $this->authenticateAsSuperUser();
+        $this->cancelSeededPendingApprovals();
+        $name = 'Scroll 100%_Type ' . uniqid();
+        [$instanceId, $logId] = $this->createNamedWorkflowContext($name);
+        [$similarInstanceId, $similarLogId] = $this->createNamedWorkflowContext($name . ' extra');
+        $firstId = $this->createApproval($instanceId, $logId, 'Exact Type 1');
+        $secondId = $this->createApproval($instanceId, $logId, 'Exact Type 2');
+        $this->createApproval(
+            $instanceId,
+            $logId,
+            'Exact Type Other Member',
+            ['member_id' => self::TEST_MEMBER_AGATHA_ID],
+        );
+        $this->createApproval($similarInstanceId, $similarLogId, 'Similar Type');
+        WorkflowApprovalsTable::clearPendingApprovalEligibilityCache();
+
+        $this->get('/approvals/grid-data?' . http_build_query([
+            'view_id' => ApprovalsGridColumns::typeViewId($name),
+        ]));
+
+        $this->assertResponseOk();
+        $rowIds = array_map(
+            static fn($row): int => (int)$row->id,
+            array_values(iterator_to_array($this->viewVariable('data'))),
+        );
+        $this->assertEqualsCanonicalizing([$firstId, $secondId], $rowIds);
+        $state = $this->viewVariable('gridState');
+        $this->assertSame(ApprovalsGridColumns::typeViewId($name), $state['view']['currentId']);
+        $this->assertSame($name, $state['view']['currentName']);
+        $this->assertSame($name, $state['filters']['active']['workflow_name']);
+        $this->assertSame(WorkflowApproval::STATUS_PENDING, $state['filters']['active']['status_label']);
+    }
+
+    public function testTableRefreshDropsHandledTypeTabAndFallsBackToPending(): void
+    {
+        $this->authenticateAsSuperUser();
+        $this->cancelSeededPendingApprovals();
+        $suffix = uniqid();
+        $handledName = 'Handled Type ' . $suffix;
+        $remainingName = 'Remaining Type ' . $suffix;
+        [$handledInstanceId, $handledLogId] = $this->createNamedWorkflowContext($handledName);
+        [$remainingInstanceId, $remainingLogId] = $this->createNamedWorkflowContext($remainingName);
+        $handledId = $this->createApproval($handledInstanceId, $handledLogId);
+        $this->createApproval($remainingInstanceId, $remainingLogId);
+        $this->getTableLocator()->get('WorkflowApprovals')->updateAll(
+            ['status' => WorkflowApproval::STATUS_APPROVED],
+            ['id' => $handledId],
+        );
+        WorkflowApprovalsTable::clearPendingApprovalEligibilityCache();
+
+        $this->configRequest(['headers' => ['Turbo-Frame' => 'approvals-grid-table']]);
+        $this->get('/approvals/grid-data?' . http_build_query([
+            'view_id' => ApprovalsGridColumns::typeViewId($handledName),
+        ]));
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('id="approvals-grid-table"');
+        $state = $this->viewVariable('gridState');
+        $this->assertSame('sys-approvals-pending', $state['view']['currentId']);
+        $this->assertSame(
+            ['Pending Action Items', $remainingName, 'Triage Board', 'Decisions'],
+            array_column($state['view']['available'], 'name'),
+        );
+        $this->assertSame(1, $state['view']['available'][0]['count']);
+        // Table refreshes replace the tabs without reloading full column and filter-source metadata.
+        $this->assertSame([], $state['columns']['all']);
+    }
+
     // =====================================================
     // Admin: all approvals access control
     // =====================================================
@@ -1367,6 +1492,23 @@ class UnifiedApprovalsControllerTest extends HttpIntegrationTestCase
         $logsTable->saveOrFail($log);
 
         return [(int)$instance->id, (int)$log->id];
+    }
+
+    /**
+     * Create a workflow context whose definition has the given display name.
+     *
+     * @return array{0:int,1:int} Workflow instance and execution log IDs.
+     */
+    private function createNamedWorkflowContext(string $name): array
+    {
+        [$instanceId, $executionLogId] = $this->createWorkflowContext();
+        $instance = $this->getTableLocator()->get('WorkflowInstances')->get($instanceId);
+        $this->getTableLocator()->get('WorkflowDefinitions')->updateAll(
+            ['name' => $name],
+            ['id' => $instance->workflow_definition_id],
+        );
+
+        return [$instanceId, $executionLogId];
     }
 
     private function createApproval(

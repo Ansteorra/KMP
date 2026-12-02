@@ -15,6 +15,13 @@ class GatheringActivityService
     use LocatorAwareTrait;
 
     /**
+     * @param \App\Services\GatheringActivityAuthorizationService|null $authorization Shared batch authority checker.
+     */
+    public function __construct(private ?GatheringActivityAuthorizationService $authorization = null)
+    {
+    }
+
+    /**
      * Check whether the gathering already has uploaded waivers.
      *
      * @param int $gatheringId Gathering id
@@ -146,6 +153,13 @@ class GatheringActivityService
                 'type' => 'error',
             ];
         }
+        if ($link->not_removable) {
+            return [
+                'success' => false,
+                'message' => __('This activity is required by the gathering type and cannot be removed.'),
+                'type' => 'error',
+            ];
+        }
 
         if ($table->delete($link)) {
             return [
@@ -249,7 +263,7 @@ class GatheringActivityService
         $this->fetchTable('GatheringsGatheringActivities')->getConnection()->transactional(
             function () use ($gatheringId, $activityId, $actorId, $operation, &$result): bool {
                 if ($actorId !== null) {
-                    (new GatheringActivityAuthorizationService())->assertActivity($gatheringId, $activityId, $actorId);
+                    $this->authorization()->assertActivity($gatheringId, $activityId, $actorId);
                 }
 
                 $result = $operation();
@@ -259,5 +273,11 @@ class GatheringActivityService
         );
 
         return $result;
+    }
+
+    /** Use the caller's shared checker so batch writes load permissions once. */
+    private function authorization(): GatheringActivityAuthorizationService
+    {
+        return $this->authorization ??= new GatheringActivityAuthorizationService();
     }
 }

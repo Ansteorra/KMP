@@ -109,7 +109,9 @@ if ($viewMode === 'week' && $weekStartDate instanceof DateTimeInterface) {
 }
 
 $weekLinkStart = $weekStartDate
-    ?? ($startDate instanceof DateTimeInterface ? $startDate : new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month)));
+    ?? ($startDate instanceof DateTimeInterface
+        ? $startDate
+        : new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month)));
 
 $monthUrl = $buildFrameUrl(['view' => 'month', 'week_start' => null, 'scroll_to_today' => null]);
 $weekUrl = $buildFrameUrl([
@@ -138,7 +140,11 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
         </a>
         <?php if ($canAddGathering) : ?>
             <a class="btn btn-primary" href="<?= $this->Url->build(['action' => 'add']) ?>" data-turbo-frame="_top">
-                <kmp-icon name="circle-plus"  aria-hidden="true"></kmp-icon> <?= __('Add Gathering') ?>
+                <kmp-icon name="circle-plus"  aria-hidden="true"></kmp-icon> <?= __('Quick create') ?>
+            </a>
+            <a class="btn btn-outline-primary" href="<?= $this->Url->build(['action' => 'wizard']) ?>"
+                data-turbo-frame="_top">
+                <kmp-icon name="list-check"  aria-hidden="true"></kmp-icon> <?= __('Guided setup') ?>
             </a>
         <?php endif; ?>
     </div>
@@ -155,7 +161,9 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
         <div class="row align-items-center g-2">
             <div class="col-auto">
                 <?php if ($prevUrl) : ?>
-                    <?= $this->Html->link('<kmp-icon name="chevron-left"  aria-hidden="true"></kmp-icon><span class="visually-hidden">' . h($viewMode === 'week' ? __('Previous Week') : __('Previous Month')) . '</span>', $prevUrl, [
+                    <?= $this->Html->link('<kmp-icon name="chevron-left"  aria-hidden="true"></kmp-icon>'
+                        . '<span class="visually-hidden">'
+                        . h($viewMode === 'week' ? __('Previous Week') : __('Previous Month')) . '</span>', $prevUrl, [
                         'escape' => false,
                         'class' => 'btn btn-outline-primary',
                         'title' => $viewMode === 'week' ? __('Previous Week') : __('Previous Month'),
@@ -167,12 +175,16 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
             </div>
             <div class="col text-center">
                 <h4 class="mb-0" data-gatherings-calendar-header>
-                    <?= $startDate ? h($this->Timezone->format($startDate, null, 'F Y')) : sprintf('%s %s', date('F'), date('Y')) ?>
+                    <?= $startDate
+                        ? h($this->Timezone->format($startDate, null, 'F Y'))
+                        : sprintf('%s %s', date('F'), date('Y')) ?>
                 </h4>
             </div>
             <div class="col-auto">
                 <?php if ($nextUrl) : ?>
-                    <?= $this->Html->link('<kmp-icon name="chevron-right"  aria-hidden="true"></kmp-icon><span class="visually-hidden">' . h($viewMode === 'week' ? __('Next Week') : __('Next Month')) . '</span>', $nextUrl, [
+                    <?= $this->Html->link('<kmp-icon name="chevron-right"  aria-hidden="true"></kmp-icon>'
+                        . '<span class="visually-hidden">'
+                        . h($viewMode === 'week' ? __('Next Week') : __('Next Month')) . '</span>', $nextUrl, [
                         'escape' => false,
                         'class' => 'btn btn-outline-primary',
                         'title' => $viewMode === 'week' ? __('Next Week') : __('Next Month'),
@@ -194,7 +206,10 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
             </div>
             <div class="col-auto">
                 <div class="btn-group" role="group" aria-label="<?= __('View mode') ?>">
-                    <?= $this->Html->link('<kmp-icon name="calendar-month"  aria-hidden="true"></kmp-icon><span class="visually-hidden">' . h(__('Month View')) . '</span><kmp-icon name="check" aria-hidden="true" data-calendar-view-indicator class="ms-1' . ($viewMode === 'month' ? '' : ' d-none') . '"></kmp-icon>', $monthUrl, [
+                    <?= $this->Html->link('<kmp-icon name="calendar-month"  aria-hidden="true"></kmp-icon>'
+                        . '<span class="visually-hidden">' . h(__('Month View')) . '</span>'
+                        . '<kmp-icon name="check" aria-hidden="true" data-calendar-view-indicator class="ms-1'
+                        . ($viewMode === 'month' ? '' : ' d-none') . '"></kmp-icon>', $monthUrl, [
                         'escape' => false,
                         'class' => 'btn btn-sm ' . ($viewMode === 'month' ? 'btn-primary' : 'btn-outline-primary'),
                         'title' => __('Month View'),
@@ -203,7 +218,10 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
                         'data-calendar-view-mode' => 'month',
                         'data-turbo-frame' => 'gatherings-calendar-grid-table',
                     ]) ?>
-                    <?= $this->Html->link('<kmp-icon name="calendar-week"  aria-hidden="true"></kmp-icon><span class="visually-hidden">' . h(__('Week View')) . '</span><kmp-icon name="check" aria-hidden="true" data-calendar-view-indicator class="ms-1' . ($viewMode === 'week' ? '' : ' d-none') . '"></kmp-icon>', $weekUrl, [
+                    <?= $this->Html->link('<kmp-icon name="calendar-week"  aria-hidden="true"></kmp-icon>'
+                        . '<span class="visually-hidden">' . h(__('Week View')) . '</span>'
+                        . '<kmp-icon name="check" aria-hidden="true" data-calendar-view-indicator class="ms-1'
+                        . ($viewMode === 'week' ? '' : ' d-none') . '"></kmp-icon>', $weekUrl, [
                         'escape' => false,
                         'class' => 'btn btn-sm ' . ($viewMode === 'week' ? 'btn-primary' : 'btn-outline-primary'),
                         'title' => __('Week View'),
@@ -212,7 +230,10 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
                         'data-calendar-view-mode' => 'week',
                         'data-turbo-frame' => 'gatherings-calendar-grid-table',
                     ]) ?>
-                    <?= $this->Html->link('<kmp-icon name="list"  aria-hidden="true"></kmp-icon><span class="visually-hidden">' . h(__('List View')) . '</span><kmp-icon name="check" aria-hidden="true" data-calendar-view-indicator class="ms-1' . ($viewMode === 'list' ? '' : ' d-none') . '"></kmp-icon>', $listUrl, [
+                    <?= $this->Html->link('<kmp-icon name="list"  aria-hidden="true"></kmp-icon>'
+                        . '<span class="visually-hidden">' . h(__('List View')) . '</span>'
+                        . '<kmp-icon name="check" aria-hidden="true" data-calendar-view-indicator class="ms-1'
+                        . ($viewMode === 'list' ? '' : ' d-none') . '"></kmp-icon>', $listUrl, [
                         'escape' => false,
                         'class' => 'btn btn-sm ' . ($viewMode === 'list' ? 'btn-primary' : 'btn-outline-primary'),
                         'title' => __('List View'),
@@ -230,8 +251,14 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
                 if (!empty($queryParams['filter']) && is_array($queryParams['filter'])) {
                     $feedParams['filter'] = $queryParams['filter'];
                 }
-                $feedUrl = $this->Url->build(['controller' => 'Gatherings', 'action' => 'feed', '?' => $feedParams], ['fullBase' => true]);
-                $baseFeedUrl = $this->Url->build(['controller' => 'Gatherings', 'action' => 'feed'], ['fullBase' => true]);
+                $feedUrl = $this->Url->build(
+                    ['controller' => 'Gatherings', 'action' => 'feed', '?' => $feedParams],
+                    ['fullBase' => true],
+                );
+                $baseFeedUrl = $this->Url->build(
+                    ['controller' => 'Gatherings', 'action' => 'feed'],
+                    ['fullBase' => true],
+                );
                 ?>
                 <div class="dropdown">
                     <button class="btn btn-sm btn-outline-success dropdown-toggle" type="button"
@@ -242,7 +269,10 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
                     <div class="dropdown-menu dropdown-menu-end p-3" style="min-width: 350px;">
                         <h6 class="dropdown-header px-0"><?= __('Subscribe to Calendar Feed') ?></h6>
                         <p class="text-muted small mb-2">
-                            <?= __('Copy this URL and add it as a calendar subscription in your calendar app (Google Calendar, Apple Calendar, Outlook, etc.).') ?>
+                            <?= __(
+                                'Copy this URL and add it as a calendar subscription in your calendar app '
+                                . '(Google Calendar, Apple Calendar, Outlook, etc.).',
+                            ) ?>
                         </p>
                         <div class="input-group input-group-sm">
                             <input type="text" class="form-control" id="calendarFeedUrl"
@@ -254,7 +284,8 @@ $canAddGathering = $identity && $identity->checkCan('add', $tempGathering);
                                 data-controller="clipboard"
                                 data-action="clipboard#copy"
                                 data-clipboard-source-selector-value="#calendarFeedUrl"
-                                data-clipboard-success-message-value="<?= h(__('Calendar feed URL copied to clipboard.')) ?>">
+                                data-clipboard-success-message-value="<?=
+                                    h(__('Calendar feed URL copied to clipboard.')) ?>">
                                 <kmp-icon name="clipboard"  aria-hidden="true"></kmp-icon>
                                 <span class="visually-hidden"><?= __('Copy calendar feed URL') ?></span>
                             </button>

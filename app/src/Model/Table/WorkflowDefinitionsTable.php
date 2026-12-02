@@ -143,6 +143,27 @@ class WorkflowDefinitionsTable extends BaseTable
     }
 
     /**
+     * Distinct names of all workflow definitions, including archived ones.
+     *
+     * @return list<string>
+     */
+    public function getDistinctNames(): array
+    {
+        $names = $this->find()
+            ->select(['WorkflowDefinitions.name'])
+            ->distinct(['WorkflowDefinitions.name'])
+            ->disableHydration()
+            ->all()
+            ->extract('name')
+            ->toList();
+
+        return array_values(array_filter(
+            array_map('strval', $names),
+            static fn(string $name): bool => trim($name) !== '',
+        ));
+    }
+
+    /**
      * Archive a workflow definition while preserving versions and run history.
      *
      * @param \App\Model\Entity\WorkflowDefinition $workflow Workflow definition

@@ -657,6 +657,16 @@ const assertGridShellPreserved = async (page, selector = '[data-controller*="gri
     expect(navType).not.toBe('reload');
 };
 
+/**
+ * Fill a quarter-hour date/time group (date input plus time select) from a `YYYY-MM-DDTHH:MM` value.
+ */
+const fillQuarterHourDateTime = async (scope, groupName, value) => {
+    const [date, time] = value.split('T');
+    const group = scope.getByRole('group', { name: groupName });
+    await group.getByLabel('Date', { exact: true }).fill(date);
+    await group.getByLabel('Time', { exact: true }).selectOption(time);
+};
+
 module.exports = {
     assertGridShellPreserved,
     assertNoQueuedEmailFor,
@@ -667,6 +677,7 @@ module.exports = {
     countPendingQueueJobs,
     countUncompletedEmailJobs,
     dbQuery,
+    fillQuarterHourDateTime,
     flushWorkflowsAndQueue,
     getSignOutButton,
     isLocatorVisible,

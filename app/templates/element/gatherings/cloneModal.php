@@ -1,8 +1,10 @@
 <?php
 
+use App\KMP\TimezoneHelper;
+
 /**
  * Clone Gathering Modal Element
- * 
+ *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Gathering $gathering
  */
@@ -16,7 +18,7 @@
         $gathering->id,
     ],
     'data-controller' => 'gathering-clone',
-    'data-action' => 'submit->gathering-clone#validateForm'
+    'data-action' => 'submit->gathering-clone#validateForm',
 ]) ?>
 
 <?php echo $this->Modal->create(__('Clone "{0}"', $gathering->name), [
@@ -28,7 +30,10 @@
 <div class="alert alert-info border-start border-info border-4">
     <kmp-icon name="info-circle"  aria-hidden="true"></kmp-icon>
     <strong><?= __('Cloning this gathering') ?></strong><br>
-    <?= __('This will create a new gathering with the same activities and settings. You can customize the name and dates below.') ?>
+    <?= __(
+        'This will create a new gathering with the same activities and settings. '
+        . 'You can customize the name and dates below.',
+    ) ?>
 </div>
 
 <fieldset class="border rounded-3 bg-white shadow-sm p-3 mb-3">
@@ -42,7 +47,7 @@
         'required' => true,
         'class' => 'form-control',
         'label' => __('New Gathering Name'),
-        'data-gathering-clone-target' => 'nameInput'
+        'data-gathering-clone-target' => 'nameInput',
     ]) ?>
 </div>
 
@@ -53,42 +58,41 @@
         $currentUser = $this->getRequest()->getAttribute('identity');
         $startInUserTz = $this->Timezone->forInput($gathering->start_date, 'Y-m-d\TH:i', $currentUser, $gathering);
         ?>
-        <?= $this->Form->control('start_date', [
-            'type' => 'datetime-local',
-            'value' => $startInUserTz,
-            'required' => true,
-            'class' => 'form-control',
+        <?= $this->element('quarter_hour_datetime', [
+            'field' => 'start_date',
+            'idPrefix' => 'clone-start-date',
             'label' => __('Start Date & Time'),
-            'data-gathering-clone-target' => 'startDate',
-            'data-action' => 'change->gathering-clone#startDateChanged'
+            'required' => true,
+            'value' => $startInUserTz,
+            'help' => __('Time in {0}', $this->Timezone->getUserTimezone($currentUser)),
+            'inputAttributes' => [
+                'data-gathering-clone-target' => 'startDate',
+                'data-action' => 'change->gathering-clone#startDateChanged',
+            ],
         ]) ?>
-        <small class="form-text text-muted">
-            <?= __('Time in {0}', $this->Timezone->getUserTimezone($currentUser)) ?>
-        </small>
     </div>
     <div class="col-md-6 mb-3">
         <?php
         // Convert gathering end_date to user's timezone for display
         $endInUserTz = $this->Timezone->forInput($gathering->end_date, 'Y-m-d\TH:i', $currentUser, $gathering);
         ?>
-        <?= $this->Form->control('end_date', [
-            'type' => 'datetime-local',
-            'value' => $endInUserTz,
-            'required' => false,
-            'class' => 'form-control',
+        <?= $this->element('quarter_hour_datetime', [
+            'field' => 'end_date',
+            'idPrefix' => 'clone-end-date',
             'label' => __('End Date & Time'),
-            'data-gathering-clone-target' => 'endDate',
-            'data-action' => 'change->gathering-clone#endDateChanged'
+            'value' => $endInUserTz,
+            'help' => __('Will default to start date if not specified'),
+            'inputAttributes' => [
+                'data-gathering-clone-target' => 'endDate',
+                'data-action' => 'change->gathering-clone#endDateChanged',
+            ],
         ]) ?>
-        <small class="form-text text-muted">
-            <?= __('Will default to start date if not specified') ?>
-        </small>
     </div>
 </div>
 
 <!-- Hidden field to store gathering timezone for conversion -->
 <?= $this->Form->hidden('timezone', [
-    'value' => $gathering->timezone ?? \App\KMP\TimezoneHelper::getUserTimezone($currentUser)
+    'value' => $gathering->timezone ?? TimezoneHelper::getUserTimezone($currentUser),
 ]) ?>
 
 </fieldset>
@@ -102,10 +106,13 @@
         <?= $this->Form->checkbox('clone_activities', [
             'checked' => true,
             'id' => 'clone_activities',
-            'class' => 'form-check-input'
+            'class' => 'form-check-input',
         ]) ?>
         <label class="form-check-label" for="clone_activities">
-            <?= __('Include all activities ({0} activities)', isset($gathering->gathering_activities) ? count($gathering->gathering_activities) : 0) ?>
+            <?= __(
+                'Include all activities ({0} activities)',
+                isset($gathering->gathering_activities) ? count($gathering->gathering_activities) : 0,
+            ) ?>
         </label>
         <small class="form-text text-muted d-block ms-4">
             <?= __('Copies all activities associated with this gathering') ?>
@@ -116,7 +123,7 @@
         <?= $this->Form->checkbox('clone_staff', [
             'checked' => true,
             'id' => 'clone_staff',
-            'class' => 'form-check-input'
+            'class' => 'form-check-input',
         ]) ?>
         <label class="form-check-label" for="clone_staff">
             <?php
@@ -136,7 +143,7 @@
         <?= $this->Form->checkbox('clone_schedule', [
             'checked' => true,
             'id' => 'clone_schedule',
-            'class' => 'form-check-input'
+            'class' => 'form-check-input',
         ]) ?>
         <label class="form-check-label" for="clone_schedule">
             <?php
@@ -165,7 +172,13 @@
 
             <dt class="col-sm-4"><?= __('Original Dates') ?></dt>
             <dd class="col-sm-8">
-                <?= $this->Timezone->format($gathering->start_date, 'Y-m-d g:i A', false, $currentUser, $gathering) ?> to
+                <?= $this->Timezone->format(
+                    $gathering->start_date,
+                    'Y-m-d g:i A',
+                    false,
+                    $currentUser,
+                    $gathering,
+                ) ?> to
                 <?= $this->Timezone->format($gathering->end_date, 'Y-m-d g:i A', false, $currentUser, $gathering) ?>
             </dd>
 
@@ -194,12 +207,12 @@
     $this->Form->button(__('Create Clone'), [
         'class' => 'btn btn-info',
         'id' => 'clone_gathering_submit',
-        'data-gathering-clone-target' => 'submitButton'
+        'data-gathering-clone-target' => 'submitButton',
     ]),
     $this->Form->button(__('Close'), [
         'data-bs-dismiss' => 'modal',
         'type' => 'button',
-        'class' => 'btn btn-secondary'
+        'class' => 'btn btn-secondary',
     ]),
 ]);
 ?>

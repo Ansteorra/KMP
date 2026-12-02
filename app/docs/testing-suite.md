@@ -92,26 +92,35 @@ rerun after a successful reset; do not add competing resets inside scenarios. Sc
 Mailpit assertions with unique fixture tokens so background work from another scenario cannot
 satisfy them accidentally.
 
-Nightly verification runs Drive-enabled UAT on Chromium, Firefox and WebKit in
-sequence, with a fresh fixture reset for each browser. The destructive platform
+The manually dispatched `Nightly / UAT Verification` workflow runs Drive-enabled
+UAT on Chromium, Firefox and WebKit in sequence, with a fresh fixture reset for
+each browser. It has no schedule; run it against the exact candidate SHA. The destructive platform
 lane runs separately on Chromium with its own reset and administrative worker.
 Smoke/journey and PHP contracts retain the default Frames/Streams fallback.
 
 Hosted browser jobs use the explicit `ubuntu-24.04` runner and
 `.github/scripts/install-playwright-browser.sh` before building or starting the
 Docker test stack. Keep the runner pin and shared installer aligned across smoke,
-journey, and nightly UAT; review dependency installation and all browser lanes
+journey, and full UAT; review dependency installation and all browser lanes
 before changing them.
 
 The installer prefers the HTTPS Kernel.org mirror registered in
 [Ubuntu's official archive mirror list](https://launchpad.net/ubuntu/+archivemirrors),
-retaining the runner's Azure/Ubuntu mirrors as fallbacks. It changes only the
+retaining the runner's Azure/Ubuntu mirrors as fallbacks. Before installing, it
+fetches each mirror's signed `InRelease` index for the runner's suite with a
+10-second limit and lists only the mirrors that respond, failing if none do:
+APT waits out its timeout and retries for every index file on a mirror that has
+stopped responding, which alone can exceed the step timeout. It changes only the
 hosted mirror list and bounded network settings; Ubuntu suites, components,
 archive keyrings, and signature checks stay intact. APT index failures block
 installation instead of silently reusing stale indexes. The lockfile-installed
 Playwright CLI installs the full browser/OS dependency set, and any failure still
 fails the job. Local invocations and unexpected runner mirror layouts are rejected.
-Installer failure-path tests run in the existing security gate.
+Every workflow step that runs the installer sets `timeout-minutes` (10; healthy
+installs take under a minute), because a stalled mirror transfer can outlast the
+APT network timeouts and hold the Quality Gates past the dev image build's
+30-minute wait. Installer failure-path and timeout tests run in the existing
+security gate.
 
 The navigation lifecycle scenario enters To-Do, approval and recommendation
 dialogs through links and checks initialization, Escape and returned focus.

@@ -28,8 +28,10 @@ try:
     docker('network', 'create', network)
     docker('run', '-d', '--name', database, '--network', network, '--network-alias', 'pool-db',
            '-e', 'POSTGRES_PASSWORD=disposable-pool-test', 'postgres:16')
+    # Probe TCP: the image's first-run init server accepts socket connections, then restarts.
     for attempt in range(60):
-        if docker('exec', database, 'pg_isready', '-U', 'postgres', check=False).returncode == 0:
+        if docker('exec', database, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres',
+                  check=False).returncode == 0:
             break
         time.sleep(1)
     mounts = ['-v', str(root / 'test-db-pool.php') + ':/opt/docker/test-db-pool.php:ro']

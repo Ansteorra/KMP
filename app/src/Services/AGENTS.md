@@ -30,6 +30,7 @@ Own reusable business workflows, side effects, integrations, registries, workflo
   records in ID order, mutates that fixed set, and records old/new owners in the same tenant transaction. Keep
   optimistic predicates in its selection conditions. Direct `updateAll`/`deleteAll` bypass live callbacks and require
   a documented native/admin exception or explicit same-transaction invalidation. See `app/docs/hotwire-interactions.md`.
+- Batch writes that reuse services with their own `transactional()` calls must turn savepoints on for the batch and restore the previous setting afterwards (see `ActionItemService` and `GatheringWizardService`). Without savepoints, a nested failure only marks the outer transaction for rollback, and a test transaction cannot undo a partial save.
 - Actor-driven gathering activity and schedule mutations reauthorize through
   `GatheringActivityAuthorizationService` inside their transactions. Plugin-owned activity grants use
   `GatheringActivityDelegationRegistry`; batch catalogue checks use fresh operation-local data and retain
@@ -39,7 +40,7 @@ Own reusable business workflows, side effects, integrations, registries, workflo
   Candidate conditions only discover possible work; all lists, counts, transitions, and reverse assignment resolution
   still use the live assignee resolver. Providers must check native eligibility to prevent delegation chains and resolve
   the current tenant locator on every call rather than retaining tenant tables from registration or a prior tenant.
-- Logical backup manifests preserve PostgreSQL UUID columns and partial-index predicates; restore must not widen conditional uniqueness. Unsupported target engines must fail while planning, before dropping tables.
+- Logical backup manifests preserve PostgreSQL UUID columns, decimal scale (CakePHP `length` = total digits, `precision` = fraction digits) and partial-index predicates; restore must not widen conditional uniqueness or drop decimal places. Unsupported target engines must fail while planning, before dropping tables.
 - Tenant-aware data must use tenant-safe cache keys and context handling.
 - Reference catalogues and member capability facts use `ReadModelCache` for GET/HEAD only. Register all dependency writes with transactional PostgreSQL triggers, preserve temporal deadlines and cache empty results. Mutations/transactions bypass it; keep delegated grants event/branch-scoped and retain grant locks. See `app/docs/authentication-security.md` for revision, restore and verification contracts.
 - Release GD images with normal object lifetime or `unset()`. Do not call the obsolete `imagedestroy()` function: PHP 8.5 deprecations can corrupt image-upload JSON responses when development errors are displayed.

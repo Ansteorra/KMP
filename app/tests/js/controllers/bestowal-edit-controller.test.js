@@ -675,6 +675,44 @@ describe('AwardsBestowalEditForm', () => {
         expect(clearBtn.disabled).toBe(true);
     });
 
+    test('switching to Record Award Given clears a gathering chosen in full entry', () => {
+        const gathering = document.createElement('div');
+        gathering.setAttribute('data-awards-bestowal-edit-target', 'planToGiveGathering');
+        const input = document.createElement('input');
+        input.setAttribute('data-ac-target', 'input');
+        input.value = 'Future Court';
+        const hidden = document.createElement('input');
+        hidden.setAttribute('data-ac-target', 'hidden');
+        hidden.value = '7';
+        gathering.append(input, hidden);
+        gathering.dataset.initialValue = '7';
+        controller.element.appendChild(gathering);
+        controller.planToGiveGatheringTarget = gathering;
+        controller.hasPlanToGiveGatheringTarget = true;
+
+        const recordGiven = document.createElement('input');
+        recordGiven.value = '0';
+        controller.recordGivenTarget = recordGiven;
+        controller.hasRecordGivenTarget = true;
+        controller.givenDateTarget = document.createElement('input');
+        controller.givenBlockTarget = document.createElement('div');
+        controller.fullAdHocOnlyTargets = [];
+        controller.fullAdHocFieldsetTargets = [];
+        controller.adHocLabelTargets = [];
+        controller.submitButtonTarget.disabled = false;
+
+        controller.setAdHocEntryMode(true);
+
+        expect(recordGiven.value).toBe('1');
+        expect(hidden.value).toBe('');
+        expect(input.value).toBe('');
+        expect(gathering.dataset.initialValue).toBe('');
+        expect(input.required).toBe(true);
+        expect(gathering.getAttribute('data-ac-url-value'))
+            .toBe('/awards/bestowals/gatherings-for-bestowal-auto-complete?award_id=2&started_only=1');
+        expect(controller.submitButtonTarget.disabled).toBe(true);
+    });
+
     test('extractBestowalIdFromTrigger reads outlet button payload', () => {
         const trigger = document.createElement('button');
         trigger.setAttribute('data-outlet-btn-btn-data-value', '{"id":99}');

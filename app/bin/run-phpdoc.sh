@@ -51,7 +51,8 @@ download_phpdocumentor() {
   temp_phar="$(mktemp "$TOOLS_DIR/phpDocumentor.phar.XXXXXX")"
 
   echo "Downloading phpDocumentor $PHPDOC_VERSION..."
-  if ! curl --fail --location --retry 3 --show-error --silent "$PHAR_URL" --output "$temp_phar"; then
+  # Retry dropped transfers too; the checksum below still verifies the result.
+  if ! curl --fail --location --retry 3 --retry-all-errors --show-error --silent "$PHAR_URL" --output "$temp_phar"; then
     rm -f -- "$temp_phar"
     return 1
   fi

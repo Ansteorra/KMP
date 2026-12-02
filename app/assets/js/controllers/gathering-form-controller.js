@@ -10,37 +10,57 @@ import { BaseGatheringFormController } from "./base-gathering-form-controller";
  * - Automatically defaults end date to start date when start date changes
  * - Validates that end date is not before start date
  * - Provides real-time feedback to users
- * - Disables the Event Website field while the public landing page is
- *   enabled (the public page becomes the event's website)
  */
 class GatheringFormController extends BaseGatheringFormController {
     static targets = [
         ...BaseGatheringFormController.targets,
-        "publicPageToggle",
-        "websiteUrl",
         "branch",
+        "branchSelect",
+        "branchAutocomplete",
         "typeAvailability",
     ]
 
-    static values = { typesByBranch: Object }
+    static values = { typesByBranch: Object, hostingGroupError: String }
 
     connect() {
         super.connect();
-        this.syncWebsiteUrlState();
+        this.syncGatheringTypes();
+    }
+
+    activateBranchAutocomplete() {
+        this.branchSelectTarget.querySelector('select').disabled = true;
+        this.branchSelectTarget.hidden = true;
+        this.branchAutocompleteTarget.disabled = false;
+        this.branchAutocompleteTarget.hidden = false;
         this.syncGatheringTypes();
     }
 
     /** Refresh choices when the branch select or autocomplete changes. */
     branchChanged(event) {
         if (this.hasBranchTarget && this.branchTarget.contains(event.target)) {
+            this.branchTarget.querySelector('[role="combobox"]')?.setCustomValidity('');
             this.syncGatheringTypes();
+        }
+    }
+
+    /** Block submission until the hosting group combobox holds a committed choice, not just typed text. */
+    validateHostingGroup(event) {
+        if (!this.hasBranchAutocompleteTarget || this.branchAutocompleteTarget.disabled) return;
+        const combobox = this.branchAutocompleteTarget.querySelector('[role="combobox"]');
+        const selected = this.branchAutocompleteTarget.querySelector('[name="branch_id"]');
+        if (!combobox || !selected) return;
+        combobox.setCustomValidity(selected.value ? '' : this.hostingGroupErrorValue);
+        if (!selected.value) {
+            event.preventDefault();
+            combobox.reportValidity();
+            combobox.focus();
         }
     }
 
     /** Use server-authorized choices; submission rechecks current permissions. */
     syncGatheringTypes() {
         if (!this.hasTypesByBranchValue || !this.hasBranchTarget || !this.hasGatheringTypeSelectTarget) return;
-        const branchId = this.branchTarget.querySelector('[name="branch_id"]')?.value;
+        const branchId = this.branchTarget.querySelector('[name="branch_id"]:enabled')?.value;
         const select = this.gatheringTypeSelectTarget;
         const selectedId = select.value;
         const choices = this.typesByBranchValue[branchId] || [];
@@ -62,26 +82,6 @@ class GatheringFormController extends BaseGatheringFormController {
                         ? 'The previous type is unavailable in this branch. Choose another type.'
                         : 'Only types whose default activities you can assign are available.';
         }
-    }
-
-    /**
-     * Handle public-page checkbox changes
-     */
-    publicPageToggled() {
-        this.syncWebsiteUrlState();
-    }
-
-    /**
-     * Disable the Event Website input while the public landing page is
-     * enabled - the public page takes precedence as the event's web link.
-     */
-    syncWebsiteUrlState() {
-        if (!this.hasPublicPageToggleTarget || !this.hasWebsiteUrlTarget) {
-            return;
-        }
-        const publicPageEnabled = this.publicPageToggleTarget.checked;
-        this.websiteUrlTarget.disabled = publicPageEnabled;
-        this.websiteUrlTarget.classList.toggle("text-muted", publicPageEnabled);
     }
 }
 

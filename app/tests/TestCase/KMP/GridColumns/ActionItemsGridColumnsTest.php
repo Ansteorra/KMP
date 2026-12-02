@@ -117,4 +117,27 @@ class ActionItemsGridColumnsTest extends BaseTestCase
         );
         $this->assertFalse($byName['Scroll']['canManage']);
     }
+
+    public function testRetainedTitlesResolveWithoutOpenItems(): void
+    {
+        $views = ActionItemsGridColumns::getSystemViews([
+            'openTitles' => [],
+            'retainedTitles' => ['Scroll'],
+        ]);
+
+        $this->assertSame(
+            ['sys-todos-open', ActionItemsGridColumns::typeViewId('Scroll'), 'sys-todos-completed'],
+            array_keys($views),
+        );
+        $this->assertContains(
+            ['field' => 'title', 'operator' => 'eq', 'value' => 'Scroll'],
+            $views[ActionItemsGridColumns::typeViewId('Scroll')]['config']['filters'],
+        );
+
+        $merged = ActionItemsGridColumns::getSystemViews([
+            'openTitles' => ['Scroll', 'Regalia'],
+            'retainedTitles' => ['Scroll'],
+        ]);
+        $this->assertSame(['Open To-Dos', 'Scroll', 'Regalia', 'Completed'], array_column($merged, 'name'));
+    }
 }

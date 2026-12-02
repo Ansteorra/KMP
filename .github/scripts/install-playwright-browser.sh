@@ -18,12 +18,34 @@ if ! sudo test -f /etc/apt/apt-mirrors.txt \
     echo "Expected the GitHub Ubuntu runner's signed archive mirror configuration." >&2
     exit 1
 fi
-printf '%s\n' \
-    $'https://mirrors.edge.kernel.org/ubuntu/\tpriority:1' \
-    $'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2' \
-    $'https://archive.ubuntu.com/ubuntu/\tpriority:3' \
-    $'https://security.ubuntu.com/ubuntu/\tpriority:4' \
-    | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+codename="$(. /etc/os-release && echo "${VERSION_CODENAME:-}")"
+if [[ ! "$codename" =~ ^[a-z]+$ ]]; then
+    echo "Could not determine the runner's Ubuntu codename." >&2
+    exit 1
+fi
+
+# APT waits out every timeout and retry per index file on a stalled mirror, so
+# list only mirrors that serve this suite's signed index promptly right now.
+mirrors=()
+for mirror in \
+    https://mirrors.edge.kernel.org/ubuntu/ \
+    http://azure.archive.ubuntu.com/ubuntu/ \
+    https://archive.ubuntu.com/ubuntu/ \
+    https://security.ubuntu.com/ubuntu/; do
+    if curl --fail --silent --location --max-time 10 --output /dev/null \
+        "${mirror}dists/${codename}/InRelease"; then
+        mirrors+=("$mirror")
+    else
+        echo "Skipping unresponsive Ubuntu mirror: $mirror" >&2
+    fi
+done
+if [[ ${#mirrors[@]} -eq 0 ]]; then
+    echo "No Ubuntu archive mirror responded." >&2
+    exit 1
+fi
+for index in "${!mirrors[@]}"; do
+    printf '%s\tpriority:%d\n' "${mirrors[$index]}" "$((index + 1))"
+done | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
 printf '%s\n' \
     'Acquire::Retries "2";' \
     'Acquire::http::Timeout "15";' \

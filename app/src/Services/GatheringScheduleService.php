@@ -24,6 +24,13 @@ class GatheringScheduleService
         'has_end_time', 'display_title', 'description', 'pre_register', 'is_other'];
 
     /**
+     * @param \App\Services\GatheringActivityAuthorizationService|null $authorization Shared batch authority checker.
+     */
+    public function __construct(private ?GatheringActivityAuthorizationService $authorization = null)
+    {
+    }
+
+    /**
      * Prepare request data for a scheduled activity: timezone conversion,
      * duration selection and activity flags.
      *
@@ -76,7 +83,7 @@ class GatheringScheduleService
     {
         return $this->withScheduleTransaction(
             function () use ($data, $gathering, $identity): array {
-                $current = (new GatheringActivityAuthorizationService())->assertSchedule(
+                $current = $this->authorization()->assertSchedule(
                     (int)$gathering->id,
                     $data,
                     (int)$identity->getIdentifier(),
@@ -115,6 +122,7 @@ class GatheringScheduleService
             'success' => false,
             'message' => __('Could not add scheduled activity.'),
             'errors' => $this->flattenErrors($entity->getErrors()),
+            'entity' => $entity,
         ];
     }
 
@@ -135,7 +143,7 @@ class GatheringScheduleService
     ): array {
         return $this->withScheduleTransaction(
             function () use ($scheduledActivityId, $data, $gathering, $identity): array {
-                $authority = new GatheringActivityAuthorizationService();
+                $authority = $this->authorization();
                 $actorId = (int)$identity->getIdentifier();
                 $authority->assertScheduledOwner((int)$gathering->id, $scheduledActivityId, $actorId);
                 $scheduled = $this->fetchTable('GatheringScheduledActivities')->get($scheduledActivityId);
@@ -195,6 +203,7 @@ class GatheringScheduleService
             'success' => false,
             'message' => __('Could not update scheduled activity.'),
             'errors' => $this->flattenErrors($entity->getErrors()),
+            'entity' => $entity,
         ];
     }
 
@@ -233,7 +242,7 @@ class GatheringScheduleService
         return $this->withScheduleTransaction(
             function () use ($scheduledActivityId, $gathering, $identity): array {
                 if ($identity !== null) {
-                    (new GatheringActivityAuthorizationService())->assertScheduledOwner(
+                    $this->authorization()->assertScheduledOwner(
                         (int)$gathering->id,
                         $scheduledActivityId,
                         (int)$identity->getIdentifier(),
@@ -278,6 +287,61 @@ class GatheringScheduleService
             'success' => false,
             'message' => __('Could not delete scheduled activity. Please try again.'),
         ];
+    }
+
+    /**
+     * Whether award court work references a scheduled activity.
+     *
+     * @param int $scheduledActivityId Scheduled gathering activity ID.
+     * @return bool
+     */
+    public function hasCourtPlacements(int $scheduledActivityId): bool
+    {
+        $condition = ['gathering_scheduled_activity_id' => $scheduledActivityId];
+
+        return $this->fetchTable('Awards.Bestowals')->exists($condition)
+            || $this->fetchTable('Awards.CourtAgendaSegments')->exists($condition);
+    }
+
+    /**
+     * Delete a schedule entry inside the caller's transaction only when no court work depends on it.
+     *
+     * The row is locked first: placements need a key-share lock on it, so none can appear before the delete.
+     * Unlike delete(), this never releases bestowal or agenda placements.
+     *
+     * @param int $scheduledActivityId Scheduled gathering activity ID.
+     * @param int $gatheringId Expected parent gathering ID.
+     * @param int $actorId Actual operator.
+     * @return array{success: bool, message: string}
+     */
+    public function deleteUnplaced(int $scheduledActivityId, int $gatheringId, int $actorId): array
+    {
+        $table = $this->fetchTable('GatheringScheduledActivities');
+        $entity = $table->find()
+            ->where(['GatheringScheduledActivities.id' => $scheduledActivityId])
+            ->epilog('FOR UPDATE')
+            ->first();
+        if ($entity === null || (int)$entity->gathering_id !== $gatheringId) {
+            return ['success' => false, 'message' => __('Invalid scheduled activity.')];
+        }
+        $this->authorization()->assertScheduledOwner($gatheringId, $scheduledActivityId, $actorId);
+        if ($this->hasCourtPlacements($scheduledActivityId)) {
+            return [
+                'success' => false,
+                'message' => __('Court placements use this schedule entry, so it cannot be removed here.'),
+            ];
+        }
+        if (!$table->delete($entity)) {
+            return ['success' => false, 'message' => __('Could not delete scheduled activity. Please try again.')];
+        }
+
+        return ['success' => true, 'message' => __('Scheduled activity deleted successfully.')];
+    }
+
+    /** Use the caller's shared checker so batch writes load permissions once. */
+    private function authorization(): GatheringActivityAuthorizationService
+    {
+        return $this->authorization ??= new GatheringActivityAuthorizationService();
     }
 
     /** Validation failures must roll back the authorization transaction instead of attempting a commit. */

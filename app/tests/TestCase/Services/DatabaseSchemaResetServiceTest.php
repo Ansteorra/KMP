@@ -153,6 +153,36 @@ class DatabaseSchemaResetServiceTest extends BaseTestCase
         );
     }
 
+    public function testColumnTypeSqlKeepsDecimalScaleFromSchemaManifest(): void
+    {
+        $service = new DatabaseSchemaResetService();
+        $method = new ReflectionMethod(DatabaseSchemaResetService::class, 'columnTypeSql');
+        $driver = new Postgres([]);
+
+        // CakePHP describes DECIMAL(10,8) as length 10 (total digits) and precision 8 (fraction digits).
+        $this->assertSame(
+            'DECIMAL(10,8)',
+            $method->invoke($service, $driver, 'decimal', ['length' => 10, 'precision' => 8], false),
+        );
+        $this->assertSame(
+            'DECIMAL(11,8)',
+            $method->invoke($service, $driver, 'decimal', ['precision' => 11, 'scale' => 8], false),
+        );
+        $this->assertSame('DECIMAL(10,0)', $method->invoke($service, $driver, 'decimal', [], false));
+    }
+
+    public function testGatheringCoordinatesKeepTheirScaleThroughSchemaExport(): void
+    {
+        $manifest = (new BackupSchemaManifestService())->export([], 'test');
+        $columns = $manifest['tables']['gatherings']['columns'];
+        $service = new DatabaseSchemaResetService();
+        $method = new ReflectionMethod(DatabaseSchemaResetService::class, 'columnTypeSql');
+        $driver = new Postgres([]);
+
+        $this->assertSame('DECIMAL(10,8)', $method->invoke($service, $driver, 'decimal', $columns['latitude'], false));
+        $this->assertSame('DECIMAL(11,8)', $method->invoke($service, $driver, 'decimal', $columns['longitude'], false));
+    }
+
     public function testColumnTypeSqlPreservesPostgresCitext(): void
     {
         $service = new DatabaseSchemaResetService();

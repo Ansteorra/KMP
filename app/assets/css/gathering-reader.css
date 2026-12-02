@@ -3,7 +3,22 @@
 .gathering-reader-heading { flex: 1 1 20rem; min-width: 0; }
 .gathering-reader h1 { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.25; margin-bottom: .5rem; }
 .gathering-back-link { text-decoration: none; }
-.gathering-reader-actions .btn { min-height: 38px; }
+/* Header actions share one size and center their content, whether they are links or buttons. */
+.gathering-reader-actions > #gathering-rsvp-action { display: contents; }
+.gathering-reader-actions > .btn,
+.gathering-reader-actions > #gathering-rsvp-action > .btn,
+.gathering-reader-actions > .dropdown > .btn {
+    --bs-btn-padding-y: .375rem;
+    --bs-btn-padding-x: .75rem;
+    --bs-btn-font-size: 1rem;
+    --bs-btn-border-radius: var(--bs-border-radius);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-height: 38px;
+    line-height: 1.5;
+}
 .gathering-reader-facts { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 1.5rem; margin: 1.5rem 0 1rem; padding: 1.25rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: var(--bs-tertiary-bg); }
 .gathering-reader-facts dt { font-size: .85rem; margin-bottom: .35rem; }
 .gathering-reader-facts dd { margin: 0; }

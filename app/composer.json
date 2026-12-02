@@ -88,6 +88,9 @@
             "dereuromark/cakephp-file-storage": true,
             "infection/extension-installer": false
         },
+        "platform": {
+            "php": "8.3.36"
+        },
         "platform-check": true,
         "sort-packages": true
     },

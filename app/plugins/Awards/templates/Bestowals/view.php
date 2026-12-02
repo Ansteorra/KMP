@@ -259,7 +259,7 @@ $gatingPercent = $todoGatingTotal > 0 ? (int)round($todoGatingDone / $todoGating
     type="button" role="tab" aria-controls="nav-bestowalTodos" aria-selected="false"
     data-detail-tabs-target="tabBtn" data-tab-order="5" style="order: 5;"><?= __('To-Dos') ?>
     <?php if ($todoGatingTotal > 0) : ?>
-        <span class="badge bg-secondary ms-1"><?= h($todoGatingDone . '/' . $todoGatingTotal) ?></span>
+        <span class="badge bg-secondary"><?= h($todoGatingDone . '/' . $todoGatingTotal) ?></span>
     <?php endif; ?>
 </button>
 <button class="nav-link" id="nav-notes-tab" data-bs-toggle="tab" data-bs-target="#nav-notes"
@@ -333,7 +333,8 @@ $gatingPercent = $todoGatingTotal > 0 ? (int)round($todoGatingDone / $todoGating
                             <?= $this->Form->hidden('terminalItemId', ['value' => $terminalTodo->id]) ?>
                             <?= $this->element('bestowal_terminal_outcome_field', ['item' => $terminalTodo]) ?>
                             <?= $this->Form->button(__('Finalize bestowal'), [
-                                'class' => 'btn btn-primary', 'data-confirm-message' => $terminalTodo->complete_confirmation,
+                                'class' => 'btn btn-primary',
+                                'data-confirm-message' => $terminalTodo->complete_confirmation,
                             ]) ?>
                             <?= $this->Form->end() ?>
                         <?php endif; ?>

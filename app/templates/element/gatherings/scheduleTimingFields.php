@@ -6,17 +6,7 @@ declare(strict_types=1);
 /** @var string $mode */
 $targetPrefix = $mode === 'edit' ? 'edit' : '';
 $target = static fn(string $name): string => $targetPrefix ? $targetPrefix . ucfirst($name) : $name;
-$times = [];
-for ($minutes = 0; $minutes < 1440; $minutes += 15) {
-    $hour = intdiv($minutes, 60);
-    $minute = $minutes % 60;
-    $times[sprintf('%02d:%02d', $hour, $minute)] = sprintf(
-        '%d:%02d %s',
-        $hour % 12 ?: 12,
-        $minute,
-        $hour < 12 ? 'AM' : 'PM',
-    );
-}
+$times = $this->Timezone->quarterHourOptions();
 $durations = [];
 for ($minutes = 15; $minutes <= 240; $minutes += 15) {
     $durations[$minutes] = __('{0} minutes', $minutes);

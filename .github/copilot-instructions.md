@@ -298,7 +298,7 @@ Do not run `phpcbf` across the whole codebase. The PHPCS config intentionally ex
   image build, and POC deployment. Release preparation can be committed directly
   to `dev` and reviewed through a `dev` → `main` PR. Default to the selected
   official `main` commit only when it can fast-forward `dev` without discarding
-  unmerged work. Dev image builds require dev-push evidence; scheduled main
+  unmerged work. Dev image builds require dev-push evidence; manual main
   builds require main-push evidence. PR checks do not substitute for either.
 - "Do a release" must update `app/CHANGELOG.md` before POC testing. The new KMP
   version section is the canonical release body and must also be used for the

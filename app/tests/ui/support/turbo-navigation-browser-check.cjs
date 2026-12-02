@@ -51,7 +51,7 @@ const { getUiTestEnvironment } = require('./test-environment.cjs');
         await expect(direct).toHaveURL(/\/members(?:\?|$)/);
         await direct.close();
         await page.goto('/gatherings/calendar');
-        const addGathering = page.getByRole('link', { name: 'Add Gathering', exact: true });
+        const addGathering = page.getByRole('link', { name: 'Quick create', exact: true });
         await expect(addGathering).toBeVisible();
         const addRequests = [];
         page.on('request', request => {
@@ -61,7 +61,7 @@ const { getUiTestEnvironment } = require('./test-environment.cjs');
         });
         await addGathering.focus();
         await addGathering.press('Enter');
-        await expect(page.locator('form[data-controller="gathering-form"]')).toBeVisible();
+        await expect(page.locator('form[data-controller~="gathering-form"]')).toBeVisible();
         await expect(page).toHaveURL(/\/gatherings\/add$/);
         assert.deepEqual(addRequests, [enabled ? 'fetch' : 'document'], 'A frame-to-document link must render once');
         assert.deepEqual(errors, []);
