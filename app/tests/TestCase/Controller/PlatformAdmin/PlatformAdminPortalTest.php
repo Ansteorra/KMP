@@ -453,7 +453,7 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
 
         $this->assertResponseOk();
         $this->assertResponseContains(
-            'Email delivery cannot be disabled while onboarding the initial tenant super user.',
+            'Email delivery cannot be disabled or captured while onboarding the initial tenant super user.',
         );
         $tenantCount = (int)$this->platform()
             ->execute('SELECT COUNT(*) FROM tenants WHERE slug = ?', ['newkingdom'])
@@ -1158,6 +1158,32 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $this->assertArrayNotHasKey('email', $config);
     }
 
+    public function testTrainingTenantConfigSaveKeepsMarkerAndCaptureMode(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $training = json_encode(['training' => ['enabled' => true], 'email' => ['mode' => 'capture']]);
+        $this->platform()->update('tenants', ['tenant_config' => $training], ['slug' => 'example']);
+        $read = fn(): array => json_decode((string)$this->platform()
+            ->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0), true);
+
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/example/config', [
+            'email_mode' => 'capture', 'documents_blob_prefix' => 'tenants/example',
+        ]);
+        $this->assertRedirect();
+        $config = $read();
+        $this->assertSame(['enabled' => true], $config['training']);
+        $this->assertSame('capture', $config['email']['mode']);
+        $this->assertSame('tenants/example', $config['documents']['blob_prefix']);
+
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/example/config', [
+            'email_mode' => 'default', 'documents_blob_prefix' => 'tenants/example',
+        ]);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Training tenants must keep email mode Capture.');
+        $this->assertSame($config, $read());
+    }
+
     public function testPlatformLogoutGetDoesNotClearSessionButCsrfProtectedPostDoes(): void
     {
         $this->enablePortal();
@@ -1293,7 +1319,9 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         ]);
 
         $this->assertResponseOk();
-        $this->assertResponseContains('Email mode must be default, disabled, azure, smtp, resend, or sendgrid.');
+        $this->assertResponseContains(
+            'Email mode must be default, disabled, capture, azure, smtp, resend, or sendgrid.',
+        );
     }
 
     public function testTenantConfigRejectsUnknownFields(): void

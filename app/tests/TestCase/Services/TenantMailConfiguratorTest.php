@@ -11,6 +11,7 @@ use App\Mailer\Transport\SendGridApiTransport;
 use App\Services\Secrets\SecretStoreInterface;
 use App\Services\TenantMailConfigurator;
 use App\Test\TestCase\Support\ArraySecretStore;
+use Cake\Core\Configure;
 use Cake\Mailer\Mailer;
 use Cake\Mailer\Message;
 use Cake\Mailer\TransportFactory;
@@ -234,6 +235,72 @@ class TenantMailConfiguratorTest extends TestCase
 
         $this->assertSame('Debug', TransportFactory::getConfig('default')['className']);
         $restore();
+    }
+
+    public function testCaptureModeSendsOnlyToCaptureMailbox(): void
+    {
+        $this->withCapture(['host' => 'mailpit.example.test', 'port' => 1025, 'username' => 'capture'], function (): void {
+            $restore = $this->configurator()->apply($this->tenant(['mode' => 'capture']));
+
+            $config = TransportFactory::getConfig('default');
+            $this->assertSame('Smtp', $config['className']);
+            $this->assertSame('mailpit.example.test', $config['host']);
+            $this->assertSame(1025, $config['port']);
+            $this->assertSame('capture', $config['username']);
+            $this->assertFalse($config['tls']);
+            $restore();
+            $this->assertSame($this->originalTransport, TransportFactory::getConfig('default'));
+        });
+    }
+
+    public function testCaptureModeWithoutMailboxDiscardsMail(): void
+    {
+        $this->withCapture(['host' => ''], function (): void {
+            $restore = $this->configurator()->apply($this->tenant(['mode' => 'capture']));
+
+            $this->assertSame('Debug', TransportFactory::getConfig('default')['className']);
+            $restore();
+        });
+    }
+
+    public function testTrainingTenantAlwaysUsesCaptureMailbox(): void
+    {
+        $this->withCapture(['host' => 'mailpit.example.test', 'port' => 1025], function (): void {
+            foreach (
+                [
+                    ['mode' => 'smtp', 'host' => 'smtp.real.example.org', 'port' => 587, 'from_address' => 'crown@example.test'],
+                    ['mode' => 'default'],
+                    [],
+                ] as $email
+            ) {
+                $config = ['training' => ['enabled' => true]] + ($email === [] ? [] : ['email' => $email]);
+                $tenant = new TenantMetadata('id', 'training', 'Training', 'active', 'db', 'kmp_training', 'role', null, $config);
+
+                $restore = $this->configurator()->apply($tenant);
+                $transport = TransportFactory::getConfig('default');
+                $this->assertSame('Smtp', $transport['className']);
+                $this->assertSame('mailpit.example.test', $transport['host']);
+                if (isset($email['from_address'])) {
+                    $this->assertSame('crown@example.test', Mailer::getConfig('default')['from']);
+                }
+                $restore();
+                $this->assertSame($this->originalTransport, TransportFactory::getConfig('default'));
+            }
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $capture MailCapture settings for the callback
+     */
+    private function withCapture(array $capture, callable $callback): void
+    {
+        $original = Configure::read('MailCapture');
+        Configure::write('MailCapture', $capture);
+        try {
+            $callback();
+        } finally {
+            Configure::write('MailCapture', $original);
+        }
     }
 
     public function testSendGridModeResolvesApiKeyAndEndpoint(): void

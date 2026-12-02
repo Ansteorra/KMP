@@ -488,6 +488,19 @@ return [
         ],
     ],
 
+    /**
+     * Capture mailbox (for example Mailpit) for tenants in email mode "capture"
+     * and every training tenant. Without a host, their mail is discarded.
+     *
+     * @see docs/8.1-environment-setup.md#email-configuration
+     */
+    'MailCapture' => [
+        'host' => env('KMP_MAIL_CAPTURE_SMTP_HOST', ''),
+        'port' => (int)env('KMP_MAIL_CAPTURE_SMTP_PORT', 1025),
+        'username' => env('KMP_MAIL_CAPTURE_SMTP_USERNAME', ''),
+        'tls' => filter_var(env('KMP_MAIL_CAPTURE_SMTP_TLS', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
     /** @see docs/8.1-environment-setup.md#email-configuration */
     "Email" => [
         /** @var array Default email delivery profile */

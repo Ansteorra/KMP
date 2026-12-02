@@ -42,16 +42,28 @@ are not copied.
 `TrainingTenantGuard` refuses a rebuild unless:
 
 - the target tenant's platform config has `training.enabled: true` and
-  `email.mode: disabled`;
+  `email.mode: capture`;
+- the deployment has a capture mailbox (`KMP_MAIL_CAPTURE_SMTP_HOST`);
 - the source is a different, active, non-training tenant.
 
-`training enable` sets both flags, and only on a tenant that has at most one
-member (a newly provisioned tenant). During a rebuild the target is suspended,
+`training enable` sets both flags, and refuses a deployment without a capture
+mailbox. It marks only a tenant that has at most one member (a newly provisioned
+tenant); rerunning it on a training tenant just resets the email mode. During a rebuild the target is suspended,
 the restore lock is held, and data is replaced through the standard logical
 restore path. After a restore, the reconciliation step republishes the
 bundled workflow definitions; the rebuild then sets workflows and award processes
 back to production's rows. Every page in a training tenant shows a
 "Training environment" notice.
+
+### Email
+
+Training mail goes only to the deployment's capture mailbox (Mailpit), so
+trainees can open the messages their practice sends. `TenantMailConfigurator`
+routes every training tenant there, whatever email mode is stored. If no capture
+mailbox is configured, the mail is discarded; it is never sent through the
+platform's real transport. Platform Admin keeps the training marker when it saves
+tenant configuration, and refuses any email mode other than Capture for a
+training tenant.
 
 ## Commands
 
@@ -105,5 +117,5 @@ POC before it reaches `main`.
 
 Personas keep the development seed's demo sign-in addresses (`@ampdemo.com`,
 `@example.test`, and the seed administrator). Contact details are fictional, and
-phone numbers are in the reserved 555-01xx range. Email is always disabled for
-training tenants.
+phone numbers are in the reserved 555-01xx range. Training email always goes to
+the capture mailbox, never to these addresses.

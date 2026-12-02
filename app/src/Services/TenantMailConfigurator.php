@@ -9,6 +9,7 @@ use App\Mailer\Transport\RejectedTenantMailTransport;
 use App\Mailer\Transport\ResendApiTransport;
 use App\Mailer\Transport\SendGridApiTransport;
 use App\Services\Secrets\SecretStoreInterface;
+use App\Services\Training\TrainingTenantGuard;
 use Cake\Log\Log;
 use Cake\Mailer\Mailer;
 use Cake\Mailer\TransportFactory;
@@ -19,8 +20,9 @@ use InvalidArgumentException;
  * profile and transport for the duration of a tenant-bound scope.
  *
  * Mode "default" (or no email config) leaves the platform transport
- * untouched. A tenant-level from_address becomes the profile default but an
- * explicit setFrom() by a mailer still wins.
+ * untouched. Mode "capture" and every training tenant send only to the
+ * deployment's capture mailbox (see MailCapture). A tenant-level from_address
+ * becomes the profile default but an explicit setFrom() by a mailer still wins.
  */
 class TenantMailConfigurator
 {
@@ -45,6 +47,11 @@ class TenantMailConfigurator
     public function apply(TenantMetadata $tenant): callable
     {
         $email = $tenant->tenantConfig['email'] ?? null;
+        if (TrainingTenantGuard::isTrainingTenant($tenant)) {
+            // Training mail only ever reaches the capture mailbox, whatever mode is stored.
+            $sender = is_array($email) ? array_intersect_key($email, ['from_address' => 0, 'from_name' => 0]) : [];
+            $email = ['mode' => 'capture'] + $sender;
+        }
         if (!is_array($email) || $email === []) {
             return static function (): void {
             };
@@ -107,6 +114,7 @@ class TenantMailConfigurator
         return match ($mode) {
             '', 'default' => null,
             'disabled' => ['className' => 'Debug'],
+            'capture' => MailCapture::transportConfig(),
             'smtp' => $this->smtpConfig($tenant, $email),
             'azure' => $this->azureConfig($tenant, $email),
             'sendgrid', 'resend' => $this->apiConfig($tenant, $email, $mode),

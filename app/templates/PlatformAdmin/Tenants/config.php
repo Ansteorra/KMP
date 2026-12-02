@@ -73,6 +73,7 @@ $this->assign('title', __('Tenant Config: {0}', $tenant['slug']));
                     'options' => [
                         'default' => __('Platform default'),
                         'disabled' => __('Disabled'),
+                        'capture' => __('Capture mailbox (Mailpit)'),
                         'azure' => __('Azure Communication Services'),
                         'smtp' => __('SMTP'),
                         'sendgrid' => __('SendGrid'),

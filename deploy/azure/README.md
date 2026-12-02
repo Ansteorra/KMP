@@ -581,9 +581,14 @@ One-time setup:
      administrator then runs `ALTER SCHEMA public OWNER TO <admin-role>` in the
      new, empty database, and provisioning is rerun; it reuses the database and
      role.
+   - **Capture mailbox.** Training mail goes only to Mailpit. Set the
+     `mailCaptureSmtpHost`, `mailCaptureSmtpPort`, and `mailCaptureSmtpUsername`
+     parameters (environment variables `KMP_MAIL_CAPTURE_SMTP_*`) on the web app
+     and every job. POC can point them at the same Mailpit it uses for all mail.
 2. Start the provision job once with
    `bin/cake training enable <slug> --yes`. This sets `training.enabled` and
-   turns the tenant's email off. It refuses a tenant with more than one member.
+   email mode `capture`. It refuses a deployment without a capture mailbox and a
+   tenant with more than one member.
 3. Create a `training` GitHub environment with no required reviewers, limited to
    `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,

@@ -137,6 +137,18 @@ param emailSmtpTls bool = false
 @description('From address for outgoing mail.')
 param emailFrom string
 
+@description('Capture mailbox SMTP host (for example Mailpit). Training tenants and tenants in email mode "capture" send only here; leave empty to discard their mail.')
+param mailCaptureSmtpHost string = ''
+
+@description('Capture mailbox SMTP port.')
+param mailCaptureSmtpPort int = 1025
+
+@description('Capture mailbox SMTP username (leave empty for unauthenticated Mailpit).')
+param mailCaptureSmtpUsername string = ''
+
+@description('Whether the capture mailbox SMTP connection uses TLS.')
+param mailCaptureSmtpTls bool = false
+
 @description('Object ID of the principal that should have Key Vault Secrets Officer access for initial secret population (usually the deployer).')
 param deployerPrincipalId string
 
@@ -962,6 +974,10 @@ var commonEnv = concat([
   { name: 'EMAIL_SMTP_PASSWORD', secretRef: 'email-smtp-password' }
   { name: 'EMAIL_SMTP_TLS', value: string(emailSmtpTls) }
   { name: 'EMAIL_FROM', value: emailFrom }
+  { name: 'KMP_MAIL_CAPTURE_SMTP_HOST', value: mailCaptureSmtpHost }
+  { name: 'KMP_MAIL_CAPTURE_SMTP_PORT', value: string(mailCaptureSmtpPort) }
+  { name: 'KMP_MAIL_CAPTURE_SMTP_USERNAME', value: mailCaptureSmtpUsername }
+  { name: 'KMP_MAIL_CAPTURE_SMTP_TLS', value: string(mailCaptureSmtpTls) }
   { name: 'RELEASE_CHANNEL', value: releaseChannel }
   { name: 'DOCUMENT_STORAGE_ADAPTER', value: 'azure' }
   { name: 'AZURE_STORAGE_AUTH_MODE', value: 'managedIdentity' }

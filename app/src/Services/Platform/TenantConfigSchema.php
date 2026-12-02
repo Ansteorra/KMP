@@ -171,9 +171,9 @@ class TenantConfigSchema
         if ($mode === 'api') {
             $mode = 'sendgrid';
         }
-        if (!in_array($mode, ['default', 'disabled', 'azure', 'smtp', 'resend', 'sendgrid'], true)) {
+        if (!in_array($mode, ['default', 'disabled', 'capture', 'azure', 'smtp', 'resend', 'sendgrid'], true)) {
             throw new InvalidArgumentException(
-                'Email mode must be default, disabled, azure, smtp, resend, or sendgrid.',
+                'Email mode must be default, disabled, capture, azure, smtp, resend, or sendgrid.',
             );
         }
 

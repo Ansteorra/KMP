@@ -50,6 +50,7 @@ declare(strict_types=1);
             <ul>
                 <li><?= __('Platform default — no per-tenant override is stored; the tenant sends through the platform-wide transport.') ?></li>
                 <li><?= __('Disabled — the tenant sends no mail: messages are accepted and discarded. Not allowed while onboarding a new tenant, because the initial super user claims access by email.') ?></li>
+                <li><?= __('Capture mailbox — every message goes only to this deployment\'s capture mailbox (for example Mailpit), or is discarded if none is configured. Training tenants always use it. Not allowed while onboarding a new tenant.') ?></li>
                 <li><?= __('Azure Communication Services — uses the ACS connection string secret reference, plus an optional API version override.') ?></li>
                 <li><?= __('SMTP — uses host, port (1-65535), optional username, an SMTP password secret reference, and the TLS toggle.') ?></li>
                 <li><?= __('SendGrid / Resend — uses the tenant API key secret reference. Leave the endpoint blank for the provider default, or use the official global/EU SendGrid mail endpoint or Resend mail endpoint.') ?></li>

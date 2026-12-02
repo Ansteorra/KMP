@@ -88,6 +88,7 @@ class TrainingTenantBuilder
         $source = $this->tenant($sourceSlug);
         $target = $this->tenant($targetSlug);
         TrainingTenantGuard::assertRebuildAllowed($source, $target);
+        TrainingTenantGuard::assertMailCaptureConfigured();
         $seed = TrainingSeed::load($options->seedPath);
 
         $this->report(sprintf('Reading production configuration from %s.', $source->slug));

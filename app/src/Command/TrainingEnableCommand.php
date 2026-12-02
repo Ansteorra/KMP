@@ -42,7 +42,7 @@ class TrainingEnableCommand extends Command
     {
         return parent::buildOptionParser($parser)
             ->setDescription(
-                'Mark a newly provisioned tenant as a training tenant and disable its outbound email. '
+                'Mark a newly provisioned tenant as a training tenant whose email goes only to the capture mailbox. '
                 . 'Training tenants are wiped by `training rebuild`.',
             )
             ->addArgument('tenant', ['help' => 'Training tenant slug.', 'required' => true])
@@ -65,7 +65,8 @@ class TrainingEnableCommand extends Command
             /** @var \Cake\Database\Connection $platform */
             $platform = ConnectionManager::get('platform');
             $tenant = $this->tenant($platform, (string)$args->getArgument('tenant'));
-            if (TrainingTenantGuard::isTrainingTenant($tenant) && TrainingTenantGuard::emailDisabled($tenant)) {
+            TrainingTenantGuard::assertMailCaptureConfigured();
+            if (TrainingTenantGuard::isTrainingTenant($tenant) && TrainingTenantGuard::emailCaptured($tenant)) {
                 $io->success(sprintf('Tenant %s is already a training tenant.', $tenant->slug));
 
                 return self::CODE_SUCCESS;
@@ -76,7 +77,7 @@ class TrainingEnableCommand extends Command
 
             $config = $tenant->tenantConfig;
             $config['training'] = ['enabled' => true];
-            $config['email'] = ['mode' => 'disabled'];
+            $config['email'] = ['mode' => TrainingTenantGuard::EMAIL_MODE];
             $platform->transactional(function (Connection $db) use ($tenant, $config): void {
                 $db->update('tenants', [
                     'tenant_config' => json_encode($config, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
@@ -88,14 +89,15 @@ class TrainingEnableCommand extends Command
                     'tenant',
                     $tenant->id,
                     'Marked as a disposable training tenant from the CLI.',
-                    ['slug' => $tenant->slug, 'email_mode' => 'disabled'],
+                    ['slug' => $tenant->slug, 'email_mode' => TrainingTenantGuard::EMAIL_MODE],
                     false,
                     ['tenantId' => $tenant->id],
                 );
             });
             TenantHostResolver::clearCache();
             $io->success(sprintf(
-                'Tenant %s is now a training tenant with email disabled. Run `bin/cake training rebuild`.',
+                'Tenant %s is now a training tenant; its email goes only to the capture mailbox. '
+                . 'Run `bin/cake training rebuild`.',
                 $tenant->slug,
             ));
 

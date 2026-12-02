@@ -9,6 +9,7 @@ use App\Services\Training\TrainingRebuildOptions;
 use App\Services\Training\TrainingSeed;
 use App\Services\Training\TrainingTenantBuilder;
 use App\Services\Training\TrainingTenantGuard;
+use Cake\Core\Configure;
 use Cake\TestSuite\TestCase;
 use DateTimeImmutable;
 use InvalidArgumentException;
@@ -89,19 +90,22 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertFalse(TrainingConfigCatalog::isCopied('awards_recommendations'));
     }
 
-    public function testGuardRequiresMarkedTrainingTargetWithEmailDisabled(): void
+    public function testGuardRequiresMarkedTrainingTargetWithCapturedEmail(): void
     {
         $prod = $this->tenant('prod', []);
-        $training = $this->tenant('training', ['training' => ['enabled' => true], 'email' => ['mode' => 'disabled']]);
+        $captured = ['training' => ['enabled' => true], 'email' => ['mode' => 'capture']];
+        $training = $this->tenant('training', $captured);
 
         TrainingTenantGuard::assertRebuildAllowed($prod, $training);
         $this->assertTrue(TrainingTenantGuard::isTrainingTenant($training));
+        $this->assertTrue(TrainingTenantGuard::emailCaptured($training));
 
         foreach (
             [
                 [$prod, $this->tenant('other', [])],
                 [$prod, $this->tenant('other', ['training' => ['enabled' => true]])],
-                [$training, $this->tenant('t2', ['training' => ['enabled' => true], 'email' => ['mode' => 'disabled']])],
+                [$prod, $this->tenant('other', ['training' => ['enabled' => true], 'email' => ['mode' => 'disabled']])],
+                [$training, $this->tenant('t2', $captured)],
                 [$prod, $prod],
             ] as [$source, $target]
         ) {
@@ -109,6 +113,49 @@ class TrainingSeedAndGuardTest extends TestCase
                 TrainingTenantGuard::assertRebuildAllowed($source, $target);
                 $this->fail(sprintf('Rebuild %s -> %s should be refused.', $source->slug, $target->slug));
             } catch (RuntimeException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testTrainingSetupRequiresCaptureMailbox(): void
+    {
+        $original = Configure::read('MailCapture');
+        try {
+            Configure::write('MailCapture.host', '');
+            try {
+                TrainingTenantGuard::assertMailCaptureConfigured();
+                $this->fail('Training setup must refuse a deployment without a capture mailbox.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('KMP_MAIL_CAPTURE_SMTP_HOST', $e->getMessage());
+            }
+
+            Configure::write('MailCapture.host', 'mailpit.example.test');
+            TrainingTenantGuard::assertMailCaptureConfigured();
+            $this->addToAssertionCount(1);
+        } finally {
+            Configure::write('MailCapture', $original);
+        }
+    }
+
+    public function testAdminConfigSaveKeepsTrainingMarkerAndCapture(): void
+    {
+        $stored = ['training' => ['enabled' => true], 'email' => ['mode' => 'capture']];
+
+        $saved = TrainingTenantGuard::preserveOnConfigChange($stored, [
+            'email' => ['mode' => 'capture', 'from_address' => 'practice@example.test'],
+        ]);
+        $this->assertSame(['enabled' => true], $saved['training']);
+        $this->assertSame('practice@example.test', $saved['email']['from_address']);
+
+        $ordinary = ['email' => ['mode' => 'smtp', 'host' => 'smtp.example.org']];
+        $this->assertSame($ordinary, TrainingTenantGuard::preserveOnConfigChange([], $ordinary));
+
+        foreach ([[], ['email' => ['mode' => 'default']], ['email' => ['mode' => 'smtp']]] as $newConfig) {
+            try {
+                TrainingTenantGuard::preserveOnConfigChange($stored, $newConfig);
+                $this->fail('A training tenant must keep email mode Capture.');
+            } catch (InvalidArgumentException) {
                 $this->addToAssertionCount(1);
             }
         }
