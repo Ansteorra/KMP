@@ -15,8 +15,12 @@ final class TrainingRebuildOptions
     public const DEFAULT_HORIZON_MONTHS = 4;
 
     /**
+     * Password set on every training persona; matches the POC and local seed password.
+     */
+    public const PASSWORD = 'TestPassword';
+
+    /**
      * @param \DateTimeImmutable $asOf Day the generated calendar starts
-     * @param string $password Password set on every training persona
      * @param int $horizonMonths Months of events to generate
      * @param int $eventCount Kingdom events to generate
      * @param int|null $recommendationCount Recommendations to submit, or the seed default
@@ -26,7 +30,6 @@ final class TrainingRebuildOptions
      */
     public function __construct(
         public readonly DateTimeImmutable $asOf,
-        public readonly string $password,
         public readonly int $horizonMonths = self::DEFAULT_HORIZON_MONTHS,
         public readonly int $eventCount = self::DEFAULT_EVENT_COUNT,
         public readonly ?int $recommendationCount = null,
@@ -34,9 +37,6 @@ final class TrainingRebuildOptions
         public readonly int $randomSeed = 1,
         public readonly bool $dryRun = false,
     ) {
-        if (strlen($password) < 12) {
-            throw new InvalidArgumentException('The training password must be at least 12 characters.');
-        }
         if (
             $horizonMonths < TrainingScenarioPlanner::MIN_HORIZON_MONTHS
             || $horizonMonths > TrainingScenarioPlanner::MAX_HORIZON_MONTHS

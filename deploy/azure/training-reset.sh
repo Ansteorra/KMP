@@ -5,9 +5,9 @@
 # Starts one execution of an existing privileged job (production: the provision
 # job; POC: the migrate job) with its arguments overridden to
 # `bin/cake training rebuild`. `az containerapp job start --args` would replace
-# the job's environment, so the script copies the job's own template, changes
-# only the arguments, and adds the persona password as a job secret reference.
-# The job definition is not changed.
+# the job's environment, so the script copies the job's own template and
+# changes only the arguments. The job definition is not changed. Every persona's
+# password is TestPassword, as on POC.
 #
 # Usage:
 #   deploy/azure/training-reset.sh \
@@ -15,14 +15,10 @@
 #     --source PROD_TENANT_SLUG --target TRAINING_TENANT_SLUG \
 #     [--as-of YYYY-MM-DD] [--horizon-months N] [--events N] \
 #     [--recommendations N] [--dry-run] [--timeout-seconds N]
-#
-# Environment:
-#   KMP_TRAINING_PASSWORD  required unless --dry-run; stored as the job secret
-#                          `training-password` and never printed.
 # =============================================================================
 set -euo pipefail
 
-usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "error: $*" >&2; exit 1; }
 
 RG="" JOB="" SOURCE="" TARGET="" AS_OF="" HORIZON="" EVENTS="" RECS="" DRY_RUN=0 TIMEOUT=1800
@@ -51,9 +47,6 @@ slug_re='^[a-z0-9](-?[a-z0-9])*$'
 for value in "$HORIZON" "$EVENTS" "$RECS" "$TIMEOUT"; do
     [[ -z "$value" || "$value" =~ ^[0-9]+$ ]] || die "numeric options must be whole numbers"
 done
-if [[ "$DRY_RUN" -eq 0 && -z "${KMP_TRAINING_PASSWORD:-}" ]]; then
-    die "KMP_TRAINING_PASSWORD must be set"
-fi
 command -v jq >/dev/null || die "jq is required"
 
 cake_args=(bin/cake training rebuild --source "$SOURCE" --target "$TARGET")
@@ -63,12 +56,6 @@ cake_args=(bin/cake training rebuild --source "$SOURCE" --target "$TARGET")
 [[ -n "$RECS" ]] && cake_args+=(--recommendations "$RECS")
 if [[ "$DRY_RUN" -eq 1 ]]; then cake_args+=(--dry-run); else cake_args+=(--yes); fi
 
-if [[ "$DRY_RUN" -eq 0 ]]; then
-    echo "Storing the training persona password as job secret training-password"
-    az containerapp job secret set -g "$RG" -n "$JOB" \
-        --secrets "training-password=${KMP_TRAINING_PASSWORD}" --only-show-errors -o none
-fi
-
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
 az containerapp job show -g "$RG" -n "$JOB" -o json > "$workdir/job.json"
@@ -76,12 +63,15 @@ image="$(jq -er '.properties.template.containers[0].image' "$workdir/job.json")"
 echo "Using job $JOB on image $image"
 
 args_json="$(printf '%s\n' "${cake_args[@]}" | jq -R . | jq -s .)"
-jq --argjson args "$args_json" --argjson dry "$DRY_RUN" '
+# Images released before the password became fixed still require
+# KMP_TRAINING_PASSWORD; it is the public TestPassword, so pass it as a value.
+# Remove this once production runs a release whose rebuild ignores it.
+jq --argjson args "$args_json" '
     .properties.template
     | .containers[0].args = $args
     | .containers[0].env = (
         [(.containers[0].env // [])[] | select(.name != "KMP_TRAINING_PASSWORD")]
-        + (if $dry == 1 then [] else [{name: "KMP_TRAINING_PASSWORD", secretRef: "training-password"}] end)
+        + [{name: "KMP_TRAINING_PASSWORD", value: "TestPassword"}]
       )
     | {containers: [.containers[] | {image, name, command, args, env, resources}
         | with_entries(select(.value != null))]}

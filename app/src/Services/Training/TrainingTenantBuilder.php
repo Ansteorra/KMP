@@ -483,7 +483,7 @@ class TrainingTenantBuilder
                 'birth_month' => $persona['birth_month'] ?? null,
                 'birth_year' => $persona['birth_year'] ?? null,
                 'verified_date' => ($persona['status'] ?? '') === 'verified' ? DateTime::now() : null,
-                'password' => $options->password,
+                'password' => TrainingRebuildOptions::PASSWORD,
             ], ['validate' => false, 'accessibleFields' => ['*' => true]]);
             $entity->setDirty('password', true);
             if (!$table->save($entity, ['checkRules' => false])) {

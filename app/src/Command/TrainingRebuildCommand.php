@@ -90,14 +90,9 @@ class TrainingRebuildCommand extends Command
                 throw new RuntimeException('Pass --yes to confirm the training tenant will be wiped.');
             }
             AdministrativeDatabase::requireJob();
-            $password = (string)env('KMP_TRAINING_PASSWORD', '');
-            if (!$dryRun && $password === '') {
-                throw new RuntimeException('Set KMP_TRAINING_PASSWORD to the password for training personas.');
-            }
             $asOf = $this->asOf($args->getOption('as-of'));
             $options = new TrainingRebuildOptions(
                 asOf: $asOf,
-                password: $dryRun && $password === '' ? str_repeat('x', 12) : $password,
                 horizonMonths: $this->integer($args->getOption('horizon-months'), 'horizon-months'),
                 eventCount: $this->integer($args->getOption('events'), 'events'),
                 recommendationCount: $args->getOption('recommendations') === null

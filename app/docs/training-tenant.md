@@ -55,16 +55,15 @@ back to production's rows. Every page in a training tenant shows a
 Run as a dedicated `KMP_ADMIN_JOB` process (the Azure provision job):
 
 ```bash
-KMP_TRAINING_PASSWORD='shared practice password' \
-  bin/cake training rebuild --source <production-slug> --target training --yes
+bin/cake training rebuild --source <production-slug> --target training --yes
 ```
 
 `--source` and `--target` are tenant slugs, not hostnames.
 
 Options: `--as-of YYYY-MM-DD`, `--horizon-months 1-6`, `--events 0-25`,
 `--recommendations N`, `--seed-file PATH`, and `--dry-run` (validates and reads
-production config without changing anything). Every persona's password is set
-to `KMP_TRAINING_PASSWORD`.
+production config without changing anything). Every persona's password is
+`TestPassword`, the same as POC and local development.
 
 The rebuild prints a warning for each seed name that production does not have,
 for example a renamed office. Those personas skip the missing assignment. Update

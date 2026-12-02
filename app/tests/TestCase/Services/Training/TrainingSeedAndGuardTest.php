@@ -120,10 +120,11 @@ class TrainingSeedAndGuardTest extends TestCase
     public function testOptionsEnforceTrainingLimits(): void
     {
         $asOf = new DateTimeImmutable('2026-12-02');
-        $this->assertSame(4, (new TrainingRebuildOptions($asOf, 'TrainingPassword1'))->horizonMonths);
+        $this->assertSame(4, (new TrainingRebuildOptions($asOf))->horizonMonths);
+        $this->assertSame('TestPassword', TrainingRebuildOptions::PASSWORD);
 
         $this->expectException(InvalidArgumentException::class);
-        new TrainingRebuildOptions($asOf, 'TrainingPassword1', eventCount: 26);
+        new TrainingRebuildOptions($asOf, eventCount: 26);
     }
 
     /**

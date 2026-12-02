@@ -610,10 +610,10 @@ One-time setup:
    `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
    `KMP_TRAINING_SOURCE_TENANT` (the production kingdom's slug), and
-   `KMP_TRAINING_TENANT`, and the secret `KMP_TRAINING_PASSWORD` (the shared
-   practice password, at least 12 characters). Give the environment an OIDC
-   identity (federated subject `repo:Ansteorra/KMP:environment:training`) that
-   can read the provision job and its executions, set its secrets, and start it.
+   `KMP_TRAINING_TENANT`. Every training persona's password is `TestPassword`,
+   as on POC, so the environment needs no password secret. Give the environment
+   an OIDC identity (federated subject `repo:Ansteorra/KMP:environment:training`)
+   that can read the provision job and its executions and start it.
    Do not reuse the `production` environment, which requires reviewer approval.
 
 The first reset turns the new tenant into a training tenant. After that,
@@ -634,7 +634,7 @@ bash deploy/azure/training-reset.sh --resource-group <poc-rg> \
   --job <prefix>-migrate --source <poc-tenant-slug> --target training --dry-run
 ```
 
-Then run it again without `--dry-run`, with `KMP_TRAINING_PASSWORD` set. Read
+Then run it again without `--dry-run`. Read
 the output in Log Analytics (`ContainerAppConsoleLogs_CL | where
 ContainerGroupName_s startswith '<execution-name>'`); it arrives a few minutes
 after the execution ends. A POC rehearsal copies POC's configuration, not
@@ -652,7 +652,7 @@ exported from the intended environment profile.
 | Run migrations on-demand | `az containerapp job start -g "$AZURE_RESOURCE_GROUP" -n "${AZURE_NAME_PREFIX}-migrate"` |
 | See recent worker executions | `az containerapp job execution list -g "$AZURE_RESOURCE_GROUP" -n "${AZURE_NAME_PREFIX}-queue" -o table` |
 | Run one stored schedule now | From an operator-controlled container with the normal runtime configuration, run `bin/cake platform schedule run <schedule-name>`; do not start a parked `sched-*` compatibility job |
-| Rebuild the training tenant | Run the **Training / Reset tenant** workflow, or `KMP_TRAINING_PASSWORD=... bash deploy/azure/training-reset.sh --resource-group "$AZURE_RESOURCE_GROUP" --job <provision-job> --source <prod-slug> --target <training-slug>` |
+| Rebuild the training tenant | Run the **Training / Reset tenant** workflow, or `bash deploy/azure/training-reset.sh --resource-group "$AZURE_RESOURCE_GROUP" --job <provision-job> --source <prod-slug> --target <training-slug>` |
 | Reset the default POC seed database | Start `<prefix>-restore` only after confirming the target is disposable POC data; never use it for production or customer data |
 | Rotate a secret | Follow [environment rotation and verification](../../docs/8.1-environment-setup.md#rotation-and-verification), then refresh every affected web and job revision |
 | Inspect document storage | `az storage container list --account-name <documentStorageAccountName> --auth-mode login -o table` |
