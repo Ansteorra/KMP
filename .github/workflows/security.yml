@@ -61,9 +61,12 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile.prod
-          # Rebuild the final runtime as well so cache imports cannot restore superseded OS packages.
-          no-cache-filters: runtime-base,runtime
+          # A unique KMP_RUNTIME_REFRESH refreshes runtime-base OS packages on every build while
+          # keeping the cached php-extensions compile; the final runtime is rebuilt as well so
+          # cache imports cannot restore superseded OS packages.
+          no-cache-filters: runtime
           platforms: linux/amd64
+          build-args: KMP_RUNTIME_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
           load: true
           push: false
           tags: kmp-security:ci
