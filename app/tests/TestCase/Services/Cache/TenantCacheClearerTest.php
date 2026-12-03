@@ -30,9 +30,10 @@ class TenantCacheClearerTest extends TestCase
 
     public function testApcuClearsOnlyTheTargetTenantsKeys(): void
     {
-        if (!function_exists('apcu_enabled') || !apcu_enabled()) {
-            $this->markTestSkipped('APCu is not enabled for the CLI.');
-        }
+        $this->assertTrue(
+            function_exists('apcu_enabled') && apcu_enabled(),
+            'APCu must be enabled for the CLI (phpunit.xml.dist sets apc.enable_cli=1).',
+        );
         Cache::setConfig(self::CONFIG, ['className' => ApcuEngine::class, 'prefix' => 'tcc_test_']);
 
         $this->assertOnlyTargetTenantCleared();
