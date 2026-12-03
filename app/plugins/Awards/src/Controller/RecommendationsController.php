@@ -2306,10 +2306,10 @@ class RecommendationsController extends AppController
      *
      * Renders a JSON array where each item contains: `id`, `name`, `display` (formatted branch and date range,
      * with an appended `*` when the member is attending and sharing with crown), `has_attendance`, and
-     * `share_with_crown`.
+     * `share_with_crown`. An award with no linked gathering activities returns an empty list; a missing or
+     * non-numeric award ID returns a JSON 404.
      *
      * @param string|null $awardId The award ID to filter gatherings for.
-     * @throws \Cake\Http\Exception\NotFoundException When the specified award cannot be found.
      */
     public function gatheringsForAward(?string $awardId = null): void
     {
@@ -2317,8 +2317,13 @@ class RecommendationsController extends AppController
 
         // Gathering options are public. Every attendance record is separately authorized below.
         $this->Authorization->skipAuthorization();
+        $this->viewBuilder()->setClassName('Json');
 
         try {
+            if ($awardId === null || !ctype_digit($awardId)) {
+                throw new RecordNotFoundException('Award not found');
+            }
+
             $identity = $this->Authentication->getIdentity();
 
             // Get member_id from query params if provided
@@ -2439,15 +2444,17 @@ class RecommendationsController extends AppController
                 'gatherings' => $gatherings,
                 '_serialize' => ['gatherings'],
             ]);
-            $this->viewBuilder()->setClassName('Json');
             $this->viewBuilder()->setOption('serialize', ['gatherings']);
+        } catch (RecordNotFoundException) {
+            $this->set(['error' => 'Award not found']);
+            $this->viewBuilder()->setOption('serialize', ['error']);
+            $this->response = $this->response->withStatus(404);
         } catch (Exception $e) {
             Log::error('Error in gatheringsForAward: ' . $e->getMessage());
             $this->set([
                 'error' => 'An error occurred while fetching gatherings',
                 '_serialize' => ['error'],
             ]);
-            $this->viewBuilder()->setClassName('Json');
             $this->viewBuilder()->setOption('serialize', ['error']);
             $this->response = $this->response->withStatus(500);
         }
