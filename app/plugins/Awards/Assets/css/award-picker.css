@@ -1,0 +1,56 @@
+/* Award field on the recommendation forms (templates/element/award_picker.php). */
+
+/* The combobox wrapper ends with mb-3; pull the chips and help up under the input. */
+.award-picker-extras {
+    margin-top: -0.75rem;
+}
+
+.award-browse {
+    margin-top: 0.5rem;
+}
+
+.award-type-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.award-type-chip {
+    border-radius: 999px;
+    min-height: 2rem;
+}
+
+.award-type-chip .award-type-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.award-type-chip[aria-pressed="true"]::before {
+    content: "\2713\00a0";
+}
+
+.award-load-error {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.award-detail .card-body {
+    padding: 0.75rem 0.9rem;
+}
+
+.award-detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 0.4rem;
+}
+
+.award-detail-badges:empty {
+    display: none;
+}
+
+.award-detail p {
+    font-size: 0.9rem;
+}

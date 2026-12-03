@@ -30,6 +30,92 @@ class AwardsControllerTest extends HttpIntegrationTestCase
         $this->assertSame($award->description, $byId[$award->id]['description']);
     }
 
+    public function testAllAwardsForSearchReturnsSelectableAwardDetails(): void
+    {
+        $awards = $this->getTableLocator()->get('Awards.Awards');
+        $suffix = uniqid();
+
+        $activeAward = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Search Active Award ' . $suffix,
+            'abbreviation' => 'SAA-' . $suffix,
+            'description' => 'Guidance for choosing this award.',
+            'specialties' => ['Calligraphy', 'Illumination'],
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+        $inactiveAward = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Search Inactive Award ' . $suffix,
+            'abbreviation' => 'SIA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => false,
+        ]));
+
+        $byId = $this->getAllAwardsForSearch();
+
+        $this->assertArrayHasKey($activeAward->id, $byId);
+        $this->assertArrayNotHasKey($inactiveAward->id, $byId);
+        $row = $byId[$activeAward->id];
+        $this->assertSame($activeAward->name, $row['name']);
+        $this->assertSame('Guidance for choosing this award.', $row['description']);
+        $this->assertSame(['Calligraphy', 'Illumination'], $row['specialties']);
+        $this->assertSame(2, $row['domain_id']);
+        $this->assertNotSame('', $row['domain_name']);
+
+        $level = $this->getTableLocator()->get('Awards.Levels')->get(1);
+        $branch = $this->getTableLocator()->get('Branches')->get(27);
+        $this->assertSame($level->name, $row['level_name']);
+        $this->assertSame($level->progression_order, $row['level_order']);
+        $this->assertSame($branch->name, $row['branch_name']);
+        $this->assertSame((string)$branch->type, $row['branch_type']);
+    }
+
+    public function testAllAwardsForSearchIsPublicAndOrderedByName(): void
+    {
+        $awards = $this->getTableLocator()->get('Awards.Awards');
+        $suffix = 'NameOrder-' . uniqid();
+        $zebra = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Zebra Award ' . $suffix,
+            'abbreviation' => 'ZA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+        $apple = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Apple Award ' . $suffix,
+            'abbreviation' => 'AA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+
+        $this->session(['Auth' => null]);
+        $ids = array_keys($this->getAllAwardsForSearch());
+
+        $this->assertLessThan(
+            array_search($zebra->id, $ids, true),
+            array_search($apple->id, $ids, true),
+        );
+    }
+
+    /**
+     * @return array<int, array<string, mixed>> Search rows keyed by award id.
+     */
+    private function getAllAwardsForSearch(): array
+    {
+        $this->get('/awards/awards/all-awards-for-search');
+        $this->assertResponseOk();
+        $this->assertContentType('application/json');
+        $payload = json_decode((string)$this->_response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        return array_column($payload['awards'], null, 'id');
+    }
+
     public function testEditCanDisableAward(): void
     {
         $awards = $this->getTableLocator()->get('Awards.Awards');

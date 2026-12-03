@@ -46,7 +46,9 @@
  * - label: Display label for the form control
  * - required: Whether field is required for form validation
  * - allowOtherValues: Enable custom value entry beyond predefined options
- * - additionalAttrs: Array of additional HTML attributes
+ * - additionalAttrs: Array of additional HTML attributes. Two keys are read rather than
+ *   copied to the wrapper: `placeholder` (input placeholder text) and `describedBy`
+ *   (IDs of help text to add to the input's aria-describedby).
  * 
  * Usage Examples:
  * ```php
@@ -135,10 +137,20 @@
 
 $attrs = '';
 $idPrefix = '';
+$placeholder = null;
+$describedBy = '';
 if ($additionalAttrs) {
     foreach ($additionalAttrs as $key => $value) {
         if ($key === 'idPrefix') {
             $idPrefix = $value . '-';
+            continue;
+        }
+        if ($key === 'placeholder') {
+            $placeholder = (string)$value;
+            continue;
+        }
+        if ($key === 'describedBy') {
+            $describedBy = ' ' . trim((string)$value);
             continue;
         }
         $attrs .= $key . "='" . \App\KMP\StaticHelpers::makeSafeForHtmlAttribute($value) . "' ";
@@ -173,7 +185,8 @@ $textEntry = $Form->control($inputField . '-Disp', [
     'aria-autocomplete' => 'list',
     'aria-expanded' => 'false',
     'aria-controls' => $resultsId,
-    'aria-describedby' => $statusId,
+    'aria-describedby' => $statusId . $describedBy,
+    'placeholder' => $placeholder,
     'data-ac-target' => 'input',
     'container' => ['style' => 'margin:0 !important;'],
     'append' => ['clearBtn'],

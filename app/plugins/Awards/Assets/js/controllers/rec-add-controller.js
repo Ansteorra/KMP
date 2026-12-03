@@ -1,14 +1,22 @@
 import { Controller } from "@hotwired/stimulus";
 
+const KINGDOM = "Kingdom";
+const PRINCIPALITY = "Principality";
+
 /**
  * Awards Recommendation Add Form Controller
  *
- * Handles new recommendation submission with member validation, hierarchical award
- * selection via tabbed interface, and dynamic specialty population.
+ * Handles new recommendation submission with member validation, the award picker,
+ * and dynamic specialty and gathering population.
  *
- * Targets: scaMember, notFound, branch, externalLinks, awardDescriptions, award,
- *          reason, gatherings, specialty
- * Values: publicProfileUrl (String), awardListUrl (String), gatheringsUrl (String)
+ * The award picker is one grouped combobox fed by allAwardsUrl: Kingdom awards grouped
+ * by domain first, then principality awards, then each local branch. Browse-by-type chips
+ * filter it by domain, and a detail card describes the chosen award.
+ *
+ * Targets: scaMember, notFound, branch, externalLinks, award, reason, gatherings, specialty,
+ *          hiddenDomainId, browse, typeChips, awardHelp, awardLoadError, awardDetail,
+ *          awardBadges, awardDescription, awardStatus
+ * Values: publicProfileUrl (String), gatheringsUrl (String), allAwardsUrl (String)
  */
 class AwardsRecommendationAddForm extends Controller {
     static targets = [
@@ -16,16 +24,24 @@ class AwardsRecommendationAddForm extends Controller {
         "notFound",
         "branch",
         "externalLinks",
-        "awardDescriptions",
         "award",
         "reason",
         "gatherings",
         "specialty",
+        "hiddenDomainId",
+        "browse",
+        "typeChips",
+        "awardHelp",
+        "awardLoadError",
+        "awardDetail",
+        "awardBadges",
+        "awardDescription",
+        "awardStatus",
     ];
     static values = {
         publicProfileUrl: String,
-        awardListUrl: String,
-        gatheringsUrl: String
+        gatheringsUrl: String,
+        allAwardsUrl: String,
     };
 
     /** Enable disabled fields before form submission. */
@@ -35,12 +51,284 @@ class AwardsRecommendationAddForm extends Controller {
         this.specialtyTarget.disabled = false;
     }
 
-    /** Handle award tab selection, populate specialties, and update gatherings. */
-    setAward(event) {
-        let awardId = event.target.dataset.awardId;
-        this.awardTarget.value = awardId;
+    /** Reset form state and start loading awards for the picker. */
+    connect() {
+        this.allAwards = null;
+        this.awardsById = new Map();
+        this.allAwardsFailed = false;
+        this.allAwardsRequest = null;
+        this.activeTypeId = null;
+        this.announceTimer = null;
+        this.defaultAwardHelp = this.hasAwardHelpTarget ? this.awardHelpTarget.textContent.trim() : "";
+
+        if (this.hasAllAwardsUrlValue && this.allAwardsUrlValue) {
+            this.loadAllAwards();
+        }
+
+        this.notFoundTarget.checked = false;
+        this.notFoundTarget.disabled = true;
+        this.reasonTarget.value = "";
+        if (this.hasGatheringsTarget) {
+            this.gatheringsTarget.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+                checkbox.disabled = true;
+            });
+        }
+    }
+
+    /** Stop a pending announcement when the form is removed. */
+    disconnect() {
+        clearTimeout(this.announceTimer);
+        this.announceTimer = null;
+    }
+
+    /** Load every selectable award once per page for the picker. */
+    loadAllAwards() {
+        if (this.allAwardsRequest) {
+            return this.allAwardsRequest;
+        }
+        this.allAwardsRequest = fetch(this.allAwardsUrlValue, this.optionsForFetch())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Award list request failed with status ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!Array.isArray(data?.awards)) {
+                    throw new Error('Award list response did not include awards');
+                }
+                this.allAwards = data.awards;
+                this.awardsById = new Map(data.awards.map(award => [String(award.id), award]));
+                this.allAwardsFailed = false;
+                if (this.hasAwardLoadErrorTarget) {
+                    this.awardLoadErrorTarget.hidden = true;
+                }
+                this.renderTypeChips();
+                this.applyAwardOptions();
+                this.awardTarget.disabled = false;
+                this.showAwardState();
+            })
+            .catch(error => {
+                console.error('Error loading awards for search:', error);
+                this.allAwardsFailed = true;
+                this.showAwardLoadError();
+            });
+        return this.allAwardsRequest;
+    }
+
+    /** Load the award list again after a failure. */
+    retryAwardList() {
+        this.allAwardsRequest = null;
+        return this.loadAllAwards().then(() => {
+            if (this.allAwards) {
+                this.awardTarget.focus();
+            }
+        });
+    }
+
+    /** Say the award list could not load and keep the Award field disabled. */
+    showAwardLoadError() {
+        this.awardTarget.disabled = true;
+        if (this.hasBrowseTarget) {
+            this.browseTarget.hidden = true;
+        }
+        if (this.hasAwardLoadErrorTarget) {
+            this.awardLoadErrorTarget.hidden = false;
+        }
+    }
+
+    /**
+     * Group label and sort rank for an award: Kingdom awards by domain, then
+     * principality awards by principality, then each local branch.
+     */
+    awardGroup(award) {
+        if (award.branch_type === KINGDOM) {
+            return { rank: 0, label: `${KINGDOM} · ${award.domain_name}` };
+        }
+        if (award.branch_type === PRINCIPALITY) {
+            return { rank: 1, label: `${PRINCIPALITY} · ${award.branch_name}` };
+        }
+        return { rank: 2, label: award.branch_name || award.domain_name || "" };
+    }
+
+    /** Build grouped, sorted combobox options for the given awards. */
+    awardOptions(awards) {
+        return awards
+            .map(award => ({ award, group: this.awardGroup(award) }))
+            .sort((a, b) => a.group.rank - b.group.rank
+                || a.group.label.localeCompare(b.group.label)
+                || String(a.award.name).localeCompare(String(b.award.name)))
+            .map(({ award, group }) => ({
+                value: award.id,
+                text: award.name,
+                group: group.label,
+                secondary: award.level_name || "",
+                search: `${award.branch_name ?? ""} ${award.domain_name ?? ""}`,
+                data: award,
+            }));
+    }
+
+    /** Offer every award, or only the chosen type's awards, in the Award combobox. */
+    applyAwardOptions() {
+        if (!this.allAwards) {
+            return;
+        }
+        const type = this.activeTypeId;
+        const awards = type ? this.allAwards.filter(award => String(award.domain_id) === type) : this.allAwards;
+        this.awardTarget.options = this.awardOptions(awards);
+
+        const dataset = this.awardTarget.dataset;
+        dataset.acListOnEmptyValue = type ? "true" : "false";
+        const typeName = type ? this.typeName(type) : "";
+        dataset.acEmptyMessageValue = typeName
+            ? `No ${typeName} awards match. Try fewer letters or turn off the ${typeName} type.`
+            : "No awards match. Try fewer letters.";
+    }
+
+    /** Domain name for a domain id, from the loaded awards. */
+    typeName(domainId) {
+        return this.allAwards?.find(award => String(award.domain_id) === domainId)?.domain_name ?? "";
+    }
+
+    /** Draw one toggle chip per award type, Kingdom-wide types first. */
+    renderTypeChips() {
+        if (!this.hasTypeChipsTarget) {
+            return;
+        }
+        const types = new Map();
+        this.allAwards.forEach(award => {
+            const id = String(award.domain_id);
+            const type = types.get(id) ?? { id, name: award.domain_name ?? "", count: 0, local: true };
+            type.count += 1;
+            type.local = type.local && award.branch_type !== KINGDOM;
+            types.set(id, type);
+        });
+        const ordered = [...types.values()].sort((a, b) => a.local - b.local || a.name.localeCompare(b.name));
+
+        this.typeChipsTarget.replaceChildren(...ordered.map(type => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "btn btn-sm btn-outline-secondary award-type-chip";
+            chip.dataset.domainId = type.id;
+            chip.dataset.action = "awards-rec-add#toggleType";
+            chip.setAttribute("aria-pressed", "false");
+            // Name reads "Service 9 awards", keeping the visible "Service 9" in it.
+            const count = document.createElement("span");
+            count.className = "award-type-count";
+            count.textContent = String(type.count);
+            const unit = document.createElement("span");
+            unit.className = "visually-hidden";
+            unit.textContent = type.count === 1 ? " award" : " awards";
+            chip.append(type.name, " ", count, unit);
+            return chip;
+        }));
+    }
+
+    /** Turn a type chip on (listing that type's awards) or off. */
+    toggleType(event) {
+        const chip = event.currentTarget;
+        const id = chip.dataset.domainId;
+        this.activeTypeId = this.activeTypeId === id ? null : id;
+        this.typeChipsTarget.querySelectorAll("[data-domain-id]").forEach(other => {
+            const pressed = other.dataset.domainId === this.activeTypeId;
+            other.setAttribute("aria-pressed", String(pressed));
+            other.classList.toggle("active", pressed);
+        });
+        this.applyAwardOptions();
+
+        if (this.activeTypeId) {
+            this.awardTarget.focus();
+            this.awardTarget.showResults?.();
+        } else {
+            this.announce(`${this.typeName(id)} type off.`);
+        }
+    }
+
+    /** React to an award being chosen or cleared in the combobox. */
+    onAwardChange(event) {
+        this.showAwardState({ announce: true });
         this.populateSpecialties(event);
-        this.updateGatherings(awardId);
+        // Show the start of a long award name, not its end.
+        const input = this.awardTarget.querySelector?.('[data-ac-target="input"]');
+        if (input) {
+            input.scrollLeft = 0;
+        }
+    }
+
+    /** Show the chips or the detail card, depending on whether an award is chosen. */
+    showAwardState({ announce = false } = {}) {
+        const award = this.awardsById.get(String(this.awardTarget.value ?? ""));
+        if (this.hasHiddenDomainIdTarget) {
+            this.hiddenDomainIdTarget.value = award ? award.domain_id : "";
+        }
+        if (this.hasBrowseTarget) {
+            this.browseTarget.hidden = Boolean(award) || !this.allAwards;
+        }
+        if (this.hasAwardHelpTarget) {
+            this.awardHelpTarget.textContent = award
+                ? "To choose a different award, use Clear."
+                : this.defaultAwardHelp;
+        }
+        this.showAwardDetail(award);
+        if (announce && award) {
+            const specialties = this.specialtiesFor(award);
+            this.announce(`${award.name} chosen.${specialties.length ? " Choose a specialty next." : ""}`);
+        }
+    }
+
+    /** Fill or hide the detail card for the chosen award. */
+    showAwardDetail(award) {
+        if (!this.hasAwardDetailTarget) {
+            return;
+        }
+        if (!award) {
+            this.awardDetailTarget.hidden = true;
+            return;
+        }
+        const badges = [
+            [award.domain_name, "bg-primary-subtle text-primary-emphasis"],
+            [award.level_name, "bg-secondary-subtle text-secondary-emphasis"],
+        ];
+        if (award.branch_name && award.branch_type !== KINGDOM) {
+            badges.push([award.branch_name, "bg-warning-subtle text-warning-emphasis"]);
+        }
+        this.awardBadgesTarget.replaceChildren(...badges
+            .filter(([text]) => text)
+            .map(([text, classes]) => {
+                const badge = document.createElement("span");
+                badge.className = `badge fw-medium ${classes}`;
+                badge.textContent = text;
+                return badge;
+            }));
+
+        const description = typeof award.description === "string" ? award.description.trim() : "";
+        if (description) {
+            this.awardDescriptionTarget.className = "mb-0";
+            this.awardDescriptionTarget.textContent = description;
+        } else {
+            this.awardDescriptionTarget.className = "mb-0 fst-italic text-body-secondary";
+            this.awardDescriptionTarget.textContent = "This award has no description yet.";
+        }
+        this.awardDetailTarget.hidden = false;
+    }
+
+    /** Specialties configured for an award, or an empty list. */
+    specialtiesFor(award) {
+        return Array.isArray(award?.specialties) ? award.specialties.filter(Boolean) : [];
+    }
+
+    /** Announce a short status message to screen readers. */
+    announce(message) {
+        if (!this.hasAwardStatusTarget) {
+            return;
+        }
+        clearTimeout(this.announceTimer);
+        this.awardStatusTarget.textContent = "";
+        this.announceTimer = setTimeout(() => {
+            this.announceTimer = null;
+            this.awardStatusTarget.textContent = message;
+        }, 100);
     }
 
     /** Fetch gatherings filtered by award and update checkboxes. */
@@ -151,94 +439,26 @@ class AwardsRecommendationAddForm extends Controller {
         return "";
     }
 
-    /** Fetch awards for domain and create tabbed selection interface. */
-    populateAwardDescriptions(event) {
-        let url = this.awardListUrlValue + "/" + event.target.value;
-        fetch(url, this.optionsForFetch())
-            .then(response => response.json())
-            .then(data => {
-                this.awardDescriptionsTarget.innerHTML = "";
-
-                let tabButtons = document.createElement("ul");
-                tabButtons.classList.add("nav", "nav-pills");
-                tabButtons.setAttribute("role", "tablist");
-
-                let tabContentArea = document.createElement("div");
-                tabContentArea.classList.add("tab-content");
-                tabContentArea.classList.add("border");
-                tabContentArea.classList.add("border-light-subtle");
-                tabContentArea.classList.add("p-2");
-
-                tabContentArea.innerHTML = "";
-                this.awardTarget.value = "";
-                let active = "active";
-                let show = "show";
-                let selected = "true";
-                let awardList = [];
-                if (data.length > 0) {
-                    data.forEach(function (award) {
-                        //create list item
-                        awardList.push({ value: award.id, text: award.name, data: award });
-                        //create tab info
-                        const tabButton = document.createElement("li");
-                        tabButton.classList.add("nav-item");
-                        tabButton.setAttribute("role", "presentation");
-                        const button = document.createElement("button");
-                        button.classList.add("nav-link");
-                        if (active == "active") {
-                            button.classList.add("active");
-                        }
-                        button.setAttribute("data-action", "click->awards-rec-add#setAward");
-                        button.setAttribute("id", "award_" + award.id + "_btn");
-                        button.setAttribute("data-bs-toggle", "tab");
-                        button.setAttribute("data-bs-target", "#award_" + award.id);
-                        button.setAttribute('data-award-id', award.id);
-                        button.setAttribute("type", "button");
-                        button.setAttribute("role", "tab");
-                        button.setAttribute("aria-controls", "award_" + award.id);
-                        button.setAttribute("aria-selected", selected);
-                        button.textContent = award.name;
-                        tabButton.appendChild(button);
-                        const tabContent = document.createElement("div");
-                        tabContent.classList.add("tab-pane");
-                        tabContent.classList.add("fade");
-                        if (show == "show") {
-                            tabContent.classList.add("show");
-                        }
-                        if (active == "active") {
-                            tabContent.classList.add("active");
-                        }
-                        tabContent.setAttribute("id", "award_" + award.id);
-                        tabContent.setAttribute("role", "tabpanel");
-                        tabContent.setAttribute("aria-labelledby", "award_" + award.id + "_btn");
-                        const description = typeof award.description === "string" ? award.description.trim() : "";
-                        tabContent.textContent = description ? `${award.name}: ${description}` : award.name;
-                        active = "";
-                        show = "";
-                        selected = "false";
-                        tabButtons.append(tabButton);
-                        tabContentArea.append(tabContent);
-
-                    });
-                    this.awardDescriptionsTarget.appendChild(tabButtons);
-                    this.awardDescriptionsTarget.appendChild(tabContentArea);
-                    this.awardTarget.options = awardList;
-                    this.awardTarget.disabled = false;
-                } else {
-                    this.awardTarget.options = [{ value: "No awards available", text: "No awards available" }];
-                    this.awardTarget.value = "No awards available";
-                    this.awardTarget.disabled = true;
-                }
-            });
-    }
     /** Update specialty dropdown based on selected award's configuration. */
     populateSpecialties(event) {
         let awardId = this.awardTarget.value;
         let options = this.awardTarget.options;
         let award = this.awardTarget.options.find(award => award.value == awardId);
         let specialtyArray = [];
-        if (award.data.specialties != null && award.data.specialties.length > 0) {
-            award.data.specialties.forEach(function (specialty) {
+
+        // Defensive check: ensure award and award.data exist
+        if (!award || !award.data) {
+            this.specialtyTarget.options = [{ value: "No specialties available", text: "No specialties available" }];
+            this.specialtyTarget.value = "No specialties available";
+            this.specialtyTarget.disabled = true;
+            this.specialtyTarget.hidden = true;
+            this.updateGatherings(awardId);
+            return;
+        }
+
+        const specialties = this.specialtiesFor(award.data);
+        if (specialties.length > 0) {
+            specialties.forEach(function (specialty) {
                 specialtyArray.push({ value: specialty, text: specialty });
             });
             this.specialtyTarget.options = specialtyArray;
@@ -248,7 +468,7 @@ class AwardsRecommendationAddForm extends Controller {
         } else {
             this.specialtyTarget.options = [{ value: "No specialties available", text: "No specialties available" }];
             this.specialtyTarget.value = "No specialties available";
-            this.specialtyTarget.disabled = true
+            this.specialtyTarget.disabled = true;
             this.specialtyTarget.hidden = true;
         }
         // Also update gatherings when award changes via autocomplete selection
@@ -320,8 +540,12 @@ class AwardsRecommendationAddForm extends Controller {
                 this.branchTarget.value = "";
                 break;
             case "award":
+                if (this.allAwards) {
+                    this.applyAwardOptions();
+                    this.awardTarget.disabled = false;
+                    break;
+                }
                 this.awardTarget.disabled = true;
-                this.awardTarget.value = "Select Award Type First";
                 break;
             case "scaMember":
                 const hiddenTarget = this.scaMemberTarget?.querySelector?.('[data-ac-target="hidden"]');
@@ -344,21 +568,6 @@ class AwardsRecommendationAddForm extends Controller {
             default:
                 event.target.value = "";
                 break;
-        }
-    }
-
-    /** Initialize form state with disabled fields and empty values. */
-    connect() {
-        this.notFoundTarget.checked = false;
-        this.notFoundTarget.disabled = true;
-        this.reasonTarget.value = "";
-        //this.personToNotifyTarget.value = "";
-        if (this.hasGatheringsTarget) {
-            // Disable all checkboxes within the gatherings container
-            this.gatheringsTarget.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
-                checkbox.checked = false;
-                checkbox.disabled = true;
-            });
         }
     }
 }

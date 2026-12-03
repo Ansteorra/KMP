@@ -19,9 +19,9 @@ $this->KMP->endBlock(); ?>
             'plugin' => null,
         ]),
         'data-action' => 'submit->awards-rec-add#submit',
-        'data-awards-rec-add-award-list-url-value' => $this->URL->build([
+        'data-awards-rec-add-all-awards-url-value' => $this->URL->build([
             'controller' => 'Awards',
-            'action' => 'awardsByDomain',
+            'action' => 'allAwardsForSearch',
             'plugin' => 'Awards',
         ]),
         'data-awards-rec-add-gatherings-url-value' => $this->URL->build([
@@ -98,37 +98,7 @@ $this->KMP->endBlock(); ?>
                             'data-action' => 'ready->awards-rec-add#acConnected',
                         ],
                     );
-                    echo $this->KMP->comboBoxControl(
-                        $this->Form,
-                        'domain_name',
-                        'domain_id',
-                        $awardsDomains->toArray(),
-                        'Award Type',
-                        true,
-                        false,
-                        [
-                            'data-action' =>
-                                'change->awards-rec-add#populateAwardDescriptions ready->awards-rec-add#acConnected',
-                        ],
-                    ); ?>
-                    <div class="role p-3" id="award_descriptions" data-awards-rec-add-target="awardDescriptions">
-
-                    </div>
-                    <?php
-                    echo $this->KMP->comboBoxControl(
-                        $this->Form,
-                        'award_name',
-                        'award_id',
-                        ['Select Award Type First' => 'Select Award Type First'],
-                        'Award',
-                        true,
-                        false,
-                        [
-                            'data-awards-rec-add-target' => 'award',
-                            'data-action' =>
-                                'ready->awards-rec-add#acConnected change->awards-rec-add#populateSpecialties',
-                        ],
-                    );
+                    echo $this->element('award_picker');
                     echo $this->KMP->comboBoxControl(
                         $this->Form,
                         'specialty',

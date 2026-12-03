@@ -126,6 +126,35 @@ class RecommendationsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('<textarea name="reason" id="recommendation_reason"');
     }
 
+    public function testRecommendationFormsRenderAwardPicker(): void
+    {
+        foreach (['/awards/recommendations/add' => true, '/awards/recommendations/submit-recommendation' => false] as $url => $signedIn) {
+            if ($signedIn) {
+                $this->authenticateAsSuperUser();
+            } else {
+                $this->session(['Auth' => null]);
+            }
+
+            $this->get($url);
+
+            $this->assertResponseOk();
+            $this->assertResponseContains('data-awards-rec-add-all-awards-url-value="/awards/awards/all-awards-for-search"');
+            $this->assertResponseContains('<label class="form-label" for="award_name-disp">Award</label>');
+            $this->assertResponseContains('placeholder="Type an award or barony"');
+            $this->assertResponseContains('aria-describedby="award_name-status award-picker-help"');
+            $this->assertResponseContains("data-ac-list-on-empty-value='false'");
+            $this->assertResponseContains('id="award-picker-help"');
+            $this->assertResponseContains('aria-labelledby="award-browse-label"');
+            $this->assertResponseContains('data-awards-rec-add-target="typeChips"');
+            $this->assertResponseContains('data-awards-rec-add-target="awardDetail"');
+            $this->assertResponseContains('data-awards-rec-add-target="hiddenDomainId"');
+            $this->assertResponseNotContains('award_domain_filter');
+            $this->assertResponseNotContains('role="tablist"');
+            $this->assertResponseNotContains('Search for an award above');
+            $this->assertResponseNotContains('Select Award Type First');
+        }
+    }
+
     public function testGatheringsForAwardWithoutLinkedActivitiesReturnsEmptyJsonList(): void
     {
         $awards = $this->getTableLocator()->get('Awards.Awards');
