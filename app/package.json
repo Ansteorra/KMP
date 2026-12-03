@@ -45,7 +45,7 @@
         "@playwright/test": "^1.65.1",
         "@stryker-mutator/core": "^10.1.1",
         "@stryker-mutator/jest-runner": "^10.1.1",
-        "@testing-library/jest-dom": "^7.0.1",
+        "@testing-library/jest-dom": "^8.0.0",
         "axios": "^1.21.1",
         "babel-jest": "^30.5.2",
         "babel-plugin-transform-import-meta": "^3.1.0",
