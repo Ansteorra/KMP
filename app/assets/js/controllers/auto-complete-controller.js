@@ -42,6 +42,14 @@ import { Controller } from "@hotwired/stimulus"
  * - initSelection: Object - Initial selection value and text
  * - delay: Number - Debounce delay in milliseconds (default: 300)
  * - queryParam: String - Query parameter name (default: "q")
+ * - listOnEmpty: Boolean - Datalist mode lists every option for an empty query (default: true)
+ * - emptyMessage: String - Text shown in a grouped list when nothing matches
+ *
+ * Grouped datalist options (opt-in): when any option has a `group`, matching options are
+ * listed under one header per group, in the order the groups first appear. Options may
+ * also carry `secondary` (a short label shown on the right) and `search` (extra words to
+ * match, such as a place name). Grouped matching is word-based: every typed word must
+ * appear in the option text or its `search` words.
  * 
  * Classes:
  * - selected: Applied to selected option elements
@@ -98,6 +106,8 @@ class AutoComplete extends Controller {
         initSelection: String,
         delay: { type: Number, default: 300 },
         queryParam: { type: String, default: "q" },
+        listOnEmpty: { type: Boolean, default: true },
+        emptyMessage: String,
     }
     static uniqOptionId = 0
 
@@ -449,6 +459,10 @@ class AutoComplete extends Controller {
                 this.options = newValue;
             }
         });
+        this.element.showResults = () => {
+            this.state = "start";
+            this.fetchResults(this.inputTarget.value.trim());
+        };
         this._shimmedElement = this.element
     }
 
@@ -474,7 +488,8 @@ class AutoComplete extends Controller {
                 return true
             }
 
-            return targetText !== null && option.textContent.trim() == targetText
+            const optionText = option.getAttribute("data-ac-label") || option.textContent.trim()
+            return targetText !== null && optionText == targetText
         }) || null
     }
 
@@ -735,6 +750,18 @@ class AutoComplete extends Controller {
             } else {
                 this.resultsTarget.innerHTML = null;
                 const search = query.toLowerCase();
+                if (!search && this.hasListOnEmptyValue && !this.listOnEmptyValue) {
+                    this.hideAndRemoveOptions();
+                    return
+                }
+                if (this._selectOptions.some(item => item.group)) {
+                    this.renderGroupedOptions(query);
+                    this.identifyOptions();
+                    this.open();
+                    this.updateStatusForResults()
+                    this.state = "open";
+                    return
+                }
                 const pattern = search ? new RegExp(AutoComplete.escapeRegExp(query), "gi") : null;
                 for (const item of this._selectOptions) {
                     if (item.text.toLowerCase().includes(search) && (item.enabled != false || !search)) {
@@ -814,6 +841,111 @@ class AutoComplete extends Controller {
             }
             throw error
         }
+    }
+
+    /**
+     * List matching datalist options under one header per group.
+     *
+     * @param {string} query Typed text; every word must match the option text or its search words.
+     */
+    renderGroupedOptions(query) {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+        const groups = new Map()
+        for (const item of this._selectOptions) {
+            if (words.length && item.enabled == false) continue
+            const haystack = `${item.text} ${item.search ?? ""}`.toLowerCase()
+            if (!words.every(word => haystack.includes(word))) continue
+            const label = item.group ?? ""
+            if (!groups.has(label)) groups.set(label, [])
+            groups.get(label).push(item)
+        }
+
+        if (groups.size === 0) {
+            this.appendEmptyMessage()
+            return
+        }
+
+        const pattern = words.length
+            ? new RegExp(words.map(word => AutoComplete.escapeRegExp(word)).join("|"), "gi")
+            : null
+        const prefix = this.resultsTarget.id || "ac-results"
+        for (const [label, items] of groups) {
+            const headerId = `${prefix}-group-${AutoComplete.uniqOptionId++}`
+            const group = document.createElement("li")
+            group.className = "list-group-item p-0 ac-group"
+            group.setAttribute("role", "group")
+            group.setAttribute("aria-labelledby", headerId)
+
+            const header = document.createElement("div")
+            header.className = "ac-group-header"
+            const name = document.createElement("span")
+            name.id = headerId
+            name.textContent = label
+            const count = document.createElement("span")
+            count.setAttribute("aria-hidden", "true")
+            count.textContent = String(items.length)
+            header.append(name, count)
+
+            const list = document.createElement("ul")
+            list.className = "list-unstyled mb-0"
+            list.setAttribute("role", "presentation")
+            items.forEach(item => list.appendChild(this.buildGroupedOption(item, pattern)))
+
+            group.append(header, list)
+            this.resultsTarget.appendChild(group)
+        }
+    }
+
+    /**
+     * Build one grouped option with match highlights and an optional secondary label.
+     *
+     * @param {Object} item Datalist option with value, text, and optional secondary and enabled.
+     * @param {RegExp|null} pattern Typed words to highlight.
+     * @return {HTMLLIElement}
+     */
+    buildGroupedOption(item, pattern) {
+        const option = document.createElement("li")
+        option.className = "list-group-item ac-option"
+        option.setAttribute("role", "option")
+        option.setAttribute("aria-selected", "false")
+        option.setAttribute("data-ac-value", item.value)
+        option.setAttribute("data-ac-label", item.text)
+        option.setAttribute("aria-disabled", item.enabled == false ? "true" : "false")
+        if (item.enabled == false) option.classList.add("disabled")
+
+        const name = document.createElement("span")
+        let offset = 0
+        if (pattern) {
+            for (const match of item.text.matchAll(pattern)) {
+                name.append(item.text.slice(offset, match.index))
+                const highlight = document.createElement("span")
+                highlight.className = "text-primary"
+                highlight.textContent = match[0]
+                name.append(highlight)
+                offset = match.index + match[0].length
+            }
+        }
+        name.append(item.text.slice(offset))
+        option.append(name)
+
+        if (item.secondary) {
+            const secondary = document.createElement("span")
+            secondary.className = "ac-option-secondary"
+            secondary.textContent = ` ${item.secondary}`
+            option.append(secondary)
+        }
+        return option
+    }
+
+    /** Show the configured no-match text inside the list. */
+    appendEmptyMessage() {
+        const empty = document.createElement("li")
+        empty.className = "list-group-item text-body-secondary ac-empty"
+        empty.setAttribute("role", "presentation")
+        empty.textContent = this.hasEmptyMessageValue && this.emptyMessageValue
+            ? this.emptyMessageValue
+            : "No matching options."
+        this.resultsTarget.appendChild(empty)
     }
 
     buildURL(query) {
@@ -960,8 +1092,13 @@ class AutoComplete extends Controller {
 
     updateStatusForResults() {
         const count = this.renderedOptions.length
+        const groupCount = this.resultsTarget.querySelectorAll("[role='group']").length
         if (count === 0) {
             this.updateStatus("No results available.")
+        } else if (groupCount > 0) {
+            const results = count === 1 ? "1 result" : `${count} results`
+            const groups = groupCount === 1 ? "1 group" : `${groupCount} groups`
+            this.updateStatus(`${results} in ${groups}. Use arrow keys to review options.`)
         } else if (count === 1) {
             this.updateStatus("1 result available. Use arrow keys to review options.")
         } else {

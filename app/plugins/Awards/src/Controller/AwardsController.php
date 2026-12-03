@@ -58,6 +58,7 @@ class AwardsController extends AppController
 
         $this->Authentication->allowUnauthenticated([
             'awardsByDomain',
+            'allAwardsForSearch',
         ]);
     }
 
@@ -494,6 +495,63 @@ class AwardsController extends AppController
         $this->response = $this->response
             ->withType('application/json')
             ->withStringBody(json_encode($awards));
+
+        return $this->response;
+    }
+
+    /**
+     * Provide a JSON list of all active awards across all domains for search/autocomplete.
+     *
+     * Returns the same selectable awards, descriptions, and specialties as awardsByDomain,
+     * plus domain, level, and branch details, so the recommendation form can search and group
+     * awards client-side.
+     *
+     * @return \Cake\Http\Response JSON response containing an array of awards with their details.
+     */
+    public function allAwardsForSearch()
+    {
+        $this->Authorization->skipAuthorization();
+
+        $awards = $this->Awards->find('selectable')
+            ->contain([
+                'Domains' => function ($q) {
+                    return $q->select(['id', 'name']);
+                },
+                'Levels' => function ($q) {
+                    return $q->select(['id', 'name', 'progression_order']);
+                },
+                'Branches' => function ($q) {
+                    return $q->select(['id', 'name', 'type']);
+                },
+            ])
+            ->select([
+                'Awards.id',
+                'Awards.name',
+                'Awards.description',
+                'Awards.specialties',
+                'Awards.domain_id',
+            ])
+            ->orderBy(['Awards.name' => 'ASC'])
+            ->all();
+
+        $formattedAwards = $awards->map(function ($award) {
+            return [
+                'id' => $award->id,
+                'name' => $award->name,
+                'description' => $award->description,
+                'specialties' => $award->specialties,
+                'domain_id' => $award->domain_id,
+                'domain_name' => $award->domain->name ?? '',
+                'level_name' => $award->level->name ?? '',
+                'level_order' => $award->level->progression_order ?? null,
+                'branch_name' => $award->branch->name ?? '',
+                'branch_type' => $award->branch->type ?? '',
+            ];
+        });
+
+        $this->response = $this->response
+            ->withType('application/json')
+            ->withStringBody(json_encode(['awards' => $formattedAwards->toArray()]));
 
         return $this->response;
     }

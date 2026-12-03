@@ -1899,6 +1899,22 @@ async function commitComboboxByTyping(page, inputSelector, hiddenSelector, text)
     await expect(page.locator(hiddenSelector)).toHaveValue(/.+/);
 }
 
+/** Pick the first award of a type in the grouped award picker and return its name. */
+async function chooseFirstAwardOfType(page, typeName) {
+    const input = page.locator('#award_name-disp');
+    await expect(input).toBeEnabled();
+    const typeChips = page.locator('[data-awards-rec-add-target="typeChips"]');
+    await typeChips.getByRole('button', { name: new RegExp(`^${typeName}\\b`) }).click();
+    const listboxId = await input.getAttribute('aria-controls');
+    const option = page.locator(`#${listboxId} [role="option"]:not([aria-disabled="true"])`).first();
+    await expect(option).toBeVisible();
+    const awardName = normalizeText(await option.getAttribute('data-ac-label'));
+    await option.click();
+    await expect(page.locator('[name="award_id"]')).toHaveValue(/.+/);
+    await expect(input).toHaveValue(awardName);
+    return awardName;
+}
+
 When('I enter {string} as an unmatched recommendation recipient', async ({ page }, recipient) => {
     const input = page.locator('#member-sca-name-disp');
     await input.fill(recipient);
@@ -1932,17 +1948,7 @@ When('I submit a public recommendation for the unmatched recipient {string}', as
     await expect(page.locator('[data-awards-rec-add-target="branch"]')).toHaveJSProperty('hidden', false);
 
     await commitComboboxByTyping(page, '#branch_name-disp', '[name="branch_id"]', 'Out of Kingdom');
-    const awardResponse = page.waitForResponse(resp =>
-        resp.url().includes('/awards/awards/awards-by-domain/')
-        && resp.status() === 200
-    );
-    await commitComboboxByTyping(page, '#domain_name-disp', '[name="domain_id"]', 'General');
-    await awardResponse;
-    await expect(page.locator('#award_name-disp')).toBeEnabled();
-
-    const firstAward = page.locator('#award_descriptions button[data-award-id]').first();
-    const firstAwardText = normalizeText(await firstAward.textContent());
-    await commitComboboxByTyping(page, '#award_name-disp', '[name="award_id"]', firstAwardText);
+    await chooseFirstAwardOfType(page, 'General');
 
     await page.locator('#recommendation_reason').fill('Public submission regression coverage for a non-member recipient.');
     await page.getByRole('button', { name: /submit/i }).click();
@@ -1967,17 +1973,7 @@ When('I submit a public feedback-lane recommendation for a unique unmatched reci
     await expect(page.locator('[data-awards-rec-add-target="branch"]')).toHaveJSProperty('hidden', false);
 
     await commitComboboxByTyping(page, '#branch_name-disp', '[name="branch_id"]', 'Out of Kingdom');
-    const awardResponse = page.waitForResponse(resp =>
-        resp.url().includes('/awards/awards/awards-by-domain/')
-        && resp.status() === 200
-    );
-    await commitComboboxByTyping(page, '#domain_name-disp', '[name="domain_id"]', 'General');
-    await awardResponse;
-    await expect(page.locator('#award_name-disp')).toBeEnabled();
-
-    const firstAward = page.locator('#award_descriptions button[data-award-id]').first();
-    const awardName = normalizeText(await firstAward.textContent());
-    await commitComboboxByTyping(page, '#award_name-disp', '[name="award_id"]', awardName);
+    const awardName = await chooseFirstAwardOfType(page, 'General');
 
     await page.locator('#recommendation_reason').fill(reason);
     page.__awardPublicFeedbackFixture = {

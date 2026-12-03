@@ -121,6 +121,8 @@ describe('AutoCompleteController', () => {
         expect(AutoComplete.values).toHaveProperty('required');
         expect(AutoComplete.values).toHaveProperty('showOnFocus');
         expect(AutoComplete.values).toHaveProperty('initSelection');
+        expect(AutoComplete.values).toHaveProperty('listOnEmpty');
+        expect(AutoComplete.values).toHaveProperty('emptyMessage');
     });
 
     test('has correct static classes', () => {
@@ -846,6 +848,104 @@ describe('AutoCompleteController', () => {
         expect(option.querySelector('.text-primary').textContent.toLowerCase()).toBe(query);
         controller.commit(option);
         expect(controller.inputTarget.value).toBe('Arts & Sciences');
+    });
+
+    describe('grouped datalist options', () => {
+        const grouped = [
+            { value: '6', text: 'Award of the Sable Thistle', group: 'Kingdom · Arts & Sciences', secondary: 'Armigerous', search: 'Kingdom of Ansteorra Arts & Sciences' },
+            { value: '14', text: 'Award of the Sable Talon', group: 'Kingdom · Chivalric', secondary: 'Armigerous', search: 'Kingdom of Ansteorra Chivalric' },
+            { value: '145', text: 'Acorn of the Steppes', group: 'Barony of the Steppes', secondary: 'Non-Armigerous', search: 'Barony of the Steppes Baronial' },
+            { value: '146', text: 'Sable Oak of the Steppes', group: 'Barony of the Steppes', secondary: 'Non-Armigerous', search: 'Barony of the Steppes Baronial' },
+        ];
+
+        beforeEach(() => {
+            setupController({ dataListContent: '[]' });
+            controller.resultsTarget.id = 'award-results';
+            controller._selectOptions = grouped.map(item => ({ ...item }));
+            controller.statusTarget = document.createElement('div');
+            controller.hasStatusTarget = true;
+        });
+
+        const groups = () => Array.from(controller.resultsTarget.querySelectorAll('[role="group"]'));
+
+        test('lists matches under labelled group headers in the order groups first appear', async () => {
+            await controller.fetchResults('sable');
+
+            expect(groups().map(group => document.getElementById(group.getAttribute('aria-labelledby')).textContent))
+                .toEqual(['Kingdom · Arts & Sciences', 'Kingdom · Chivalric', 'Barony of the Steppes']);
+            expect(groups().map(group => group.querySelectorAll('[role="option"]').length)).toEqual([1, 1, 1]);
+            expect(controller.resultsTarget.hidden).toBe(false);
+            expect(controller.statusTarget.textContent).toBe('3 results in 3 groups. Use arrow keys to review options.');
+        });
+
+        test('matches every word against the option text and its search words', async () => {
+            await controller.fetchResults('steppes acorn');
+            expect(controller.renderedOptions.map(option => option.dataset.acValue)).toEqual(['145']);
+
+            await controller.fetchResults('baronial');
+            expect(controller.renderedOptions.map(option => option.dataset.acValue)).toEqual(['145', '146']);
+        });
+
+        test('shows the secondary label, highlights typed words, and commits the plain text', async () => {
+            await controller.fetchResults('sable oak');
+            const option = controller.renderedOptions[0];
+
+            expect(option.querySelector('.ac-option-secondary').textContent.trim()).toBe('Non-Armigerous');
+            expect(Array.from(option.querySelectorAll('.text-primary')).map(mark => mark.textContent)).toEqual(['Sable', 'Oak']);
+            controller.commit(option);
+            expect(controller.inputTarget.value).toBe('Sable Oak of the Steppes');
+            expect(controller.hiddenTarget.value).toBe('146');
+        });
+
+        test('arrow keys move through options across groups', async () => {
+            await controller.fetchResults('sable');
+            controller.renderedOptions.forEach(option => { option.scrollIntoView = jest.fn(); });
+            const event = { preventDefault: jest.fn() };
+
+            controller.onArrowDownKeydown(event);
+            controller.onArrowDownKeydown(event);
+            expect(controller.selectedOption.dataset.acValue).toBe('14');
+            expect(controller.inputTarget.getAttribute('aria-activedescendant')).toBe(controller.selectedOption.id);
+        });
+
+        test('shows the empty message when nothing matches', async () => {
+            controller.emptyMessageValue = 'No awards match. Try fewer letters.';
+            controller.hasEmptyMessageValue = true;
+
+            await controller.fetchResults('zzz');
+
+            expect(controller.renderedOptions).toHaveLength(0);
+            expect(controller.resultsTarget.textContent).toBe('No awards match. Try fewer letters.');
+            expect(controller.statusTarget.textContent).toBe('No results available.');
+        });
+
+        test('with listOnEmpty off, an empty query lists nothing', async () => {
+            controller.listOnEmptyValue = false;
+            controller.hasListOnEmptyValue = true;
+
+            await controller.fetchResults('');
+
+            expect(controller.renderedOptions).toHaveLength(0);
+            expect(controller.resultsTarget.hidden).toBe(true);
+        });
+
+        test('with listOnEmpty on, an empty query lists every group', async () => {
+            controller.listOnEmptyValue = true;
+            controller.hasListOnEmptyValue = true;
+
+            await controller.fetchResults('');
+
+            expect(controller.renderedOptions).toHaveLength(4);
+        });
+
+        test('showResults on the element lists matches for the current text', () => {
+            controller.shimElement();
+            controller.inputTarget.value = 'acorn';
+
+            controller.element.showResults();
+
+            expect(controller.renderedOptions.map(option => option.dataset.acValue)).toEqual(['145']);
+        });
     });
 
     test('fetchResults with URL calls doFetch and replaces results', async () => {

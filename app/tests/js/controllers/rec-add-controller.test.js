@@ -9,7 +9,6 @@ describe('AwardsRecommendationAddForm', () => {
         document.body.innerHTML = `
             <form data-controller="awards-rec-add"
                   data-awards-rec-add-public-profile-url-value="/members/public-profile"
-                  data-awards-rec-add-award-list-url-value="/awards/list"
                   data-awards-rec-add-gatherings-url-value="/awards/gatherings">
                 <div data-awards-rec-add-target="scaMember">
                     <input type="hidden" data-ac-target="hidden" value="">
@@ -18,7 +17,6 @@ describe('AwardsRecommendationAddForm', () => {
                 <input type="checkbox" data-awards-rec-add-target="notFound">
                 <input type="hidden" data-awards-rec-add-target="branch" value="">
                 <div data-awards-rec-add-target="externalLinks"></div>
-                <div data-awards-rec-add-target="awardDescriptions"></div>
                 <input type="hidden" data-awards-rec-add-target="award" value="">
                 <textarea data-awards-rec-add-target="reason"></textarea>
                 <div data-awards-rec-add-target="gatherings">
@@ -40,7 +38,6 @@ describe('AwardsRecommendationAddForm', () => {
         controller.notFoundTarget = document.querySelector('[data-awards-rec-add-target="notFound"]');
         controller.branchTarget = document.querySelector('[data-awards-rec-add-target="branch"]');
         controller.externalLinksTarget = document.querySelector('[data-awards-rec-add-target="externalLinks"]');
-        controller.awardDescriptionsTarget = document.querySelector('[data-awards-rec-add-target="awardDescriptions"]');
         controller.awardTarget = document.querySelector('[data-awards-rec-add-target="award"]');
         controller.reasonTarget = document.querySelector('[data-awards-rec-add-target="reason"]');
         controller.gatheringsTarget = document.querySelector('[data-awards-rec-add-target="gatherings"]');
@@ -48,7 +45,6 @@ describe('AwardsRecommendationAddForm', () => {
 
         // Wire up values
         controller.publicProfileUrlValue = '/members/public-profile';
-        controller.awardListUrlValue = '/awards/list';
         controller.gatheringsUrlValue = '/awards/gatherings';
 
         // Wire up has* flags
@@ -62,44 +58,22 @@ describe('AwardsRecommendationAddForm', () => {
         delete global.fetch;
     });
 
-    test.each([undefined, null, '', '   ', 'Useful guidance'])('award description %p renders without missing-value artifacts', async description => {
-        global.fetch = jest.fn().mockResolvedValue({ json: async () => [{
-            id: 1, name: 'An <Award>', description, specialties: [],
-        }] });
-        controller.populateAwardDescriptions({ target: { value: '5' } });
-        await new Promise(resolve => setTimeout(resolve, 0));
-        const panel = controller.awardDescriptionsTarget.querySelector('[role="tabpanel"]');
-        expect(panel.textContent).toBe(description?.trim() ? 'An <Award>: Useful guidance' : 'An <Award>');
-        expect(panel.querySelector('award')).toBeNull();
-        const button = controller.awardDescriptionsTarget.querySelector('[role="tab"]');
-        expect(button.textContent).toBe('An <Award>');
-        expect(panel.getAttribute('aria-labelledby')).toBe(button.id);
-    });
-
-    test('description markup is displayed as text', async () => {
-        global.fetch = jest.fn().mockResolvedValue({ json: async () => [{
-            id: 1, name: 'Award', description: '<img src=x onerror=alert(1)>', specialties: [],
-        }] });
-        controller.populateAwardDescriptions({ target: { value: '5' } });
-        await new Promise(resolve => setTimeout(resolve, 0));
-        expect(controller.awardDescriptionsTarget.querySelector('img')).toBeNull();
-        expect(controller.awardDescriptionsTarget.textContent).toContain('<img src=x onerror=alert(1)>');
-    });
-
     // --- Instantiation ---
 
     test('instantiates with correct static targets', () => {
         expect(RecAddController.targets).toEqual(
             expect.arrayContaining([
                 'scaMember', 'notFound', 'branch', 'externalLinks',
-                'awardDescriptions', 'award', 'reason', 'gatherings', 'specialty',
+                'award', 'reason', 'gatherings', 'specialty', 'hiddenDomainId',
+                'browse', 'typeChips', 'awardHelp', 'awardLoadError',
+                'awardDetail', 'awardBadges', 'awardDescription', 'awardStatus',
             ])
         );
     });
 
     test('instantiates with correct static values', () => {
         expect(RecAddController.values).toHaveProperty('publicProfileUrl', String);
-        expect(RecAddController.values).toHaveProperty('awardListUrl', String);
+        expect(RecAddController.values).toHaveProperty('allAwardsUrl', String);
         expect(RecAddController.values).toHaveProperty('gatheringsUrl', String);
     });
 
@@ -140,28 +114,6 @@ describe('AwardsRecommendationAddForm', () => {
         expect(controller.notFoundTarget.disabled).toBe(false);
         expect(controller.scaMemberTarget.disabled).toBe(false);
         expect(controller.specialtyTarget.disabled).toBe(false);
-    });
-
-    // --- setAward ---
-
-    test('setAward sets award value and calls populateSpecialties', () => {
-        const specSpy = jest.spyOn(controller, 'populateSpecialties').mockImplementation(() => {});
-        jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
-        controller.awardTarget.options = [{ value: '5', text: 'Award', data: { specialties: [] } }];
-
-        controller.setAward({ target: { dataset: { awardId: '5' } } });
-
-        expect(controller.awardTarget.value).toBe('5');
-        expect(specSpy).toHaveBeenCalled();
-    });
-
-    test('setAward calls updateGatherings', () => {
-        jest.spyOn(controller, 'populateSpecialties').mockImplementation(() => {});
-        const gathSpy = jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
-        controller.awardTarget.options = [{ value: '7', text: 'Award', data: { specialties: [] } }];
-
-        controller.setAward({ target: { dataset: { awardId: '7' } } });
-        expect(gathSpy).toHaveBeenCalledWith('7');
     });
 
     // --- updateGatherings ---
@@ -224,39 +176,6 @@ describe('AwardsRecommendationAddForm', () => {
         expect(opts.headers['Accept']).toBe('application/json');
     });
 
-    // --- populateAwardDescriptions ---
-
-    test('populateAwardDescriptions builds tabbed interface', async () => {
-        global.fetch = jest.fn(() => Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve([
-                { id: 1, name: 'Award A', description: 'Desc A', specialties: [] },
-                { id: 2, name: 'Award B', description: 'Desc B', specialties: ['Sword'] },
-            ])
-        }));
-
-        controller.populateAwardDescriptions({ target: { value: 'combat' } });
-        await new Promise(r => setTimeout(r, 0));
-
-        expect(global.fetch).toHaveBeenCalledWith('/awards/list/combat', expect.any(Object));
-        const tabs = controller.awardDescriptionsTarget.querySelectorAll('button.nav-link');
-        expect(tabs.length).toBe(2);
-        expect(tabs[0].classList.contains('active')).toBe(true);
-        expect(controller.awardTarget.disabled).toBe(false);
-    });
-
-    test('populateAwardDescriptions disables when empty', async () => {
-        global.fetch = jest.fn(() => Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve([])
-        }));
-
-        controller.populateAwardDescriptions({ target: { value: 'empty' } });
-        await new Promise(r => setTimeout(r, 0));
-
-        expect(controller.awardTarget.disabled).toBe(true);
-    });
-
     // --- populateSpecialties ---
 
     test('populateSpecialties shows specialties when present', () => {
@@ -271,6 +190,16 @@ describe('AwardsRecommendationAddForm', () => {
         expect(controller.specialtyTarget.options.length).toBe(2);
         expect(controller.specialtyTarget.disabled).toBe(false);
         expect(controller.specialtyTarget.hidden).toBe(false);
+    });
+
+    test.each([null, '', 'Sword'])('populateSpecialties hides when specialties are %p', specialties => {
+        controller.awardTarget.value = '1';
+        controller.awardTarget.options = [{ value: '1', text: 'Award', data: { specialties } }];
+        jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
+
+        controller.populateSpecialties({ target: { value: '1' } });
+
+        expect(controller.specialtyTarget.hidden).toBe(true);
     });
 
     test('populateSpecialties hides when no specialties', () => {
@@ -374,10 +303,9 @@ describe('AwardsRecommendationAddForm', () => {
         expect(controller.branchTarget.value).toBe('');
     });
 
-    test('acConnected initializes award target', () => {
+    test('acConnected keeps the award target disabled until awards load', () => {
         controller.acConnected({ detail: { awardsRecAddTarget: 'award' } });
         expect(controller.awardTarget.disabled).toBe(true);
-        expect(controller.awardTarget.value).toBe('Select Award Type First');
     });
 
     test('acConnected initializes scaMember target', () => {
@@ -402,5 +330,202 @@ describe('AwardsRecommendationAddForm', () => {
         mockTarget.value = 'test';
         controller.acConnected({ detail: { awardsRecAddTarget: 'unknown' }, target: mockTarget });
         expect(mockTarget.value).toBe('');
+    });
+
+    // --- award picker ---
+
+    describe('award picker', () => {
+        const sableThistle = {
+            id: 6, name: 'Award of the Sable Thistle', description: 'For the <b>arts</b>.',
+            specialties: ['Calligraphy', 'Illumination'], domain_id: 1, domain_name: 'Arts & Sciences',
+            level_name: 'Armigerous', level_order: 2, branch_name: 'Kingdom of Ansteorra', branch_type: 'Kingdom',
+        };
+        const sableTalon = {
+            id: 14, name: 'Award of the Sable Talon', description: '', specialties: null, domain_id: 2,
+            domain_name: 'Chivalric', level_name: 'Armigerous', level_order: 2,
+            branch_name: 'Kingdom of Ansteorra', branch_type: 'Kingdom',
+        };
+        const acorn = {
+            id: 145, name: 'Acorn of the Steppes', description: 'For new folk.', specialties: '', domain_id: 3,
+            domain_name: 'Baronial', level_name: 'Non-Armigerous', level_order: 0,
+            branch_name: 'Barony of the Steppes', branch_type: 'Local Group',
+        };
+        const coronet = {
+            id: 80, name: 'Award of the Coronet', description: null, specialties: [], domain_id: 4,
+            domain_name: 'Principality', level_name: 'Non-Armigerous', level_order: 0,
+            branch_name: 'Principality of the Mists', branch_type: 'Principality',
+        };
+        const awards = [acorn, sableTalon, coronet, sableThistle];
+
+        let awardEl;
+        beforeEach(() => {
+            controller.element.insertAdjacentHTML('beforeend', `
+                <div data-awards-rec-add-target="browse" hidden><div data-awards-rec-add-target="typeChips"></div></div>
+                <div data-awards-rec-add-target="awardHelp">Search by name, or pick a type to browse.</div>
+                <div data-awards-rec-add-target="awardLoadError" hidden></div>
+                <div data-awards-rec-add-target="awardDetail" hidden>
+                    <div data-awards-rec-add-target="awardBadges"></div>
+                    <p data-awards-rec-add-target="awardDescription"></p>
+                </div>
+                <div data-awards-rec-add-target="awardStatus"></div>
+                <input type="hidden" data-awards-rec-add-target="hiddenDomainId" value="">
+            `);
+            for (const name of ['browse', 'typeChips', 'awardHelp', 'awardLoadError', 'awardDetail', 'awardBadges', 'awardDescription', 'awardStatus', 'hiddenDomainId']) {
+                controller[`${name}Target`] = controller.element.querySelector(`[data-awards-rec-add-target="${name}"]`);
+                controller[`has${name[0].toUpperCase()}${name.slice(1)}Target`] = true;
+            }
+            awardEl = controller.awardTarget;
+            awardEl.showResults = jest.fn();
+            awardEl.focus = jest.fn();
+            controller.allAwardsUrlValue = '/awards/awards/all-awards-for-search';
+            controller.hasAllAwardsUrlValue = true;
+            jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
+        });
+
+        const load = async (list = awards) => {
+            global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ awards: list }) });
+            controller.connect();
+            await controller.allAwardsRequest;
+        };
+        const chips = () => Array.from(controller.typeChipsTarget.querySelectorAll('button'));
+        const choose = award => {
+            awardEl.value = String(award.id);
+            controller.onAwardChange(new Event('change'));
+        };
+
+        test('loads the award list once and offers grouped options, Kingdom first', async () => {
+            await load();
+            await controller.loadAllAwards();
+
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+            expect(global.fetch).toHaveBeenCalledWith('/awards/awards/all-awards-for-search', expect.any(Object));
+            expect(awardEl.disabled).toBe(false);
+            expect(awardEl.options.map(option => [option.group, option.text, option.secondary])).toEqual([
+                ['Kingdom · Arts & Sciences', 'Award of the Sable Thistle', 'Armigerous'],
+                ['Kingdom · Chivalric', 'Award of the Sable Talon', 'Armigerous'],
+                ['Principality · Principality of the Mists', 'Award of the Coronet', 'Non-Armigerous'],
+                ['Barony of the Steppes', 'Acorn of the Steppes', 'Non-Armigerous'],
+            ]);
+            expect(awardEl.options[3].search).toBe('Barony of the Steppes Baronial');
+            expect(awardEl.dataset.acListOnEmptyValue).toBe('false');
+        });
+
+        test('shows one chip per type with counts, Kingdom-wide types first', async () => {
+            await load();
+
+            expect(controller.browseTarget.hidden).toBe(false);
+            expect(chips().map(chip => chip.textContent)).toEqual([
+                'Arts & Sciences 1 award', 'Chivalric 1 award', 'Baronial 1 award', 'Principality 1 award',
+            ]);
+            expect(chips().every(chip => !chip.hasAttribute('aria-label'))).toBe(true);
+            expect(chips().every(chip => chip.type === 'button' && chip.getAttribute('aria-pressed') === 'false')).toBe(true);
+        });
+
+        test('a type chip filters the combobox and opens it; pressing it again turns it off', async () => {
+            await load();
+            const baronial = chips().find(chip => chip.dataset.domainId === '3');
+
+            controller.toggleType({ currentTarget: baronial });
+            expect(baronial.getAttribute('aria-pressed')).toBe('true');
+            expect(awardEl.options.map(option => option.value)).toEqual([145]);
+            expect(awardEl.dataset.acListOnEmptyValue).toBe('true');
+            expect(awardEl.dataset.acEmptyMessageValue).toContain('turn off the Baronial type');
+            expect(awardEl.focus).toHaveBeenCalled();
+            expect(awardEl.showResults).toHaveBeenCalled();
+
+            controller.toggleType({ currentTarget: baronial });
+            expect(baronial.getAttribute('aria-pressed')).toBe('false');
+            expect(awardEl.options).toHaveLength(4);
+            expect(awardEl.dataset.acListOnEmptyValue).toBe('false');
+        });
+
+        test('choosing an award shows its detail card, sets the domain, and offers specialties', async () => {
+            jest.useFakeTimers();
+            try {
+                await load();
+                choose(sableThistle);
+                jest.advanceTimersByTime(150);
+
+                expect(controller.hiddenDomainIdTarget.value).toBe('1');
+                expect(controller.browseTarget.hidden).toBe(true);
+                expect(controller.awardDetailTarget.hidden).toBe(false);
+                expect(Array.from(controller.awardBadgesTarget.children).map(badge => badge.textContent))
+                    .toEqual(['Arts & Sciences', 'Armigerous']);
+                expect(controller.awardDescriptionTarget.textContent).toBe('For the <b>arts</b>.');
+                expect(controller.awardDescriptionTarget.querySelector('b')).toBeNull();
+                expect(controller.awardHelpTarget.textContent).toContain('use Clear');
+                expect(controller.specialtyTarget.hidden).toBe(false);
+                expect(controller.specialtyTarget.options.map(option => option.value)).toEqual(['Calligraphy', 'Illumination']);
+                expect(controller.updateGatherings).toHaveBeenCalledWith('6');
+                expect(controller.awardStatusTarget.textContent).toBe('Award of the Sable Thistle chosen. Choose a specialty next.');
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('a local award shows its branch badge and a placeholder for a missing description', async () => {
+            await load();
+            choose(coronet);
+
+            expect(Array.from(controller.awardBadgesTarget.children).map(badge => badge.textContent))
+                .toEqual(['Principality', 'Non-Armigerous', 'Principality of the Mists']);
+            expect(controller.awardDescriptionTarget.textContent).toBe('This award has no description yet.');
+            expect(controller.specialtyTarget.hidden).toBe(true);
+        });
+
+        test('clearing the award hides the card, clears the domain, and brings the chips back', async () => {
+            await load();
+            choose(acorn);
+            awardEl.value = '';
+            controller.onAwardChange(new Event('change'));
+
+            expect(controller.awardDetailTarget.hidden).toBe(true);
+            expect(controller.hiddenDomainIdTarget.value).toBe('');
+            expect(controller.browseTarget.hidden).toBe(false);
+            expect(controller.awardHelpTarget.textContent).toBe('Search by name, or pick a type to browse.');
+            expect(controller.specialtyTarget.hidden).toBe(true);
+        });
+
+        test('if the list fails to load, the field stays disabled and Try again reloads it', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+            controller.connect();
+            await controller.allAwardsRequest;
+
+            expect(awardEl.disabled).toBe(true);
+            expect(controller.awardLoadErrorTarget.hidden).toBe(false);
+            expect(controller.browseTarget.hidden).toBe(true);
+
+            global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ awards }) });
+            await controller.retryAwardList();
+
+            expect(controller.awardLoadErrorTarget.hidden).toBe(true);
+            expect(awardEl.disabled).toBe(false);
+            expect(awardEl.options).toHaveLength(4);
+            expect(awardEl.focus).toHaveBeenCalled();
+        });
+
+        test('the Award field is filled if it connects after the list loads', async () => {
+            await load();
+            awardEl.options = [];
+            awardEl.disabled = true;
+            controller.acConnected({ detail: { awardsRecAddTarget: 'award' } });
+
+            expect(awardEl.disabled).toBe(false);
+            expect(awardEl.options).toHaveLength(4);
+        });
+
+        test('disconnect cancels a pending announcement', async () => {
+            jest.useFakeTimers();
+            try {
+                await load();
+                choose(acorn);
+                controller.disconnect();
+                jest.advanceTimersByTime(200);
+                expect(controller.awardStatusTarget.textContent).toBe('');
+            } finally {
+                jest.useRealTimers();
+            }
+        });
     });
 });
