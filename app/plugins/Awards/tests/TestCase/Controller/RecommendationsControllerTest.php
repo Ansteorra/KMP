@@ -126,6 +126,29 @@ class RecommendationsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('<textarea name="reason" id="recommendation_reason"');
     }
 
+    public function testRecommendationFormsRenderLabelledAwardSearch(): void
+    {
+        foreach (['/awards/recommendations/add' => true, '/awards/recommendations/submit-recommendation' => false] as $url => $signedIn) {
+            if ($signedIn) {
+                $this->authenticateAsSuperUser();
+            } else {
+                $this->session(['Auth' => null]);
+            }
+
+            $this->get($url);
+
+            $this->assertResponseOk();
+            $this->assertResponseContains('<label class="form-label" for="award_domain_filter">Domain</label>');
+            $this->assertResponseContains('<label class="form-label" for="award_search">Find an Award</label>');
+            $this->assertResponseContains('data-awards-rec-add-all-awards-url-value="/awards/awards/all-awards-for-search"');
+            $this->assertResponseContains('class="visually-hidden"');
+            $this->assertResponseContains('data-awards-rec-add-target="searchStatus"');
+            $this->assertResponseContains('<kmp-icon name="x" aria-hidden="true"');
+            $this->assertResponseNotContains('fa-xmark');
+            $this->assertResponseNotContains('Select Award Type First');
+        }
+    }
+
     public function testRequestFeedbackDetailOriginIgnoresStaleMemberPageContext(): void
     {
         $this->authenticateAsSuperUser();

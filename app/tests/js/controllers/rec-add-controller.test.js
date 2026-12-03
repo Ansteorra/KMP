@@ -93,6 +93,7 @@ describe('AwardsRecommendationAddForm', () => {
             expect.arrayContaining([
                 'scaMember', 'notFound', 'branch', 'externalLinks',
                 'awardDescriptions', 'award', 'reason', 'gatherings', 'specialty',
+                'searchInput', 'domainFilter', 'hiddenDomainId', 'searchStatus',
             ])
         );
     });
@@ -377,7 +378,7 @@ describe('AwardsRecommendationAddForm', () => {
     test('acConnected initializes award target', () => {
         controller.acConnected({ detail: { awardsRecAddTarget: 'award' } });
         expect(controller.awardTarget.disabled).toBe(true);
-        expect(controller.awardTarget.value).toBe('Select Award Type First');
+        expect(controller.awardTarget.value).toBe('Search for an award above');
     });
 
     test('acConnected initializes scaMember target', () => {
@@ -406,56 +407,202 @@ describe('AwardsRecommendationAddForm', () => {
 
     // --- award name search ---
 
-    const searchAward = (overrides = {}) => ({
-        id: 9,
-        name: 'Order of the Laurel',
-        description: 'Excellence in the <b>arts</b>.',
-        specialties: ['Calligraphy', 'Illumination'],
-        domain_id: 4,
-        domain_name: 'Peerage',
-        ...overrides,
-    });
+    describe('award search', () => {
+        const laurel = {
+            id: 9,
+            name: 'Order of the Laurel',
+            description: 'Excellence in the <b>arts</b>.',
+            specialties: ['Calligraphy', 'Illumination'],
+            domain_id: 4,
+            domain_name: 'Peerage',
+        };
+        const arms = { id: 10, name: 'Award of Arms', description: '', specialties: null, domain_id: 5, domain_name: 'Armigerous' };
 
-    test('search results show award descriptions as text', () => {
-        controller.updateAwardDropdown([{ value: 9, text: 'Order of the Laurel - Peerage', award: searchAward() }]);
+        beforeEach(() => {
+            controller.element.insertAdjacentHTML('afterbegin', `
+                <select data-awards-rec-add-target="domainFilter">
+                    <option value="">All Domains</option><option value="4">Peerage</option><option value="5">Armigerous</option>
+                </select>
+                <input type="text" data-awards-rec-add-target="searchInput">
+                <div data-awards-rec-add-target="searchStatus"></div>
+            `);
+            controller.searchInputTarget = controller.element.querySelector('[data-awards-rec-add-target="searchInput"]');
+            controller.domainFilterTarget = controller.element.querySelector('[data-awards-rec-add-target="domainFilter"]');
+            controller.searchStatusTarget = controller.element.querySelector('[data-awards-rec-add-target="searchStatus"]');
+            controller.hasSearchInputTarget = true;
+            controller.hasDomainFilterTarget = true;
+            controller.hasSearchStatusTarget = true;
+            controller.allAwardsUrlValue = '/awards/awards/all-awards-for-search';
+            controller.allAwards = [arms, laurel];
+            controller.allAwardsFailed = false;
+            jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
+        });
 
-        const pane = controller.awardDescriptionsTarget.querySelector('[role="tabpanel"] p');
-        expect(pane.textContent).toBe('Excellence in the <b>arts</b>.');
-        expect(pane.querySelector('b')).toBeNull();
-    });
+        const tabs = () => Array.from(controller.awardDescriptionsTarget.querySelectorAll('[role="tab"]'));
+        const search = (text, domain = '') => {
+            controller.searchInputTarget.value = text;
+            controller.domainFilterTarget.value = domain;
+            controller.applyAwardFilters({ announce: true });
+        };
 
-    test.each([undefined, null, '', '   '])('search results without description %p show a placeholder', description => {
-        controller.updateAwardDropdown([{ value: 9, text: 'x', award: searchAward({ description }) }]);
+        test('with no filter, the Award dropdown lists every award and no result tabs appear', () => {
+            controller.applyAwardFilters();
 
-        const pane = controller.awardDescriptionsTarget.querySelector('[role="tabpanel"] p');
-        expect(pane.querySelector('em').textContent).toBe('No description available.');
-    });
+            expect(controller.awardTarget.options.map(option => option.value)).toEqual([10, 9]);
+            expect(controller.awardTarget.disabled).toBe(false);
+            expect(tabs()).toHaveLength(0);
+            expect(controller.awardDescriptionsTarget.textContent).toContain('Choose a domain or type part of an award name');
+        });
 
-    test('selecting a search result offers its specialties', () => {
-        jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
-        controller.updateAwardDropdown([{ value: 9, text: 'x', award: searchAward() }]);
-        const button = controller.awardDescriptionsTarget.querySelector('[data-award-id="9"]');
+        test('matching awards appear as accessible tabs with none selected', () => {
+            search('laur');
 
-        controller.selectAwardFromSearch({ preventDefault() {}, target: button });
+            expect(tabs()).toHaveLength(1);
+            const [tab] = tabs();
+            expect(tab.type).toBe('button');
+            expect(tab.getAttribute('aria-selected')).toBe('false');
+            expect(tab.classList.contains('active')).toBe(false);
+            const pane = document.getElementById(tab.getAttribute('aria-controls'));
+            expect(pane.getAttribute('aria-labelledby')).toBe(tab.id);
+            expect(pane.classList.contains('active')).toBe(false);
+            expect(controller.awardTarget.options.map(option => option.value)).toEqual([9]);
+            expect(controller.searchStatusTarget.textContent).toBe('1 award matches.');
+        });
 
-        expect(controller.awardTarget.value).toBe('9');
-        expect(controller.specialtyTarget.options.map(option => option.value)).toEqual(['Calligraphy', 'Illumination']);
-        expect(controller.specialtyTarget.disabled).toBe(false);
-        expect(controller.specialtyTarget.hidden).toBe(false);
-    });
+        test('search words can match the domain name, and the domain filter narrows results', () => {
+            search('peerage');
+            expect(tabs().map(tab => tab.textContent)).toEqual(['Order of the Laurel']);
 
-    test('loadAllAwards ignores the old cache that lacks specialties', async () => {
-        sessionStorage.setItem('kmp_all_awards_cache_v1', JSON.stringify([{ id: 1, name: 'Old', domain_id: 4, domain_name: 'Peerage' }]));
-        global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ awards: [searchAward()] }) });
-        jest.spyOn(controller, 'updateAwardListBySearch').mockImplementation(() => {});
-        controller.allAwardsUrlValue = '/awards/awards/all-awards-for-search';
+            search('', '5');
+            expect(tabs().map(tab => tab.textContent)).toEqual(['Award of Arms']);
+            expect(controller.searchStatusTarget.textContent).toBe('1 award matches.');
+        });
 
-        controller.loadAllAwards();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        test('descriptions render as text, with a placeholder when missing', () => {
+            search('o');
 
-        expect(global.fetch).toHaveBeenCalled();
-        expect(sessionStorage.getItem('kmp_all_awards_cache_v1')).toBeNull();
-        expect(JSON.parse(sessionStorage.getItem('kmp_all_awards_cache_v2'))[0].specialties).toEqual(['Calligraphy', 'Illumination']);
-        sessionStorage.clear();
+            const panes = controller.awardDescriptionsTarget.querySelectorAll('[role="tabpanel"] p');
+            expect(panes[0].querySelector('em').textContent).toBe('No description available.');
+            expect(panes[1].textContent).toBe('Excellence in the <b>arts</b>.');
+            expect(panes[1].querySelector('b')).toBeNull();
+        });
+
+        test('selecting a result sets the award, offers its specialties, and leaves the filters alone', () => {
+            const hidden = document.createElement('input');
+            controller.hiddenDomainIdTarget = hidden;
+            controller.hasHiddenDomainIdTarget = true;
+            search('laur');
+
+            controller.selectAwardFromSearch({ preventDefault() {}, target: tabs()[0] });
+
+            expect(controller.awardTarget.value).toBe('9');
+            expect(hidden.value).toBe('4');
+            expect(controller.domainFilterTarget.value).toBe('');
+            expect(controller.specialtyTarget.options.map(option => option.value)).toEqual(['Calligraphy', 'Illumination']);
+            expect(controller.specialtyTarget.hidden).toBe(false);
+            expect(controller.updateGatherings).toHaveBeenCalledTimes(1);
+            expect(controller.searchStatusTarget.textContent).toBe('Order of the Laurel selected.');
+        });
+
+        test('a selection stays while it still matches and clears when filtered out', () => {
+            search('laur');
+            controller.selectAwardFromSearch({ preventDefault() {}, target: tabs()[0] });
+
+            search('order');
+            expect(controller.awardTarget.value).toBe('9');
+            expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
+            expect(document.getElementById('award_9').classList.contains('active')).toBe(true);
+
+            search('arms');
+            expect(controller.awardTarget.value).toBe('');
+            expect(controller.specialtyTarget.hidden).toBe(true);
+            expect(controller.specialtyTarget.disabled).toBe(true);
+        });
+
+        test('no matches shows a message, disables the Award dropdown, and announces it', () => {
+            search('zzz');
+
+            expect(controller.awardDescriptionsTarget.textContent).toBe('No awards match your search.');
+            expect(controller.awardTarget.disabled).toBe(true);
+            expect(controller.searchStatusTarget.textContent).toBe('No awards match your search.');
+        });
+
+        test('typing filters after a short pause', () => {
+            jest.useFakeTimers();
+            try {
+                controller.searchInputTarget.value = 'laur';
+                controller.onSearchInput();
+                expect(tabs()).toHaveLength(0);
+                jest.advanceTimersByTime(200);
+                expect(tabs()).toHaveLength(1);
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('Enter in the search box does not submit the form', () => {
+            const event = { preventDefault: jest.fn() };
+            controller.preventSubmit(event);
+            expect(event.preventDefault).toHaveBeenCalled();
+        });
+
+        test('clearing resets both filters and returns focus to the search box', () => {
+            search('laur', '4');
+
+            controller.clearSearch({ preventDefault() {} });
+
+            expect(controller.searchInputTarget.value).toBe('');
+            expect(controller.domainFilterTarget.value).toBe('');
+            expect(document.activeElement).toBe(controller.searchInputTarget);
+            expect(tabs()).toHaveLength(0);
+            expect(controller.searchStatusTarget.textContent).toBe('Search cleared.');
+        });
+
+        test('the award list is fetched once and applied when it arrives', async () => {
+            controller.allAwards = null;
+            controller.allAwardsRequest = null;
+            global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ awards: [laurel] }) });
+
+            controller.loadAllAwards();
+            await controller.loadAllAwards();
+
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+            expect(controller.awardTarget.options.map(option => option.value)).toEqual([9]);
+        });
+
+        test('if the award list fails, a chosen domain loads through the per-domain endpoint', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            const perDomain = jest.spyOn(controller, 'populateAwardDescriptions').mockImplementation(() => {});
+            controller.allAwards = null;
+            controller.allAwardsRequest = null;
+            global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+
+            await controller.loadAllAwards();
+            expect(controller.awardDescriptionsTarget.textContent).toContain('Award search is unavailable right now');
+
+            controller.domainFilterTarget.value = '4';
+            controller.onDomainFilterChange();
+            expect(perDomain).toHaveBeenCalledWith({ target: { value: '4' } });
+        });
+
+        test('the Award dropdown is filled if it connects after the list loads', () => {
+            controller.acConnected({ detail: { awardsRecAddTarget: 'award' } });
+
+            expect(controller.awardTarget.disabled).toBe(false);
+            expect(controller.awardTarget.options).toHaveLength(2);
+        });
+
+        test('disconnect cancels a pending search', () => {
+            jest.useFakeTimers();
+            try {
+                const apply = jest.spyOn(controller, 'applyAwardFilters');
+                controller.onSearchInput();
+                controller.disconnect();
+                jest.advanceTimersByTime(200);
+                expect(apply).not.toHaveBeenCalled();
+            } finally {
+                jest.useRealTimers();
+            }
+        });
     });
 });
