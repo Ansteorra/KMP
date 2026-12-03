@@ -154,6 +154,11 @@
     "preferred": "tabler:adjustments-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:adjustments-flame": {
+    "id": "adjustments-flame",
+    "preferred": "tabler:adjustments-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:adjustments-heart": {
     "id": "adjustments-heart",
     "preferred": "tabler:adjustments-heart",
@@ -162,6 +167,11 @@
   "tabler:adjustments-horizontal": {
     "id": "adjustments-horizontal",
     "preferred": "tabler:adjustments-horizontal",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:adjustments-key": {
+    "id": "adjustments-key",
+    "preferred": "tabler:adjustments-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:adjustments-minus": {
@@ -489,9 +499,9 @@
     "preferred": "tabler:align-center",
     "reason": "Distinct outline concept retained"
   },
-  "tabler:align-justified": {
-    "id": "align-justified",
-    "preferred": "tabler:align-justified",
+  "tabler:align-center-justified": {
+    "id": "align-center-justified",
+    "preferred": "tabler:align-center-justified",
     "reason": "Distinct outline concept retained"
   },
   "tabler:align-left": {
@@ -504,6 +514,14 @@
     "preferred": "tabler:align-left-2",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:align-left-justified": {
+    "id": "align-justified",
+    "preferred": "tabler:align-left-justified",
+    "reason": "Tabler 3.54 renamed align-justified; keeps the stable ID",
+    "aliases": [
+      "tabler:align-justified"
+    ]
+  },
   "tabler:align-right": {
     "id": "align-right",
     "preferred": "tabler:align-right",
@@ -512,6 +530,11 @@
   "tabler:align-right-2": {
     "id": "align-right-2",
     "preferred": "tabler:align-right-2",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:align-right-justified": {
+    "id": "align-right-justified",
+    "preferred": "tabler:align-right-justified",
     "reason": "Distinct outline concept retained"
   },
   "tabler:alpha": {
@@ -1244,9 +1267,19 @@
     "preferred": "tabler:arrow-move-down",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:arrow-move-down-x": {
+    "id": "arrow-move-down-x",
+    "preferred": "tabler:arrow-move-down-x",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:arrow-move-left": {
     "id": "arrow-move-left",
     "preferred": "tabler:arrow-move-left",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:arrow-move-left-x": {
+    "id": "arrow-move-left-x",
+    "preferred": "tabler:arrow-move-left-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:arrow-move-right": {
@@ -1254,9 +1287,19 @@
     "preferred": "tabler:arrow-move-right",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:arrow-move-right-x": {
+    "id": "arrow-move-right-x",
+    "preferred": "tabler:arrow-move-right-x",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:arrow-move-up": {
     "id": "arrow-move-up",
     "preferred": "tabler:arrow-move-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:arrow-move-up-x": {
+    "id": "arrow-move-up-x",
+    "preferred": "tabler:arrow-move-up-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:arrow-narrow-down": {
@@ -2209,9 +2252,19 @@
     "preferred": "tabler:basket-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:basket-flame": {
+    "id": "basket-flame",
+    "preferred": "tabler:basket-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:basket-heart": {
     "id": "basket-heart",
     "preferred": "tabler:basket-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:basket-key": {
+    "id": "basket-key",
+    "preferred": "tabler:basket-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:basket-minus": {
@@ -2252,6 +2305,11 @@
   "tabler:basket-share": {
     "id": "basket-share",
     "preferred": "tabler:basket-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:basket-spark": {
+    "id": "basket-spark",
+    "preferred": "tabler:basket-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:basket-star": {
@@ -2424,6 +2482,11 @@
     "preferred": "tabler:bed-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:bed-pin": {
+    "id": "bed-pin",
+    "preferred": "tabler:bed-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:beer": {
     "id": "beer",
     "preferred": "tabler:beer",
@@ -2479,9 +2542,19 @@
     "preferred": "tabler:bell-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:bell-flame": {
+    "id": "bell-flame",
+    "preferred": "tabler:bell-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:bell-heart": {
     "id": "bell-heart",
     "preferred": "tabler:bell-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bell-key": {
+    "id": "bell-key",
+    "preferred": "tabler:bell-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:bell-minus": {
@@ -2539,6 +2612,11 @@
     "preferred": "tabler:bell-share",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:bell-spark": {
+    "id": "bell-spark",
+    "preferred": "tabler:bell-spark",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:bell-star": {
     "id": "bell-star",
     "preferred": "tabler:bell-star",
@@ -2577,6 +2655,11 @@
   "tabler:bike-off": {
     "id": "bike-off",
     "preferred": "tabler:bike-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bike-pin": {
+    "id": "bike-pin",
+    "preferred": "tabler:bike-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:binary": {
@@ -2799,9 +2882,54 @@
     "preferred": "tabler:bookmark-ai",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:bookmark-bolt": {
+    "id": "bookmark-bolt",
+    "preferred": "tabler:bookmark-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-cancel": {
+    "id": "bookmark-cancel",
+    "preferred": "tabler:bookmark-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-check": {
+    "id": "bookmark-check",
+    "preferred": "tabler:bookmark-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-code": {
+    "id": "bookmark-code",
+    "preferred": "tabler:bookmark-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-cog": {
+    "id": "bookmark-cog",
+    "preferred": "tabler:bookmark-cog",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-dollar": {
+    "id": "bookmark-dollar",
+    "preferred": "tabler:bookmark-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-down": {
+    "id": "bookmark-down",
+    "preferred": "tabler:bookmark-down",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:bookmark-edit": {
     "id": "bookmark-edit",
     "preferred": "tabler:bookmark-edit",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-exclamation": {
+    "id": "bookmark-exclamation",
+    "preferred": "tabler:bookmark-exclamation",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-heart": {
+    "id": "bookmark-heart",
+    "preferred": "tabler:bookmark-heart",
     "reason": "Distinct outline concept retained"
   },
   "tabler:bookmark-minus": {
@@ -2814,6 +2942,16 @@
     "preferred": "tabler:bookmark-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:bookmark-pause": {
+    "id": "bookmark-pause",
+    "preferred": "tabler:bookmark-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-pin": {
+    "id": "bookmark-pin",
+    "preferred": "tabler:bookmark-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:bookmark-plus": {
     "id": "bookmark-plus",
     "preferred": "tabler:bookmark-plus",
@@ -2823,6 +2961,31 @@
     "id": "bookmark-question",
     "preferred": "tabler:bookmark-question",
     "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-search": {
+    "id": "bookmark-search",
+    "preferred": "tabler:bookmark-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-share": {
+    "id": "bookmark-share",
+    "preferred": "tabler:bookmark-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-star": {
+    "id": "bookmark-star",
+    "preferred": "tabler:bookmark-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-up": {
+    "id": "bookmark-up",
+    "preferred": "tabler:bookmark-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bookmark-x": {
+    "id": "bookmark-x-outline",
+    "preferred": "tabler:bookmark-x",
+    "reason": "Distinct Tabler outline drawing; Hugeicons keeps the existing ID"
   },
   "tabler:bookmarks": {
     "id": "bookmarks",
@@ -3203,6 +3366,16 @@
     "id": "brain",
     "preferred": "tabler:brain",
     "reason": "Distinct outline concept retained"
+  },
+  "tabler:brain-ai": {
+    "id": "brain-ai",
+    "preferred": "tabler:brain-ai",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:brain-circuit": {
+    "id": "brain-circuit-outline",
+    "preferred": "tabler:brain-circuit",
+    "reason": "Distinct Tabler outline drawing; Hugeicons keeps the existing ID"
   },
   "tabler:brand-4chan": {
     "id": "brand-4chan",
@@ -5119,6 +5292,11 @@
     "preferred": "tabler:briefcase-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:briefcase-pin": {
+    "id": "briefcase-pin",
+    "preferred": "tabler:briefcase-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:brightness": {
     "id": "brightness",
     "preferred": "tabler:brightness",
@@ -5294,6 +5472,11 @@
     "preferred": "tabler:building-bank",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-bolt": {
+    "id": "building-bolt",
+    "preferred": "tabler:building-bolt",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-bridge": {
     "id": "building-bridge",
     "preferred": "tabler:building-bridge",
@@ -5314,6 +5497,11 @@
     "preferred": "tabler:building-burj-al-arab",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-cancel": {
+    "id": "building-cancel",
+    "preferred": "tabler:building-cancel",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-carousel": {
     "id": "building-carousel",
     "preferred": "tabler:building-carousel",
@@ -5324,6 +5512,11 @@
     "preferred": "tabler:building-castle",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-check": {
+    "id": "building-check",
+    "preferred": "tabler:building-check",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-church": {
     "id": "building-church",
     "preferred": "tabler:building-church",
@@ -5332,6 +5525,11 @@
   "tabler:building-circus": {
     "id": "building-circus",
     "preferred": "tabler:building-circus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-code": {
+    "id": "building-code",
+    "preferred": "tabler:building-code",
     "reason": "Distinct outline concept retained"
   },
   "tabler:building-cog": {
@@ -5349,6 +5547,16 @@
     "preferred": "tabler:building-cottage",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-dollar": {
+    "id": "building-dollar",
+    "preferred": "tabler:building-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-down": {
+    "id": "building-down",
+    "preferred": "tabler:building-down",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-eiffel-tower": {
     "id": "building-eiffel-tower",
     "preferred": "tabler:building-eiffel-tower",
@@ -5357,6 +5565,11 @@
   "tabler:building-estate": {
     "id": "building-estate",
     "preferred": "tabler:building-estate",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-exclamation": {
+    "id": "building-exclamation",
+    "preferred": "tabler:building-exclamation",
     "reason": "Distinct outline concept retained"
   },
   "tabler:building-factory": {
@@ -5374,9 +5587,19 @@
     "preferred": "tabler:building-fortress",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-heart": {
+    "id": "building-heart",
+    "preferred": "tabler:building-heart",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-hospital": {
     "id": "building-hospital",
     "preferred": "tabler:building-hospital",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-hospital-pin": {
+    "id": "building-hospital-pin",
+    "preferred": "tabler:building-hospital-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:building-lighthouse": {
@@ -5404,14 +5627,39 @@
     "preferred": "tabler:building-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-pause": {
+    "id": "building-pause",
+    "preferred": "tabler:building-pause",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-pavilion": {
     "id": "building-pavilion",
     "preferred": "tabler:building-pavilion",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-pin": {
+    "id": "building-pin",
+    "preferred": "tabler:building-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-plus": {
     "id": "building-plus",
     "preferred": "tabler:building-plus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-question": {
+    "id": "building-question",
+    "preferred": "tabler:building-question",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-search": {
+    "id": "building-search",
+    "preferred": "tabler:building-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-share": {
+    "id": "building-share",
+    "preferred": "tabler:building-share",
     "reason": "Distinct outline concept retained"
   },
   "tabler:building-skyscraper": {
@@ -5424,14 +5672,29 @@
     "preferred": "tabler:building-stadium",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-star": {
+    "id": "building-star",
+    "preferred": "tabler:building-star",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-store": {
     "id": "building-store",
     "preferred": "tabler:building-store",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:building-store-pin": {
+    "id": "building-store-pin",
+    "preferred": "tabler:building-store-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:building-tunnel": {
     "id": "building-tunnel",
     "preferred": "tabler:building-tunnel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-up": {
+    "id": "building-up",
+    "preferred": "tabler:building-up",
     "reason": "Distinct outline concept retained"
   },
   "tabler:building-warehouse": {
@@ -5442,6 +5705,11 @@
   "tabler:building-wind-turbine": {
     "id": "building-wind-turbine",
     "preferred": "tabler:building-wind-turbine",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:building-x": {
+    "id": "building-x",
+    "preferred": "tabler:building-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:buildings": {
@@ -5477,6 +5745,11 @@
   "tabler:bus-off": {
     "id": "bus-off",
     "preferred": "tabler:bus-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:bus-pin": {
+    "id": "bus-pin",
+    "preferred": "tabler:bus-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:bus-stop": {
@@ -5594,9 +5867,19 @@
     "preferred": "tabler:calendar-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:calendar-flame": {
+    "id": "calendar-flame",
+    "preferred": "tabler:calendar-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:calendar-heart": {
     "id": "calendar-heart",
     "preferred": "tabler:calendar-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:calendar-key": {
+    "id": "calendar-key",
+    "preferred": "tabler:calendar-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:calendar-minus": {
@@ -5657,6 +5940,11 @@
   "tabler:calendar-smile": {
     "id": "calendar-smile",
     "preferred": "tabler:calendar-smile",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:calendar-spark": {
+    "id": "calendar-spark",
+    "preferred": "tabler:calendar-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:calendar-star": {
@@ -5749,9 +6037,19 @@
     "preferred": "tabler:camera-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:camera-flame": {
+    "id": "camera-flame",
+    "preferred": "tabler:camera-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:camera-heart": {
     "id": "camera-heart",
     "preferred": "tabler:camera-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:camera-key": {
+    "id": "camera-key",
+    "preferred": "tabler:camera-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:camera-minus": {
@@ -5979,6 +6277,11 @@
     "preferred": "tabler:car-off-road",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:car-pin": {
+    "id": "car-pin",
+    "preferred": "tabler:car-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:car-suspension": {
     "id": "car-suspension",
     "preferred": "tabler:car-suspension",
@@ -6079,9 +6382,49 @@
     "preferred": "tabler:cash-banknote",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:cash-banknote-bolt": {
+    "id": "cash-banknote-bolt",
+    "preferred": "tabler:cash-banknote-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-cancel": {
+    "id": "cash-banknote-cancel",
+    "preferred": "tabler:cash-banknote-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-check": {
+    "id": "cash-banknote-check",
+    "preferred": "tabler:cash-banknote-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-code": {
+    "id": "cash-banknote-code",
+    "preferred": "tabler:cash-banknote-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-cog": {
+    "id": "cash-banknote-cog",
+    "preferred": "tabler:cash-banknote-cog",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-dollar": {
+    "id": "cash-banknote-dollar",
+    "preferred": "tabler:cash-banknote-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-down": {
+    "id": "cash-banknote-down",
+    "preferred": "tabler:cash-banknote-down",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:cash-banknote-edit": {
     "id": "cash-banknote-edit",
     "preferred": "tabler:cash-banknote-edit",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-exclamation": {
+    "id": "cash-banknote-exclamation",
+    "preferred": "tabler:cash-banknote-exclamation",
     "reason": "Distinct outline concept retained"
   },
   "tabler:cash-banknote-heart": {
@@ -6109,9 +6452,74 @@
     "preferred": "tabler:cash-banknote-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:cash-banknote-pause": {
+    "id": "cash-banknote-pause",
+    "preferred": "tabler:cash-banknote-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-pin": {
+    "id": "cash-banknote-pin",
+    "preferred": "tabler:cash-banknote-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:cash-banknote-plus": {
     "id": "cash-banknote-plus",
     "preferred": "tabler:cash-banknote-plus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-question": {
+    "id": "cash-banknote-question",
+    "preferred": "tabler:cash-banknote-question",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-search": {
+    "id": "cash-banknote-search",
+    "preferred": "tabler:cash-banknote-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-share": {
+    "id": "cash-banknote-share",
+    "preferred": "tabler:cash-banknote-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-star": {
+    "id": "cash-banknote-star",
+    "preferred": "tabler:cash-banknote-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-up": {
+    "id": "cash-banknote-up",
+    "preferred": "tabler:cash-banknote-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-banknote-x": {
+    "id": "cash-banknote-x",
+    "preferred": "tabler:cash-banknote-x",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-bolt": {
+    "id": "cash-bolt",
+    "preferred": "tabler:cash-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-cancel": {
+    "id": "cash-cancel",
+    "preferred": "tabler:cash-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-check": {
+    "id": "cash-check",
+    "preferred": "tabler:cash-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-code": {
+    "id": "cash-code",
+    "preferred": "tabler:cash-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-cog": {
+    "id": "cash-cog",
+    "preferred": "tabler:cash-cog",
     "reason": "Distinct outline concept retained"
   },
   "tabler:cash-coin": {
@@ -6119,9 +6527,24 @@
     "preferred": "tabler:cash-coin",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:cash-dollar": {
+    "id": "cash-dollar",
+    "preferred": "tabler:cash-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-down": {
+    "id": "cash-down",
+    "preferred": "tabler:cash-down",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:cash-edit": {
     "id": "cash-edit",
     "preferred": "tabler:cash-edit",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-exclamation": {
+    "id": "cash-exclamation",
+    "preferred": "tabler:cash-exclamation",
     "reason": "Distinct outline concept retained"
   },
   "tabler:cash-heart": {
@@ -6149,14 +6572,54 @@
     "preferred": "tabler:cash-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:cash-pause": {
+    "id": "cash-pause",
+    "preferred": "tabler:cash-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-pin": {
+    "id": "cash-pin",
+    "preferred": "tabler:cash-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:cash-plus": {
     "id": "cash-plus",
     "preferred": "tabler:cash-plus",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:cash-question": {
+    "id": "cash-question",
+    "preferred": "tabler:cash-question",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:cash-register": {
     "id": "cash-register",
     "preferred": "tabler:cash-register",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-search": {
+    "id": "cash-search",
+    "preferred": "tabler:cash-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-share": {
+    "id": "cash-share",
+    "preferred": "tabler:cash-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-star": {
+    "id": "cash-star",
+    "preferred": "tabler:cash-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-up": {
+    "id": "cash-up",
+    "preferred": "tabler:cash-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cash-x": {
+    "id": "cash-x",
+    "preferred": "tabler:cash-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:cast": {
@@ -6398,6 +6861,11 @@
     "id": "chart-funnel",
     "preferred": "tabler:chart-funnel",
     "reason": "Distinct outline concept retained"
+  },
+  "tabler:chart-gantt": {
+    "id": "chart-gantt-outline",
+    "preferred": "tabler:chart-gantt",
+    "reason": "Distinct Tabler outline drawing; Hugeicons keeps the existing ID"
   },
   "tabler:chart-grid-dots": {
     "id": "chart-grid-dots",
@@ -7719,6 +8187,11 @@
     "preferred": "tabler:clock-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:clock-flame": {
+    "id": "clock-flame",
+    "preferred": "tabler:clock-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:clock-heart": {
     "id": "clock-heart",
     "preferred": "tabler:clock-heart",
@@ -7784,6 +8257,11 @@
     "preferred": "tabler:clock-hour-9",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:clock-key": {
+    "id": "clock-key",
+    "preferred": "tabler:clock-key",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:clock-minus": {
     "id": "clock-minus",
     "preferred": "tabler:clock-minus",
@@ -7837,6 +8315,11 @@
   "tabler:clock-shield": {
     "id": "clock-shield",
     "preferred": "tabler:clock-shield",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:clock-spark": {
+    "id": "clock-spark",
+    "preferred": "tabler:clock-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:clock-star": {
@@ -7934,6 +8417,11 @@
     "preferred": "tabler:cloud-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:cloud-flame": {
+    "id": "cloud-flame",
+    "preferred": "tabler:cloud-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:cloud-fog": {
     "id": "cloud-fog",
     "preferred": "tabler:cloud-fog",
@@ -7942,6 +8430,11 @@
   "tabler:cloud-heart": {
     "id": "cloud-heart",
     "preferred": "tabler:cloud-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cloud-key": {
+    "id": "cloud-key",
+    "preferred": "tabler:cloud-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:cloud-lock": {
@@ -8007,6 +8500,11 @@
   "tabler:cloud-snow": {
     "id": "cloud-snow",
     "preferred": "tabler:cloud-snow",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:cloud-spark": {
+    "id": "cloud-spark",
+    "preferred": "tabler:cloud-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:cloud-star": {
@@ -8122,6 +8620,11 @@
   "tabler:coffee-off": {
     "id": "coffee-off",
     "preferred": "tabler:coffee-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:coffee-pin": {
+    "id": "coffee-pin",
+    "preferred": "tabler:coffee-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:coffin": {
@@ -8244,9 +8747,19 @@
     "preferred": "tabler:columns-3",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:columns-balanced": {
+    "id": "columns-balanced",
+    "preferred": "tabler:columns-balanced",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:columns-off": {
     "id": "columns-off",
     "preferred": "tabler:columns-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:columns-unbalanced": {
+    "id": "columns-unbalanced",
+    "preferred": "tabler:columns-unbalanced",
     "reason": "Distinct outline concept retained"
   },
   "tabler:comet": {
@@ -9159,6 +9672,26 @@
     "preferred": "tabler:database",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:database-bolt": {
+    "id": "database-bolt",
+    "preferred": "tabler:database-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-cancel": {
+    "id": "database-cancel",
+    "preferred": "tabler:database-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-check": {
+    "id": "database-check",
+    "preferred": "tabler:database-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-code": {
+    "id": "database-code",
+    "preferred": "tabler:database-code",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:database-cog": {
     "id": "database-cog",
     "preferred": "tabler:database-cog",
@@ -9167,6 +9700,11 @@
   "tabler:database-dollar": {
     "id": "database-dollar",
     "preferred": "tabler:database-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-down": {
+    "id": "database-down",
+    "preferred": "tabler:database-down",
     "reason": "Distinct outline concept retained"
   },
   "tabler:database-edit": {
@@ -9209,9 +9747,24 @@
     "preferred": "tabler:database-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:database-pause": {
+    "id": "database-pause",
+    "preferred": "tabler:database-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-pin": {
+    "id": "database-pin",
+    "preferred": "tabler:database-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:database-plus": {
     "id": "database-plus",
     "preferred": "tabler:database-plus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-question": {
+    "id": "database-question",
+    "preferred": "tabler:database-question",
     "reason": "Distinct outline concept retained"
   },
   "tabler:database-search": {
@@ -9232,6 +9785,11 @@
   "tabler:database-star": {
     "id": "database-star",
     "preferred": "tabler:database-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:database-up": {
+    "id": "database-up",
+    "preferred": "tabler:database-up",
     "reason": "Distinct outline concept retained"
   },
   "tabler:database-x": {
@@ -9414,9 +9972,19 @@
     "preferred": "tabler:device-desktop-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-desktop-flame": {
+    "id": "device-desktop-flame",
+    "preferred": "tabler:device-desktop-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-desktop-heart": {
     "id": "device-desktop-heart",
     "preferred": "tabler:device-desktop-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-desktop-key": {
+    "id": "device-desktop-key",
+    "preferred": "tabler:device-desktop-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-desktop-minus": {
@@ -9457,6 +10025,11 @@
   "tabler:device-desktop-share": {
     "id": "device-desktop-share",
     "preferred": "tabler:device-desktop-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-desktop-spark": {
+    "id": "device-desktop-spark",
+    "preferred": "tabler:device-desktop-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-desktop-star": {
@@ -9544,9 +10117,19 @@
     "preferred": "tabler:device-imac-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-imac-flame": {
+    "id": "device-imac-flame",
+    "preferred": "tabler:device-imac-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-imac-heart": {
     "id": "device-imac-heart",
     "preferred": "tabler:device-imac-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-imac-key": {
+    "id": "device-imac-key",
+    "preferred": "tabler:device-imac-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-imac-minus": {
@@ -9587,6 +10170,11 @@
   "tabler:device-imac-share": {
     "id": "device-imac-share",
     "preferred": "tabler:device-imac-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-imac-spark": {
+    "id": "device-imac-spark",
+    "preferred": "tabler:device-imac-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-imac-star": {
@@ -9649,6 +10237,11 @@
     "preferred": "tabler:device-ipad-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-ipad-flame": {
+    "id": "device-ipad-flame",
+    "preferred": "tabler:device-ipad-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-ipad-heart": {
     "id": "device-ipad-heart",
     "preferred": "tabler:device-ipad-heart",
@@ -9699,9 +10292,19 @@
     "preferred": "tabler:device-ipad-horizontal-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-ipad-horizontal-flame": {
+    "id": "device-ipad-horizontal-flame",
+    "preferred": "tabler:device-ipad-horizontal-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-ipad-horizontal-heart": {
     "id": "device-ipad-horizontal-heart",
     "preferred": "tabler:device-ipad-horizontal-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-ipad-horizontal-key": {
+    "id": "device-ipad-horizontal-key",
+    "preferred": "tabler:device-ipad-horizontal-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-ipad-horizontal-minus": {
@@ -9744,6 +10347,11 @@
     "preferred": "tabler:device-ipad-horizontal-share",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-ipad-horizontal-spark": {
+    "id": "device-ipad-horizontal-spark",
+    "preferred": "tabler:device-ipad-horizontal-spark",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-ipad-horizontal-star": {
     "id": "device-ipad-horizontal-star",
     "preferred": "tabler:device-ipad-horizontal-star",
@@ -9757,6 +10365,11 @@
   "tabler:device-ipad-horizontal-x": {
     "id": "device-ipad-horizontal-x",
     "preferred": "tabler:device-ipad-horizontal-x",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-ipad-key": {
+    "id": "device-ipad-key",
+    "preferred": "tabler:device-ipad-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-ipad-minus": {
@@ -9797,6 +10410,11 @@
   "tabler:device-ipad-share": {
     "id": "device-ipad-share",
     "preferred": "tabler:device-ipad-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-ipad-spark": {
+    "id": "device-ipad-spark",
+    "preferred": "tabler:device-ipad-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-ipad-star": {
@@ -9879,9 +10497,19 @@
     "preferred": "tabler:device-mobile-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-mobile-flame": {
+    "id": "device-mobile-flame",
+    "preferred": "tabler:device-mobile-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-mobile-heart": {
     "id": "device-mobile-heart",
     "preferred": "tabler:device-mobile-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-mobile-key": {
+    "id": "device-mobile-key",
+    "preferred": "tabler:device-mobile-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-mobile-message": {
@@ -9932,6 +10560,11 @@
   "tabler:device-mobile-share": {
     "id": "device-mobile-share",
     "preferred": "tabler:device-mobile-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-mobile-spark": {
+    "id": "device-mobile-spark",
+    "preferred": "tabler:device-mobile-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-mobile-star": {
@@ -10059,9 +10692,19 @@
     "preferred": "tabler:device-tablet-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-tablet-flame": {
+    "id": "device-tablet-flame",
+    "preferred": "tabler:device-tablet-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-tablet-heart": {
     "id": "device-tablet-heart",
     "preferred": "tabler:device-tablet-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-tablet-key": {
+    "id": "device-tablet-key",
+    "preferred": "tabler:device-tablet-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-tablet-minus": {
@@ -10102,6 +10745,11 @@
   "tabler:device-tablet-share": {
     "id": "device-tablet-share",
     "preferred": "tabler:device-tablet-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-tablet-spark": {
+    "id": "device-tablet-spark",
+    "preferred": "tabler:device-tablet-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-tablet-star": {
@@ -10199,9 +10847,19 @@
     "preferred": "tabler:device-watch-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:device-watch-flame": {
+    "id": "device-watch-flame",
+    "preferred": "tabler:device-watch-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:device-watch-heart": {
     "id": "device-watch-heart",
     "preferred": "tabler:device-watch-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-watch-key": {
+    "id": "device-watch-key",
+    "preferred": "tabler:device-watch-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-watch-minus": {
@@ -10242,6 +10900,11 @@
   "tabler:device-watch-share": {
     "id": "device-watch-share",
     "preferred": "tabler:device-watch-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:device-watch-spark": {
+    "id": "device-watch-spark",
+    "preferred": "tabler:device-watch-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:device-watch-star": {
@@ -10324,9 +10987,19 @@
     "preferred": "tabler:devices-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:devices-flame": {
+    "id": "devices-flame",
+    "preferred": "tabler:devices-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:devices-heart": {
     "id": "devices-heart",
     "preferred": "tabler:devices-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:devices-key": {
+    "id": "devices-key",
+    "preferred": "tabler:devices-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:devices-minus": {
@@ -10377,6 +11050,11 @@
   "tabler:devices-share": {
     "id": "devices-share",
     "preferred": "tabler:devices-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:devices-spark": {
+    "id": "devices-spark",
+    "preferred": "tabler:devices-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:devices-star": {
@@ -10664,6 +11342,11 @@
     "preferred": "tabler:dragon",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:drawbar-trailer": {
+    "id": "drawbar-trailer",
+    "preferred": "tabler:drawbar-trailer",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:drone": {
     "id": "drone",
     "preferred": "tabler:drone",
@@ -10724,6 +11407,11 @@
     "preferred": "tabler:droplet-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:droplet-flame": {
+    "id": "droplet-flame",
+    "preferred": "tabler:droplet-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:droplet-half": {
     "id": "droplet-half",
     "preferred": "tabler:droplet-half",
@@ -10737,6 +11425,11 @@
   "tabler:droplet-heart": {
     "id": "droplet-heart",
     "preferred": "tabler:droplet-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:droplet-key": {
+    "id": "droplet-key",
+    "preferred": "tabler:droplet-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:droplet-minus": {
@@ -10777,6 +11470,11 @@
   "tabler:droplet-share": {
     "id": "droplet-share",
     "preferred": "tabler:droplet-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:droplet-spark": {
+    "id": "droplet-spark",
+    "preferred": "tabler:droplet-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:droplet-star": {
@@ -11174,9 +11872,19 @@
     "preferred": "tabler:eye-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:eye-flame": {
+    "id": "eye-flame",
+    "preferred": "tabler:eye-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:eye-heart": {
     "id": "eye-heart",
     "preferred": "tabler:eye-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:eye-key": {
+    "id": "eye-key",
+    "preferred": "tabler:eye-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:eye-minus": {
@@ -11639,6 +12347,86 @@
     "preferred": "tabler:file-text-ai",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:file-text-bolt": {
+    "id": "file-text-bolt",
+    "preferred": "tabler:file-text-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-cancel": {
+    "id": "file-text-cancel",
+    "preferred": "tabler:file-text-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-check": {
+    "id": "file-text-check",
+    "preferred": "tabler:file-text-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-code": {
+    "id": "file-text-code",
+    "preferred": "tabler:file-text-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-cog": {
+    "id": "file-text-cog",
+    "preferred": "tabler:file-text-cog",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-dollar": {
+    "id": "file-text-dollar",
+    "preferred": "tabler:file-text-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-down": {
+    "id": "file-text-down",
+    "preferred": "tabler:file-text-down",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-exclamation": {
+    "id": "file-text-exclamation",
+    "preferred": "tabler:file-text-exclamation",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-heart": {
+    "id": "file-text-heart",
+    "preferred": "tabler:file-text-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-minus": {
+    "id": "file-text-minus",
+    "preferred": "tabler:file-text-minus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-pause": {
+    "id": "file-text-pause",
+    "preferred": "tabler:file-text-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-pin": {
+    "id": "file-text-pin",
+    "preferred": "tabler:file-text-pin",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-plus": {
+    "id": "file-text-plus",
+    "preferred": "tabler:file-text-plus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-question": {
+    "id": "file-text-question",
+    "preferred": "tabler:file-text-question",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-search": {
+    "id": "file-text-search",
+    "preferred": "tabler:file-text-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-share": {
+    "id": "file-text-share",
+    "preferred": "tabler:file-text-share",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:file-text-shield": {
     "id": "file-text-shield",
     "preferred": "tabler:file-text-shield",
@@ -11647,6 +12435,21 @@
   "tabler:file-text-spark": {
     "id": "file-text-spark",
     "preferred": "tabler:file-text-spark",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-star": {
+    "id": "file-text-star",
+    "preferred": "tabler:file-text-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-up": {
+    "id": "file-text-up",
+    "preferred": "tabler:file-text-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:file-text-x": {
+    "id": "file-text-x",
+    "preferred": "tabler:file-text-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:file-time": {
@@ -11874,6 +12677,16 @@
     "preferred": "tabler:filter-2-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:filter-2-flame": {
+    "id": "filter-2-flame",
+    "preferred": "tabler:filter-2-flame",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:filter-2-key": {
+    "id": "filter-2-key",
+    "preferred": "tabler:filter-2-key",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:filter-2-minus": {
     "id": "filter-2-minus",
     "preferred": "tabler:filter-2-minus",
@@ -11974,9 +12787,19 @@
     "preferred": "tabler:filter-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:filter-flame": {
+    "id": "filter-flame",
+    "preferred": "tabler:filter-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:filter-heart": {
     "id": "filter-heart",
     "preferred": "tabler:filter-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:filter-key": {
+    "id": "filter-key",
+    "preferred": "tabler:filter-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:filter-minus": {
@@ -12199,9 +13022,19 @@
     "preferred": "tabler:flag-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:flag-flame": {
+    "id": "flag-flame",
+    "preferred": "tabler:flag-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:flag-heart": {
     "id": "flag-heart",
     "preferred": "tabler:flag-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:flag-key": {
+    "id": "flag-key",
+    "preferred": "tabler:flag-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:flag-minus": {
@@ -12394,6 +13227,11 @@
     "preferred": "tabler:folder-ai",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:folder-arrow-right": {
+    "id": "folder-arrow-right",
+    "preferred": "tabler:folder-arrow-right",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:folder-bolt": {
     "id": "folder-bolt",
     "preferred": "tabler:folder-bolt",
@@ -12434,10 +13272,20 @@
     "preferred": "tabler:folder-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:folder-flame": {
+    "id": "folder-flame",
+    "preferred": "tabler:folder-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:folder-heart": {
     "id": "folder-heart",
     "preferred": "tabler:folder-heart",
     "reason": "Distinct outline concept retained"
+  },
+  "tabler:folder-key": {
+    "id": "folder-key-outline",
+    "preferred": "tabler:folder-key",
+    "reason": "Distinct Tabler outline drawing; Hugeicons keeps the existing ID"
   },
   "tabler:folder-lock": {
     "id": "folder-lock",
@@ -12492,6 +13340,11 @@
   "tabler:folder-share": {
     "id": "folder-share",
     "preferred": "tabler:folder-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:folder-spark": {
+    "id": "folder-spark",
+    "preferred": "tabler:folder-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:folder-sparkle": {
@@ -12672,6 +13525,11 @@
   "tabler:gas-station-off": {
     "id": "gas-station-off",
     "preferred": "tabler:gas-station-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:gas-station-pin": {
+    "id": "gas-station-pin",
+    "preferred": "tabler:gas-station-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:gauge": {
@@ -13374,9 +14232,19 @@
     "preferred": "tabler:heart-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:heart-flame": {
+    "id": "heart-flame",
+    "preferred": "tabler:heart-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:heart-handshake": {
     "id": "heart-handshake",
     "preferred": "tabler:heart-handshake",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:heart-key": {
+    "id": "heart-key",
+    "preferred": "tabler:heart-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:heart-minus": {
@@ -13909,6 +14777,11 @@
     "preferred": "tabler:home-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:home-flame": {
+    "id": "home-flame",
+    "preferred": "tabler:home-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:home-hand": {
     "id": "home-hand",
     "preferred": "tabler:home-hand",
@@ -13922,6 +14795,11 @@
   "tabler:home-infinity": {
     "id": "home-infinity",
     "preferred": "tabler:home-infinity",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:home-key": {
+    "id": "home-key",
+    "preferred": "tabler:home-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:home-link": {
@@ -13947,6 +14825,11 @@
   "tabler:home-off": {
     "id": "home-off",
     "preferred": "tabler:home-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:home-pin": {
+    "id": "home-pin",
+    "preferred": "tabler:home-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:home-plus": {
@@ -15349,6 +16232,51 @@
     "preferred": "tabler:link",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:link-bolt": {
+    "id": "link-bolt",
+    "preferred": "tabler:link-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-cancel": {
+    "id": "link-cancel",
+    "preferred": "tabler:link-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-check": {
+    "id": "link-check",
+    "preferred": "tabler:link-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-code": {
+    "id": "link-code",
+    "preferred": "tabler:link-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-cog": {
+    "id": "link-cog",
+    "preferred": "tabler:link-cog",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-dollar": {
+    "id": "link-dollar",
+    "preferred": "tabler:link-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-down": {
+    "id": "link-down",
+    "preferred": "tabler:link-down",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-exclamation": {
+    "id": "link-exclamation",
+    "preferred": "tabler:link-exclamation",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-heart": {
+    "id": "link-heart",
+    "preferred": "tabler:link-heart",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:link-minus": {
     "id": "link-minus",
     "preferred": "tabler:link-minus",
@@ -15359,9 +16287,49 @@
     "preferred": "tabler:link-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:link-pause": {
+    "id": "link-pause",
+    "preferred": "tabler:link-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-pin": {
+    "id": "link-pin",
+    "preferred": "tabler:link-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:link-plus": {
     "id": "link-plus",
     "preferred": "tabler:link-plus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-question": {
+    "id": "link-question",
+    "preferred": "tabler:link-question",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-search": {
+    "id": "link-search",
+    "preferred": "tabler:link-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-share": {
+    "id": "link-share",
+    "preferred": "tabler:link-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-star": {
+    "id": "link-star",
+    "preferred": "tabler:link-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-up": {
+    "id": "link-up",
+    "preferred": "tabler:link-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:link-x": {
+    "id": "link-x",
+    "preferred": "tabler:link-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:list": {
@@ -15499,9 +16467,19 @@
     "preferred": "tabler:location-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:location-flame": {
+    "id": "location-flame",
+    "preferred": "tabler:location-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:location-heart": {
     "id": "location-heart",
     "preferred": "tabler:location-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:location-key": {
+    "id": "location-key",
+    "preferred": "tabler:location-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:location-minus": {
@@ -15542,6 +16520,11 @@
   "tabler:location-share": {
     "id": "location-share",
     "preferred": "tabler:location-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:location-spark": {
+    "id": "location-spark",
+    "preferred": "tabler:location-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:location-star": {
@@ -15619,10 +16602,20 @@
     "preferred": "tabler:lock-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:lock-flame": {
+    "id": "lock-flame",
+    "preferred": "tabler:lock-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:lock-heart": {
     "id": "lock-heart",
     "preferred": "tabler:lock-heart",
     "reason": "Distinct outline concept retained"
+  },
+  "tabler:lock-key": {
+    "id": "lock-key-outline",
+    "preferred": "tabler:lock-key",
+    "reason": "Distinct Tabler outline drawing; Hugeicons keeps the existing ID"
   },
   "tabler:lock-minus": {
     "id": "lock-minus",
@@ -15682,6 +16675,11 @@
   "tabler:lock-share": {
     "id": "lock-share",
     "preferred": "tabler:lock-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:lock-spark": {
+    "id": "lock-spark",
+    "preferred": "tabler:lock-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:lock-square": {
@@ -15894,6 +16892,11 @@
     "preferred": "tabler:mail-fast",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:mail-flame": {
+    "id": "mail-flame",
+    "preferred": "tabler:mail-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:mail-forward": {
     "id": "mail-forward",
     "preferred": "tabler:mail-forward",
@@ -15902,6 +16905,11 @@
   "tabler:mail-heart": {
     "id": "mail-heart",
     "preferred": "tabler:mail-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:mail-key": {
+    "id": "mail-key",
+    "preferred": "tabler:mail-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:mail-minus": {
@@ -16049,9 +17057,19 @@
     "preferred": "tabler:map-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:map-flame": {
+    "id": "map-flame",
+    "preferred": "tabler:map-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:map-heart": {
     "id": "map-heart",
     "preferred": "tabler:map-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:map-key": {
+    "id": "map-key",
+    "preferred": "tabler:map-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:map-lock": {
@@ -16129,9 +17147,19 @@
     "preferred": "tabler:map-pin-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:map-pin-flame": {
+    "id": "map-pin-flame",
+    "preferred": "tabler:map-pin-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:map-pin-heart": {
     "id": "map-pin-heart",
     "preferred": "tabler:map-pin-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:map-pin-key": {
+    "id": "map-pin-key",
+    "preferred": "tabler:map-pin-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:map-pin-minus": {
@@ -16172,6 +17200,11 @@
   "tabler:map-pin-share": {
     "id": "map-pin-share",
     "preferred": "tabler:map-pin-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:map-pin-spark": {
+    "id": "map-pin-spark",
+    "preferred": "tabler:map-pin-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:map-pin-star": {
@@ -16237,6 +17270,11 @@
   "tabler:map-south": {
     "id": "map-south",
     "preferred": "tabler:map-south",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:map-spark": {
+    "id": "map-spark",
+    "preferred": "tabler:map-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:map-star": {
@@ -16679,9 +17717,19 @@
     "preferred": "tabler:message-2-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:message-2-flame": {
+    "id": "message-2-flame",
+    "preferred": "tabler:message-2-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:message-2-heart": {
     "id": "message-2-heart",
     "preferred": "tabler:message-2-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:message-2-key": {
+    "id": "message-2-key",
+    "preferred": "tabler:message-2-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:message-2-minus": {
@@ -16722,6 +17770,11 @@
   "tabler:message-2-share": {
     "id": "message-2-share",
     "preferred": "tabler:message-2-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:message-2-spark": {
+    "id": "message-2-spark",
+    "preferred": "tabler:message-2-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:message-2-sparkle": {
@@ -16814,9 +17867,19 @@
     "preferred": "tabler:message-circle-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:message-circle-flame": {
+    "id": "message-circle-flame",
+    "preferred": "tabler:message-circle-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:message-circle-heart": {
     "id": "message-circle-heart",
     "preferred": "tabler:message-circle-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:message-circle-key": {
+    "id": "message-circle-key",
+    "preferred": "tabler:message-circle-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:message-circle-minus": {
@@ -16857,6 +17920,11 @@
   "tabler:message-circle-share": {
     "id": "message-circle-share",
     "preferred": "tabler:message-circle-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:message-circle-spark": {
+    "id": "message-circle-spark",
+    "preferred": "tabler:message-circle-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:message-circle-star": {
@@ -16909,6 +17977,11 @@
     "preferred": "tabler:message-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:message-flame": {
+    "id": "message-flame",
+    "preferred": "tabler:message-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:message-forward": {
     "id": "message-forward",
     "preferred": "tabler:message-forward",
@@ -16917,6 +17990,11 @@
   "tabler:message-heart": {
     "id": "message-heart",
     "preferred": "tabler:message-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:message-key": {
+    "id": "message-key",
+    "preferred": "tabler:message-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:message-language": {
@@ -16972,6 +18050,11 @@
   "tabler:message-share": {
     "id": "message-share",
     "preferred": "tabler:message-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:message-spark": {
+    "id": "message-spark",
+    "preferred": "tabler:message-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:message-sparkle": {
@@ -17634,9 +18717,19 @@
     "preferred": "tabler:music-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:music-flame": {
+    "id": "music-flame",
+    "preferred": "tabler:music-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:music-heart": {
     "id": "music-heart",
     "preferred": "tabler:music-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:music-key": {
+    "id": "music-key",
+    "preferred": "tabler:music-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:music-minus": {
@@ -17677,6 +18770,11 @@
   "tabler:music-share": {
     "id": "music-share",
     "preferred": "tabler:music-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:music-spark": {
+    "id": "music-spark",
+    "preferred": "tabler:music-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:music-star": {
@@ -17749,9 +18847,19 @@
     "preferred": "tabler:navigation-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:navigation-flame": {
+    "id": "navigation-flame",
+    "preferred": "tabler:navigation-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:navigation-heart": {
     "id": "navigation-heart",
     "preferred": "tabler:navigation-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:navigation-key": {
+    "id": "navigation-key",
+    "preferred": "tabler:navigation-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:navigation-minus": {
@@ -17802,6 +18910,11 @@
   "tabler:navigation-south": {
     "id": "navigation-south",
     "preferred": "tabler:navigation-south",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:navigation-spark": {
+    "id": "navigation-spark",
+    "preferred": "tabler:navigation-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:navigation-star": {
@@ -18684,6 +19797,11 @@
     "preferred": "tabler:package-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:package-pin": {
+    "id": "package-pin",
+    "preferred": "tabler:package-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:packages": {
     "id": "packages",
     "preferred": "tabler:packages",
@@ -18794,6 +19912,11 @@
     "preferred": "tabler:parking-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:parking-pin": {
+    "id": "parking-pin",
+    "preferred": "tabler:parking-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:password": {
     "id": "password",
     "preferred": "tabler:password",
@@ -18894,9 +20017,19 @@
     "preferred": "tabler:pencil-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:pencil-flame": {
+    "id": "pencil-flame",
+    "preferred": "tabler:pencil-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:pencil-heart": {
     "id": "pencil-heart",
     "preferred": "tabler:pencil-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:pencil-key": {
+    "id": "pencil-key",
+    "preferred": "tabler:pencil-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:pencil-minus": {
@@ -18942,6 +20075,11 @@
   "tabler:pencil-share": {
     "id": "pencil-share",
     "preferred": "tabler:pencil-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:pencil-spark": {
+    "id": "pencil-spark",
+    "preferred": "tabler:pencil-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:pencil-star": {
@@ -19214,6 +20352,11 @@
     "preferred": "tabler:phone-pause",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:phone-pin": {
+    "id": "phone-pin",
+    "preferred": "tabler:phone-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:phone-plus": {
     "id": "phone-plus",
     "preferred": "tabler:phone-plus",
@@ -19294,6 +20437,11 @@
     "preferred": "tabler:photo-cog",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:photo-compare": {
+    "id": "photo-compare",
+    "preferred": "tabler:photo-compare",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:photo-dollar": {
     "id": "photo-dollar",
     "preferred": "tabler:photo-dollar",
@@ -19314,6 +20462,11 @@
     "preferred": "tabler:photo-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:photo-flame": {
+    "id": "photo-flame",
+    "preferred": "tabler:photo-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:photo-heart": {
     "id": "photo-heart",
     "preferred": "tabler:photo-heart",
@@ -19322,6 +20475,11 @@
   "tabler:photo-hexagon": {
     "id": "photo-hexagon",
     "preferred": "tabler:photo-hexagon",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:photo-key": {
+    "id": "photo-key",
+    "preferred": "tabler:photo-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:photo-minus": {
@@ -19587,6 +20745,11 @@
   "tabler:plane-off": {
     "id": "plane-off",
     "preferred": "tabler:plane-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:plane-pin": {
+    "id": "plane-pin",
+    "preferred": "tabler:plane-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:plane-tilt": {
@@ -19954,9 +21117,19 @@
     "preferred": "tabler:pointer-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:pointer-flame": {
+    "id": "pointer-flame",
+    "preferred": "tabler:pointer-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:pointer-heart": {
     "id": "pointer-heart",
     "preferred": "tabler:pointer-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:pointer-key": {
+    "id": "pointer-key",
+    "preferred": "tabler:pointer-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:pointer-minus": {
@@ -19997,6 +21170,11 @@
   "tabler:pointer-share": {
     "id": "pointer-share",
     "preferred": "tabler:pointer-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:pointer-spark": {
+    "id": "pointer-spark",
+    "preferred": "tabler:pointer-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:pointer-star": {
@@ -21224,6 +22402,11 @@
     "preferred": "tabler:school-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:school-pin": {
+    "id": "school-pin",
+    "preferred": "tabler:school-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:scissors": {
     "id": "scissors",
     "preferred": "tabler:scissors",
@@ -21374,6 +22557,11 @@
     "preferred": "tabler:selector",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:semi-trailer": {
+    "id": "semi-trailer",
+    "preferred": "tabler:semi-trailer",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:send": {
     "id": "send",
     "preferred": "tabler:send",
@@ -21509,9 +22697,19 @@
     "preferred": "tabler:settings-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:settings-flame": {
+    "id": "settings-flame",
+    "preferred": "tabler:settings-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:settings-heart": {
     "id": "settings-heart",
     "preferred": "tabler:settings-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:settings-key": {
+    "id": "settings-key",
+    "preferred": "tabler:settings-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:settings-minus": {
@@ -21684,6 +22882,11 @@
     "preferred": "tabler:shield-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:shield-flame": {
+    "id": "shield-flame",
+    "preferred": "tabler:shield-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:shield-half": {
     "id": "shield-half",
     "preferred": "tabler:shield-half",
@@ -21693,6 +22896,11 @@
     "id": "shield-heart",
     "preferred": "tabler:shield-heart",
     "reason": "Distinct outline concept retained"
+  },
+  "tabler:shield-key": {
+    "id": "shield-key-outline",
+    "preferred": "tabler:shield-key",
+    "reason": "Distinct Tabler outline drawing; Hugeicons keeps the existing ID"
   },
   "tabler:shield-lock": {
     "id": "shield-lock",
@@ -21737,6 +22945,11 @@
   "tabler:shield-share": {
     "id": "shield-share",
     "preferred": "tabler:shield-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shield-spark": {
+    "id": "shield-spark",
+    "preferred": "tabler:shield-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:shield-star": {
@@ -21794,14 +23007,44 @@
     "preferred": "tabler:shopping-bag",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:shopping-bag-bolt": {
+    "id": "shopping-bag-bolt",
+    "preferred": "tabler:shopping-bag-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-cancel": {
+    "id": "shopping-bag-cancel",
+    "preferred": "tabler:shopping-bag-cancel",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:shopping-bag-check": {
     "id": "shopping-bag-check",
     "preferred": "tabler:shopping-bag-check",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:shopping-bag-code": {
+    "id": "shopping-bag-code",
+    "preferred": "tabler:shopping-bag-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-cog": {
+    "id": "shopping-bag-cog",
+    "preferred": "tabler:shopping-bag-cog",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:shopping-bag-discount": {
     "id": "shopping-bag-discount",
     "preferred": "tabler:shopping-bag-discount",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-dollar": {
+    "id": "shopping-bag-dollar",
+    "preferred": "tabler:shopping-bag-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-down": {
+    "id": "shopping-bag-down",
+    "preferred": "tabler:shopping-bag-down",
     "reason": "Distinct outline concept retained"
   },
   "tabler:shopping-bag-edit": {
@@ -21824,14 +23067,44 @@
     "preferred": "tabler:shopping-bag-minus",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:shopping-bag-pause": {
+    "id": "shopping-bag-pause",
+    "preferred": "tabler:shopping-bag-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-pin": {
+    "id": "shopping-bag-pin",
+    "preferred": "tabler:shopping-bag-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:shopping-bag-plus": {
     "id": "shopping-bag-plus",
     "preferred": "tabler:shopping-bag-plus",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:shopping-bag-question": {
+    "id": "shopping-bag-question",
+    "preferred": "tabler:shopping-bag-question",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:shopping-bag-search": {
     "id": "shopping-bag-search",
     "preferred": "tabler:shopping-bag-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-share": {
+    "id": "shopping-bag-share",
+    "preferred": "tabler:shopping-bag-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-star": {
+    "id": "shopping-bag-star",
+    "preferred": "tabler:shopping-bag-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-bag-up": {
+    "id": "shopping-bag-up",
+    "preferred": "tabler:shopping-bag-up",
     "reason": "Distinct outline concept retained"
   },
   "tabler:shopping-bag-x": {
@@ -21894,9 +23167,19 @@
     "preferred": "tabler:shopping-cart-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:shopping-cart-flame": {
+    "id": "shopping-cart-flame",
+    "preferred": "tabler:shopping-cart-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:shopping-cart-heart": {
     "id": "shopping-cart-heart",
     "preferred": "tabler:shopping-cart-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-cart-key": {
+    "id": "shopping-cart-key",
+    "preferred": "tabler:shopping-cart-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:shopping-cart-minus": {
@@ -21937,6 +23220,11 @@
   "tabler:shopping-cart-share": {
     "id": "shopping-cart-share",
     "preferred": "tabler:shopping-cart-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:shopping-cart-spark": {
+    "id": "shopping-cart-spark",
+    "preferred": "tabler:shopping-cart-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:shopping-cart-star": {
@@ -22049,9 +23337,19 @@
     "preferred": "tabler:sitemap",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:sitemap-minus": {
+    "id": "sitemap-minus",
+    "preferred": "tabler:sitemap-minus",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:sitemap-off": {
     "id": "sitemap-off",
     "preferred": "tabler:sitemap-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:sitemap-plus": {
+    "id": "sitemap-plus",
+    "preferred": "tabler:sitemap-plus",
     "reason": "Distinct outline concept retained"
   },
   "tabler:skateboard": {
@@ -22159,6 +23457,11 @@
     "preferred": "tabler:snowflake-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:snowflake-sun": {
+    "id": "snowflake-sun",
+    "preferred": "tabler:snowflake-sun",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:snowman": {
     "id": "snowman",
     "preferred": "tabler:snowman",
@@ -22244,6 +23547,11 @@
     "preferred": "tabler:sort-ascending-numbers",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:sort-ascending-off": {
+    "id": "sort-ascending-off",
+    "preferred": "tabler:sort-ascending-off",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:sort-ascending-shapes": {
     "id": "sort-ascending-shapes",
     "preferred": "tabler:sort-ascending-shapes",
@@ -22274,6 +23582,11 @@
     "preferred": "tabler:sort-descending-numbers",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:sort-descending-off": {
+    "id": "sort-descending-off",
+    "preferred": "tabler:sort-descending-off",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:sort-descending-shapes": {
     "id": "sort-descending-shapes",
     "preferred": "tabler:sort-descending-shapes",
@@ -22282,6 +23595,11 @@
   "tabler:sort-descending-small-big": {
     "id": "sort-descending-small-big",
     "preferred": "tabler:sort-descending-small-big",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:sort-off": {
+    "id": "sort-off",
+    "preferred": "tabler:sort-off",
     "reason": "Distinct outline concept retained"
   },
   "tabler:sort-z-a": {
@@ -23569,6 +24887,31 @@
     "preferred": "tabler:table-alias",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:table-bolt": {
+    "id": "table-bolt",
+    "preferred": "tabler:table-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-cancel": {
+    "id": "table-cancel",
+    "preferred": "tabler:table-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-check": {
+    "id": "table-check",
+    "preferred": "tabler:table-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-code": {
+    "id": "table-code",
+    "preferred": "tabler:table-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-cog": {
+    "id": "table-cog",
+    "preferred": "tabler:table-cog",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:table-column": {
     "id": "table-column",
     "preferred": "tabler:table-column",
@@ -23579,9 +24922,19 @@
     "preferred": "tabler:table-dashed",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:table-dollar": {
+    "id": "table-dollar",
+    "preferred": "tabler:table-dollar",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:table-down": {
     "id": "table-down",
     "preferred": "tabler:table-down",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-exclamation": {
+    "id": "table-exclamation",
+    "preferred": "tabler:table-exclamation",
     "reason": "Distinct outline concept retained"
   },
   "tabler:table-export": {
@@ -23614,14 +24967,34 @@
     "preferred": "tabler:table-options",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:table-pause": {
+    "id": "table-pause",
+    "preferred": "tabler:table-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-pin": {
+    "id": "table-pin",
+    "preferred": "tabler:table-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:table-plus": {
     "id": "table-plus",
     "preferred": "tabler:table-plus",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:table-question": {
+    "id": "table-question",
+    "preferred": "tabler:table-question",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:table-row": {
     "id": "table-row",
     "preferred": "tabler:table-row",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-search": {
+    "id": "table-search",
+    "preferred": "tabler:table-search",
     "reason": "Distinct outline concept retained"
   },
   "tabler:table-share": {
@@ -23639,6 +25012,21 @@
     "preferred": "tabler:table-spark",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:table-star": {
+    "id": "table-star",
+    "preferred": "tabler:table-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-up": {
+    "id": "table-up",
+    "preferred": "tabler:table-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:table-x": {
+    "id": "table-x",
+    "preferred": "tabler:table-x",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:tabs": {
     "id": "tabs",
     "preferred": "tabler:tabs",
@@ -23647,6 +25035,51 @@
   "tabler:tag": {
     "id": "tag",
     "preferred": "tabler:tag",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-bolt": {
+    "id": "tag-bolt",
+    "preferred": "tabler:tag-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-cancel": {
+    "id": "tag-cancel",
+    "preferred": "tabler:tag-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-check": {
+    "id": "tag-check",
+    "preferred": "tabler:tag-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-code": {
+    "id": "tag-code",
+    "preferred": "tabler:tag-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-cog": {
+    "id": "tag-cog",
+    "preferred": "tabler:tag-cog",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-dollar": {
+    "id": "tag-dollar",
+    "preferred": "tabler:tag-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-down": {
+    "id": "tag-down",
+    "preferred": "tabler:tag-down",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-exclamation": {
+    "id": "tag-exclamation",
+    "preferred": "tabler:tag-exclamation",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-heart": {
+    "id": "tag-heart",
+    "preferred": "tabler:tag-heart",
     "reason": "Distinct outline concept retained"
   },
   "tabler:tag-minus": {
@@ -23659,14 +25092,54 @@
     "preferred": "tabler:tag-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:tag-pause": {
+    "id": "tag-pause",
+    "preferred": "tabler:tag-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-pin": {
+    "id": "tag-pin",
+    "preferred": "tabler:tag-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:tag-plus": {
     "id": "tag-plus",
     "preferred": "tabler:tag-plus",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:tag-question": {
+    "id": "tag-question",
+    "preferred": "tabler:tag-question",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-search": {
+    "id": "tag-search",
+    "preferred": "tabler:tag-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-share": {
+    "id": "tag-share",
+    "preferred": "tabler:tag-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-star": {
+    "id": "tag-star",
+    "preferred": "tabler:tag-star",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:tag-starred": {
     "id": "tag-starred",
     "preferred": "tabler:tag-starred",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-up": {
+    "id": "tag-up",
+    "preferred": "tabler:tag-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tag-x": {
+    "id": "tag-x",
+    "preferred": "tabler:tag-x",
     "reason": "Distinct outline concept retained"
   },
   "tabler:tags": {
@@ -23844,6 +25317,11 @@
     "preferred": "tabler:tent-off",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:tent-pin": {
+    "id": "tent-pin",
+    "preferred": "tabler:tent-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:terminal": {
     "id": "terminal",
     "preferred": "tabler:terminal",
@@ -23902,6 +25380,11 @@
   "tabler:text-grammar": {
     "id": "text-grammar",
     "preferred": "tabler:text-grammar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:text-height": {
+    "id": "text-height",
+    "preferred": "tabler:text-height",
     "reason": "Distinct outline concept retained"
   },
   "tabler:text-increase": {
@@ -23977,6 +25460,11 @@
   "tabler:text-spellcheck": {
     "id": "text-spellcheck",
     "preferred": "tabler:text-spellcheck",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:text-width": {
+    "id": "text-width",
+    "preferred": "tabler:text-width",
     "reason": "Distinct outline concept retained"
   },
   "tabler:text-wrap": {
@@ -24232,6 +25720,11 @@
   "tabler:tools-kitchen-2-off": {
     "id": "tools-kitchen-2-off",
     "preferred": "tabler:tools-kitchen-2-off",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:tools-kitchen-2-pin": {
+    "id": "tools-kitchen-2-pin",
+    "preferred": "tabler:tools-kitchen-2-pin",
     "reason": "Distinct outline concept retained"
   },
   "tabler:tools-kitchen-3": {
@@ -24649,6 +26142,11 @@
     "preferred": "tabler:truck-delivery",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:truck-delivery-pin": {
+    "id": "truck-delivery-pin",
+    "preferred": "tabler:truck-delivery-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:truck-loading": {
     "id": "truck-loading",
     "preferred": "tabler:truck-loading",
@@ -24839,6 +26337,11 @@
     "preferred": "tabler:user-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:user-flame": {
+    "id": "user-flame",
+    "preferred": "tabler:user-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:user-heart": {
     "id": "user-heart",
     "preferred": "tabler:user-heart",
@@ -24914,6 +26417,11 @@
     "preferred": "tabler:user-shield",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:user-spark": {
+    "id": "user-spark",
+    "preferred": "tabler:user-spark",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:user-square": {
     "id": "user-square",
     "preferred": "tabler:user-square",
@@ -24944,9 +26452,54 @@
     "preferred": "tabler:users",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:users-bolt": {
+    "id": "users-bolt",
+    "preferred": "tabler:users-bolt",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-cancel": {
+    "id": "users-cancel",
+    "preferred": "tabler:users-cancel",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-check": {
+    "id": "users-check",
+    "preferred": "tabler:users-check",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-code": {
+    "id": "users-code",
+    "preferred": "tabler:users-code",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-cog": {
+    "id": "users-cog",
+    "preferred": "tabler:users-cog",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-dollar": {
+    "id": "users-dollar",
+    "preferred": "tabler:users-dollar",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-down": {
+    "id": "users-down",
+    "preferred": "tabler:users-down",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-exclamation": {
+    "id": "users-exclamation",
+    "preferred": "tabler:users-exclamation",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:users-group": {
     "id": "users-group",
     "preferred": "tabler:users-group",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-heart": {
+    "id": "users-heart",
+    "preferred": "tabler:users-heart",
     "reason": "Distinct outline concept retained"
   },
   "tabler:users-minus": {
@@ -24954,9 +26507,54 @@
     "preferred": "tabler:users-minus",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:users-pause": {
+    "id": "users-pause",
+    "preferred": "tabler:users-pause",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-pin": {
+    "id": "users-pin",
+    "preferred": "tabler:users-pin",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:users-plus": {
     "id": "users-plus",
     "preferred": "tabler:users-plus",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-question": {
+    "id": "users-question",
+    "preferred": "tabler:users-question",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-search": {
+    "id": "users-search",
+    "preferred": "tabler:users-search",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-share": {
+    "id": "users-share",
+    "preferred": "tabler:users-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-star": {
+    "id": "users-star",
+    "preferred": "tabler:users-star",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-up": {
+    "id": "users-up",
+    "preferred": "tabler:users-up",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:users-x": {
+    "id": "users-x",
+    "preferred": "tabler:users-x",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:utility-trailer": {
+    "id": "utility-trailer",
+    "preferred": "tabler:utility-trailer",
     "reason": "Distinct outline concept retained"
   },
   "tabler:uv-index": {
@@ -25669,9 +27267,19 @@
     "preferred": "tabler:world-exclamation",
     "reason": "Distinct outline concept retained"
   },
+  "tabler:world-flame": {
+    "id": "world-flame",
+    "preferred": "tabler:world-flame",
+    "reason": "Distinct outline concept retained"
+  },
   "tabler:world-heart": {
     "id": "world-heart",
     "preferred": "tabler:world-heart",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:world-key": {
+    "id": "world-key",
+    "preferred": "tabler:world-key",
     "reason": "Distinct outline concept retained"
   },
   "tabler:world-latitude": {
@@ -25732,6 +27340,11 @@
   "tabler:world-share": {
     "id": "world-share",
     "preferred": "tabler:world-share",
+    "reason": "Distinct outline concept retained"
+  },
+  "tabler:world-spark": {
+    "id": "world-spark",
+    "preferred": "tabler:world-spark",
     "reason": "Distinct outline concept retained"
   },
   "tabler:world-star": {
