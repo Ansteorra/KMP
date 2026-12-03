@@ -1,6 +1,9 @@
 {
     "version": 1,
     "description": "Training tenant seed. Members are fictional personas exported by scripts/seed/export-training-personas.php; roles, offices, branches, activities, and awards are bound by name to the production catalogue at rebuild time. Dates are day offsets from the rebuild date.",
+    "settings": {
+        "KMP.ShortSiteTitle": "TRN"
+    },
     "member_defaults": {
         "street_address": "{n} Practice Lane",
         "city": "Training Town",

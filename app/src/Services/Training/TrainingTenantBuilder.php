@@ -219,7 +219,8 @@ class TrainingTenantBuilder
      * Encode the snapshot in the logical restore format.
      *
      * The system persona is written as member 1 so restore bookkeeping that
-     * attributes changes to the first member has a valid actor.
+     * attributes changes to the first member has a valid actor. Seed settings
+     * replace the copied production values, for example the short site title.
      *
      * @param array<string, mixed> $snapshot Source snapshot from snapshotSource()
      * @param \App\Services\Training\TrainingSeed $seed Persona seed
@@ -238,6 +239,10 @@ class TrainingTenantBuilder
             'status' => $system['status'] ?? 'verified',
             'created' => $this->sqlNow(),
         ]];
+        $snapshot['tables']['app_settings'] = $seed->applySettings(
+            $snapshot['tables']['app_settings'] ?? [],
+            $this->sqlNow(),
+        );
         $json = json_encode([
             'meta' => [
                 'version' => BackupService::FORMAT_VERSION,
