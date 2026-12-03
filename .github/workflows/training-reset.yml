@@ -3,7 +3,8 @@ name: Training / Reset tenant
 # Rebuilds the training tenant from production's live security and catalogue
 # configuration plus the committed persona seed. The training tenant runs on the
 # production deployment, so releases already keep its code current; this
-# workflow only refreshes its data.
+# workflow only refreshes its data. It has no schedule: run it from the Actions
+# tab when the training data needs a reset.
 
 on:
   workflow_dispatch:
@@ -29,9 +30,6 @@ on:
         type: boolean
         required: false
         default: false
-  schedule:
-    # Mondays 08:00 UTC: a fresh week of dates and production's current configuration.
-    - cron: '0 8 * * 1'
 
 permissions:
   contents: read
@@ -56,11 +54,11 @@ jobs:
       AZURE_PROVISION_JOB_NAME: ${{ vars.AZURE_PROVISION_JOB_NAME }}
       SOURCE_TENANT: ${{ vars.KMP_TRAINING_SOURCE_TENANT }}
       TRAINING_TENANT: ${{ vars.KMP_TRAINING_TENANT }}
-      AS_OF: ${{ github.event.inputs.as_of || '' }}
-      HORIZON_MONTHS: ${{ github.event.inputs.horizon_months || '4' }}
-      EVENTS: ${{ github.event.inputs.events || '16' }}
-      RECOMMENDATIONS: ${{ github.event.inputs.recommendations || '' }}
-      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+      AS_OF: ${{ inputs.as_of }}
+      HORIZON_MONTHS: ${{ inputs.horizon_months }}
+      EVENTS: ${{ inputs.events }}
+      RECOMMENDATIONS: ${{ inputs.recommendations }}
+      DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - name: Check out trusted deployment tooling
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -37,6 +37,11 @@ Columns that point at production people or tenant files are cleared, for example
 look like credentials (API keys, secrets, tokens, passwords, connection strings)
 are not copied.
 
+The seed's `settings` map then replaces copied setting values, and adds any that
+production does not have. It sets `KMP.ShortSiteTitle` to `TRN`, so the
+training tenant is never labelled with production's name. The seed cannot set
+credential settings.
+
 ## Safety rules
 
 A rebuild deletes everything in the target, so `TrainingTenantGuard` refuses it
@@ -73,11 +78,8 @@ the seed file when production renames something.
 
 `.github/workflows/training-reset.yml` runs `deploy/azure/training-reset.sh`,
 which starts one execution of the production provision job with the rebuild
-command. It runs:
-
-- every Monday at 08:00 UTC;
-- on demand from the Actions tab. You can set the date, horizon, number of
-  events, number of recommendations, or a dry run.
+command. It has no schedule: run it on demand from the Actions tab. You can set
+the date, horizon, number of events, number of recommendations, or a dry run.
 
 It shares the production deploy concurrency group, so it never overlaps release
 migrations. See [`deploy/azure/README.md`](../../deploy/azure/README.md#training-tenant)

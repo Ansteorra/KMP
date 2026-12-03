@@ -70,6 +70,17 @@ final class TrainingSeed
         if ($keys === []) {
             throw new RuntimeException('Training seed has no members.');
         }
+        if (!is_array($data['settings'] ?? [])) {
+            throw new RuntimeException('Training seed settings must map setting names to values.');
+        }
+        foreach ($data['settings'] ?? [] as $name => $value) {
+            if (!is_string($name) || trim($name) === '' || !is_string($value)) {
+                throw new RuntimeException('Training seed settings must map setting names to string values.');
+            }
+            if (TrainingConfigCatalog::isSecretSetting($name)) {
+                throw new RuntimeException(sprintf('Training seed cannot set credential setting %s.', $name));
+            }
+        }
         foreach ($data['pending_hires'] ?? [] as $hire) {
             if (!isset($keys[$hire['member'] ?? ''])) {
                 throw new RuntimeException(sprintf('Pending hire refers to unknown member %s.', $hire['member'] ?? ''));
@@ -124,6 +135,49 @@ final class TrainingSeed
         $tokens = ['{n}' => (string)(100 + $index * 7), '{nn}' => sprintf('%02d', $index % 100)];
 
         return array_map(static fn(string $value): string => strtr($value, $tokens), $defaults);
+    }
+
+    /**
+     * Application settings that replace the copied production values.
+     *
+     * @return array<string, string>
+     */
+    public function settings(): array
+    {
+        return $this->data['settings'] ?? [];
+    }
+
+    /**
+     * Apply the seed settings to copied app_settings rows, adding any that are missing.
+     *
+     * @param list<array<string, mixed>> $rows Copied app_settings rows
+     * @param string $now Timestamp for added rows
+     * @return list<array<string, mixed>>
+     */
+    public function applySettings(array $rows, string $now): array
+    {
+        $overrides = $this->settings();
+        foreach ($rows as $index => $row) {
+            $name = (string)($row['name'] ?? '');
+            if (array_key_exists($name, $overrides)) {
+                $rows[$index]['value'] = $overrides[$name];
+                unset($overrides[$name]);
+            }
+        }
+        $nextId = max([0, ...array_map('intval', array_column($rows, 'id'))]) + 1;
+        foreach ($overrides as $name => $value) {
+            $rows[] = [
+                'id' => $nextId++,
+                'name' => $name,
+                'value' => $value,
+                'type' => 'string',
+                'required' => false,
+                'created' => $now,
+                'modified' => $now,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

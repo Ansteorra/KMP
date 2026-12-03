@@ -28,6 +28,7 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertNotEmpty($seed->pendingHires());
         $this->assertLessThanOrEqual(25, count($seed->events()['names']));
         $this->assertSame(100, $seed->recommendations()['count']);
+        $this->assertSame(['KMP.ShortSiteTitle' => 'TRN'], $seed->settings());
         foreach ($members as $member) {
             $this->assertMatchesRegularExpression(
                 '/@(ampdemo\.com|amp\.ansteorra\.org|example\.test)$/',
@@ -53,6 +54,45 @@ class TrainingSeedAndGuardTest extends TestCase
             'members' => [$member],
             'pending_hires' => [['member' => 'missing', 'office' => 'Local Seneschal']],
         ]));
+    }
+
+    public function testSeedSettingsReplaceCopiedValuesAndAddMissingOnes(): void
+    {
+        $seed = TrainingSeed::fromJson((string)json_encode([
+            'version' => 1,
+            'members' => [['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test']],
+            'settings' => ['KMP.ShortSiteTitle' => 'TRN', 'KMP.Training.Note' => 'Practice data'],
+        ]));
+
+        $rows = $seed->applySettings([
+            ['id' => 4, 'name' => 'KMP.DefaultTimezone', 'value' => 'America/Chicago'],
+            ['id' => 9, 'name' => 'KMP.ShortSiteTitle', 'value' => 'AMP'],
+        ], '2026-01-05 08:00:00');
+
+        $this->assertSame('America/Chicago', $rows[0]['value']);
+        $this->assertSame('TRN', $rows[1]['value']);
+        $this->assertSame(9, $rows[1]['id']);
+        $this->assertSame(10, $rows[2]['id']);
+        $this->assertSame('KMP.Training.Note', $rows[2]['name']);
+        $this->assertSame('Practice data', $rows[2]['value']);
+        $this->assertCount(3, $rows);
+    }
+
+    public function testSeedRejectsCredentialAndNonStringSettings(): void
+    {
+        $member = ['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test'];
+        foreach ([['Email.SmtpPassword' => 'x'], ['KMP.ShortSiteTitle' => 5]] as $settings) {
+            try {
+                TrainingSeed::fromJson((string)json_encode([
+                    'version' => 1,
+                    'members' => [$member],
+                    'settings' => $settings,
+                ]));
+                $this->fail('Invalid training seed settings should be rejected.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('setting', $e->getMessage());
+            }
+        }
     }
 
     public function testMemberDefaultsUseFictionalPhoneRange(): void

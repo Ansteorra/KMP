@@ -617,10 +617,10 @@ One-time setup:
    Do not reuse the `production` environment, which requires reviewer approval.
 
 The first reset turns the new tenant into a training tenant. After that,
-`.github/workflows/training-reset.yml` rebuilds it every Monday and on demand. It
-runs [`training-reset.sh`](./training-reset.sh), which starts one provision-job
-execution with the rebuild command, and holds the production deploy concurrency
-lock. `--source` and `--target` are tenant slugs, not hostnames.
+`.github/workflows/training-reset.yml` rebuilds it when run from the Actions tab;
+it has no schedule. It runs [`training-reset.sh`](./training-reset.sh), which
+starts one provision-job execution with the rebuild command, and holds the
+production deploy concurrency lock. `--source` and `--target` are tenant slugs, not hostnames.
 
 ### Rehearse on POC
 
@@ -704,8 +704,8 @@ Managed-platform residency boundaries, retention defaults, breach-notification o
 - `seed/` — encrypted seed backup + bake helper; see `seed/README.md`
 - `training-reset.sh` — starts a provision-job execution that rebuilds the
   training tenant from production configuration
-- `../../.github/workflows/training-reset.yml` — weekly and manual training
-  tenant resets
+- `../../.github/workflows/training-reset.yml` — manual training tenant
+  resets
 - `nightly.env.example` — settings template (copy to `nightly.env`)
 - `../../docker/reset-and-seed.sh` — in-container reset script invoked by
   the restore job (engine-agnostic, restores from `seed/nightly-seed.kmpbackup`)
