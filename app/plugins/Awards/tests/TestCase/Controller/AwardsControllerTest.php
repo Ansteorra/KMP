@@ -64,6 +64,13 @@ class AwardsControllerTest extends HttpIntegrationTestCase
         $this->assertSame(['Calligraphy', 'Illumination'], $row['specialties']);
         $this->assertSame(2, $row['domain_id']);
         $this->assertNotSame('', $row['domain_name']);
+
+        $level = $this->getTableLocator()->get('Awards.Levels')->get(1);
+        $branch = $this->getTableLocator()->get('Branches')->get(27);
+        $this->assertSame($level->name, $row['level_name']);
+        $this->assertSame($level->progression_order, $row['level_order']);
+        $this->assertSame($branch->name, $row['branch_name']);
+        $this->assertSame((string)$branch->type, $row['branch_type']);
     }
 
     public function testAllAwardsForSearchIsPublicAndOrderedByName(): void

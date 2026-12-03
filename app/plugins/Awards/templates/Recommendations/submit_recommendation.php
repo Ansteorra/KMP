@@ -19,11 +19,6 @@ $this->KMP->endBlock(); ?>
             'plugin' => null,
         ]),
         'data-action' => 'submit->awards-rec-add#submit',
-        'data-awards-rec-add-award-list-url-value' => $this->URL->build([
-            'controller' => 'Awards',
-            'action' => 'awardsByDomain',
-            'plugin' => 'Awards',
-        ]),
         'data-awards-rec-add-all-awards-url-value' => $this->URL->build([
             'controller' => 'Awards',
             'action' => 'allAwardsForSearch',
@@ -103,21 +98,7 @@ $this->KMP->endBlock(); ?>
                             'data-action' => 'ready->awards-rec-add#acConnected',
                         ],
                     );
-                    echo $this->element('award_search_filter', ['awardsDomains' => $awardsDomains]);
-                    echo $this->KMP->comboBoxControl(
-                        $this->Form,
-                        'award_name',
-                        'award_id',
-                        ['Search for an award above' => 'Search for an award above'],
-                        'Award',
-                        true,
-                        false,
-                        [
-                            'data-awards-rec-add-target' => 'award',
-                            'data-action' =>
-                                'ready->awards-rec-add#acConnected change->awards-rec-add#populateSpecialties',
-                        ],
-                    );
+                    echo $this->element('award_picker');
                     echo $this->KMP->comboBoxControl(
                         $this->Form,
                         'specialty',

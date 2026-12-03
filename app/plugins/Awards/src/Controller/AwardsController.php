@@ -503,9 +503,10 @@ class AwardsController extends AppController
      * Provide a JSON list of all active awards across all domains for search/autocomplete.
      *
      * Returns the same selectable awards, descriptions, and specialties as awardsByDomain,
-     * plus domain names, so the recommendation form search can filter client-side.
+     * plus domain, level, and branch details, so the recommendation form can search and group
+     * awards client-side.
      *
-     * @return \Cake\Http\Response JSON response containing an array of awards with domain names.
+     * @return \Cake\Http\Response JSON response containing an array of awards with their details.
      */
     public function allAwardsForSearch()
     {
@@ -515,6 +516,12 @@ class AwardsController extends AppController
             ->contain([
                 'Domains' => function ($q) {
                     return $q->select(['id', 'name']);
+                },
+                'Levels' => function ($q) {
+                    return $q->select(['id', 'name', 'progression_order']);
+                },
+                'Branches' => function ($q) {
+                    return $q->select(['id', 'name', 'type']);
                 },
             ])
             ->select([
@@ -535,6 +542,10 @@ class AwardsController extends AppController
                 'specialties' => $award->specialties,
                 'domain_id' => $award->domain_id,
                 'domain_name' => $award->domain->name ?? '',
+                'level_name' => $award->level->name ?? '',
+                'level_order' => $award->level->progression_order ?? null,
+                'branch_name' => $award->branch->name ?? '',
+                'branch_type' => $award->branch->type ?? '',
             ];
         });
 
