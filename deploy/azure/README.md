@@ -556,7 +556,9 @@ officers; behavior and data rules are in
 ordinary tenant on the production deployment: no extra Azure resources, one more
 database on the existing PostgreSQL server, and a short job execution per reset.
 Release migrations run for every tenant, so it always has production's code and
-features.
+features. For Ansteorra's production deployment, follow
+[`training-production-runbook.md`](./training-production-runbook.md), which
+fills in these steps with production's names.
 
 One-time setup:
 
@@ -588,9 +590,12 @@ One-time setup:
    Start one execution of the provision job (POC: `<prefix>-migrate`) with the
    password mapped to `KMP_SECRET_TENANT_<SLUG>_SMTP_PASSWORD`, copying the job's
    template so its environment is kept (`--args` and `--env-vars` would replace
-   it). POC's migrate job already holds Mailpit's password as `email-smtp-password`;
-   elsewhere, add it first with
-   `az containerapp job secret set ... --secrets "email-smtp-password=$MAILPIT_SMTP_PASSWORD"`.
+   it). POC's migrate job already holds Mailpit's password as `email-smtp-password`.
+   Elsewhere that secret holds the environment's real SMTP password, so add a
+   separate, temporary job secret instead
+   (`az containerapp job secret set ... --secrets "training-mailpit-password=..."`),
+   use its name as the `secretRef` below in place of `email-smtp-password`, and
+   remove it after the import.
 
    ```bash
    az containerapp job show -g <rg> -n <job> -o json | jq '
@@ -606,14 +611,16 @@ One-time setup:
    The log should report `1 imported`. The import only fills a missing secret,
    so it cannot change a password that is already stored. Mail that failed
    before the import is not resent.
-4. Create a `training` GitHub environment with no required reviewers, limited to
-   `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+4. Create a `training` GitHub environment limited to `main`, preferably with a
+   required reviewer: its identity can start the provision job, which has
+   administrative database access. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
    `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
    `KMP_TRAINING_SOURCE_TENANT` (the production kingdom's slug), and
    `KMP_TRAINING_TENANT`. Every training persona's password is `TestPassword`,
    as on POC, so the environment needs no password secret. Give the environment
    an OIDC identity (federated subject `repo:Ansteorra/KMP:environment:training`)
-   that can read the provision job and its executions and start it.
+   that can read the provision job and its executions and start it, and nothing
+   else (the built-in Container Apps Jobs Operator role also lists secrets).
    Do not reuse the `production` environment, which requires reviewer approval.
 
 The first reset turns the new tenant into a training tenant. Run it once from a
@@ -713,6 +720,8 @@ Managed-platform residency boundaries, retention defaults, breach-notification o
 - `seed/` — encrypted seed backup + bake helper; see `seed/README.md`
 - `training-reset.sh` — starts a provision-job execution that rebuilds the
   training tenant from production configuration
+- `training-production-runbook.md` — one-time production setup of the
+  training kingdom
 - `../../.github/workflows/training-reset.yml` — manual training tenant
   resets
 - `nightly.env.example` — settings template (copy to `nightly.env`)

@@ -3,8 +3,25 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 0c27105af2a341361d02c21601b4945cc781b699 -->
-<!-- LAST_SYNCED_DATE: 2026-12-02 -->
+<!-- LAST_SYNCED_COMMIT: d6df87c8b7b25b912251f6a5624286cff6dd4d3d -->
+<!-- LAST_SYNCED_DATE: 2026-12-03 -->
+
+## KMP 1.5.17 — December 3, 2026
+
+KMP 1.5.17 adds a training kingdom where new Crowns and officers can practice before they work in the real one.
+
+### Training Kingdom
+
+- Practice at **training.amp.ansteorra.org**, a separate kingdom with the same roles, permissions, offices, branches, award catalogue, workflows, and settings as the live kingdom. No real members, officers, warrants, recommendations, gatherings, or documents are copied.
+- Training comes ready to practice with: training members to sign in as, upcoming kingdom events to fill in, award recommendations to review and group into bestowals, and officer hires waiting for warrant approval. Some recommendations name people who are not members or misspell members' names, as real submissions do.
+- Every training page shows a **Training environment** notice, and the site title reads **TRN**, so it is never mistaken for the live kingdom. Training email goes to a test mailbox and never reaches real people.
+- Administrators can reset training to a fresh copy whenever needed. A reset never changes the live kingdom or signs anyone out of it.
+
+### Upgrade Notes
+
+- After this release reaches production, operators create the training kingdom once by following [`deploy/azure/training-production-runbook.md`](https://github.com/Ansteorra/KMP/blob/main/deploy/azure/training-production-runbook.md). Releases keep it on the same version as the live kingdom from then on.
+
+---
 
 ## KMP 1.5.16 — December 2, 2026
 

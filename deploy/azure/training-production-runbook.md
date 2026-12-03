@@ -1,0 +1,291 @@
+# Training kingdom: production setup runbook
+
+Follow this once, after the release that ships the training tenant (KMP 1.5.17)
+reaches production. It creates the training kingdom at
+`training.amp.ansteorra.org`, built from the `ansteorra` tenant's configuration.
+How training works and what a rebuild copies is in
+[`app/docs/training-tenant.md`](../../app/docs/training-tenant.md). The generic
+steps for any environment are in the README's
+[Training tenant](./README.md#training-tenant) section.
+
+| Value | Production |
+| --- | --- |
+| Resource group | `kmp-production-rg` |
+| Web app | `kmpprod-web` |
+| Container Apps environment | `kmpprod-acaenv` |
+| Provision job (runs resets) | `kmpprod-provision` |
+| Source tenant slug | `ansteorra` |
+| Training tenant slug | `training` |
+| Training hostname | `training.amp.ansteorra.org` |
+
+Run the `az` commands from a workstation signed in to the production
+subscription. Nothing in this runbook changes the `ansteorra` tenant: resets
+refuse to write to any tenant that is not marked as a training tenant, and the
+first reset is the only one that may mark a new, empty tenant.
+
+## 0. Confirm the release is live
+
+1. The 1.5.17 GitHub Release has been promoted to production and the production
+   deploy succeeded.
+2. `.github/workflows/training-reset.yml` is on `main`. The workflow can only be
+   run from the Actions tab once it is on the default branch.
+3. Production web reports the release version on its changelog page.
+
+## 1. Check database prerequisites
+
+- **Pool slots.** If the web app sets `KMP_DB_POOL_DATABASE_SLOTS`, the training
+  database needs a free slot; raise `databasePoolSlots` first. Production does
+  not use the pool today, so this prints an empty list:
+
+  ```bash
+  az containerapp show -g kmp-production-rg -n kmpprod-web \
+    --query "properties.template.containers[0].env[?name=='KMP_DB_POOL_DATABASE_SLOTS'].value"
+  ```
+
+- **Schema owner.** If provisioning fails with "must be owner of schema
+  public", the server administrator runs
+  `ALTER SCHEMA public OWNER TO <admin-role>` in the new, empty
+  `kmp_tenant_training` database, and provisioning is rerun. It reuses the
+  database and role.
+
+## 2. Provision the tenant
+
+In the production Platform Admin portal (the web app's default hostname), open
+**Tenants** and create a tenant:
+
+- Slug: `training`
+- Display name: `Ansteorra Training`
+- Host: `training.amp.ansteorra.org`
+- **No** initial super user. The first reset replaces all members, and it
+  refuses a new tenant that has more than one member.
+
+Provisioning creates the database, its role, the `tenant-training` document
+container, and that container's access grants, then runs migrations. Wait for
+the tenant to show **active**.
+
+Then add `tenant-training` to the reviewed `DOCUMENT_CONTAINERS_JSON`
+inventory kept for production Bicep deployments, so the next Bicep deployment
+keeps the container's grants (see
+[`security-rollout.md`](./security-rollout.md#document-containers-and-encrypted-archives)).
+
+## 3. Add the DNS records
+
+Look up the two values (they are not secrets, but they are not kept in the
+repository):
+
+```bash
+az containerapp show -g kmp-production-rg -n kmpprod-web \
+  --query properties.configuration.ingress.fqdn -o tsv
+az containerapp show -g kmp-production-rg -n kmpprod-web \
+  --query properties.customDomainVerificationId -o tsv
+```
+
+At DreamHost, for `ansteorra.org`, add:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| CNAME | `training.amp` | the web app FQDN from the first command |
+| TXT | `asuid.training.amp` | the verification ID from the second command |
+
+Wait until both resolve:
+
+```bash
+dig +short CNAME training.amp.ansteorra.org
+dig +short TXT asuid.training.amp.ansteorra.org
+```
+
+## 4. Bind the hostname
+
+```bash
+az containerapp hostname add -g kmp-production-rg -n kmpprod-web \
+  --hostname training.amp.ansteorra.org
+az containerapp hostname bind -g kmp-production-rg -n kmpprod-web \
+  --hostname training.amp.ansteorra.org --environment kmpprod-acaenv \
+  --validation-method CNAME
+```
+
+The managed certificate can take several minutes. Release deploys do not
+change bound hostnames, but a Bicep deployment replaces them with
+`containerAppCustomDomains` in [`production.bicepparam`](./production.bicepparam).
+Afterwards, add the binding there in a pull request, using the certificate name
+from:
+
+```bash
+az containerapp hostname list -g kmp-production-rg -n kmpprod-web -o table
+```
+
+`https://training.amp.ansteorra.org` should now load an empty tenant's sign-in
+page.
+
+## 5. Point the tenant's email at Mailpit
+
+Do this **before** the first reset. Training runs production's workflows and
+settings, which name real officers; without its own SMTP setting the tenant
+uses production's mail server and practice mail reaches real people.
+
+1. In Platform Admin → **Tenants** → `training` → configuration, set email mode
+   **SMTP** with the same Mailpit host, port, and username as the POC training
+   tenant, and the SMTP password reference `tenant.training.smtp-password`
+   (the name only, never the password).
+2. Copy the Mailpit password into the database secret store once. On
+   production, `email-smtp-password` is **production's real SMTP password**:
+   never put the Mailpit password under that name, and never map that secret to
+   the training reference. Use a temporary secret on the provision job instead:
+
+   ```bash
+   read -rs MAILPIT_SMTP_PASSWORD
+   az containerapp job secret set -g kmp-production-rg -n kmpprod-provision \
+     --secrets "training-mailpit-password=$MAILPIT_SMTP_PASSWORD"
+   unset MAILPIT_SMTP_PASSWORD
+
+   az containerapp job show -g kmp-production-rg -n kmpprod-provision -o json | jq '
+     .properties.template
+     | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
+     | .containers[0].env += [{name: "KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD",
+                               secretRef: "training-mailpit-password"}]
+     | {containers: [.containers[] | {image, name, command, args, env, resources}
+         | with_entries(select(.value != null))]}' > template.json
+   az containerapp job start -g kmp-production-rg -n kmpprod-provision --yaml template.json
+   ```
+
+   Copying the job's template keeps its environment (`--args` and `--env-vars`
+   would replace it). When the execution succeeds, its log reports
+   `1 imported`. The import only fills a missing secret, so it cannot change a
+   stored password. Then remove the temporary secret:
+
+   ```bash
+   az containerapp job secret remove -g kmp-production-rg -n kmpprod-provision \
+     --secret-names training-mailpit-password
+   rm template.json
+   ```
+
+## 6. Create the `training` GitHub environment and its Azure identity
+
+The reset workflow signs in to Azure with its own OIDC identity, not
+production's. That identity can start the provision job, which runs with
+administrative database access, so treat it as a production credential.
+
+1. Create the Entra application and its federated credential:
+
+   ```bash
+   app_id="$(az ad app create --display-name kmp-training-github-oidc --query appId -o tsv)"
+   az ad sp create --id "$app_id"
+   az ad app federated-credential create --id "$app_id" --parameters '{
+     "name": "github-training-environment",
+     "issuer": "https://token.actions.githubusercontent.com",
+     "subject": "repo:Ansteorra/KMP:environment:training",
+     "audiences": ["api://AzureADTokenExchange"]
+   }'
+   ```
+
+2. Grant only what `training-reset.sh` uses: reading the job and its executions,
+   and starting it. Do not use the built-in **Container Apps Jobs Operator**
+   role; it also allows listing the job's secrets and opening a shell in it.
+
+   ```bash
+   sub="$(az account show --query id -o tsv)"
+   job_id="$(az containerapp job show -g kmp-production-rg -n kmpprod-provision --query id -o tsv)"
+   az role definition create --role-definition "{
+     \"Name\": \"KMP Training Reset Operator\",
+     \"Description\": \"Read and start the KMP provision job for training resets.\",
+     \"Actions\": [
+       \"Microsoft.App/jobs/read\",
+       \"Microsoft.App/jobs/start/action\",
+       \"Microsoft.App/jobs/executions/read\",
+       \"Microsoft.App/jobs/execution/read\"
+     ],
+     \"AssignableScopes\": [\"/subscriptions/$sub/resourceGroups/kmp-production-rg\"]
+   }"
+   az role assignment create --assignee "$app_id" \
+     --role "KMP Training Reset Operator" --scope "$job_id"
+   ```
+
+3. Create the environment. Limit it to `main`, and add a required reviewer
+   (recommended): a reset is still one click plus an approval, and the
+   identity's access to the provision job then can't be used without a person
+   signing off. Do not reuse the `production` environment.
+
+   ```bash
+   env -u GH_TOKEN gh api -X PUT repos/Ansteorra/KMP/environments/training --input - <<'JSON'
+   {
+     "reviewers": [{"type": "User", "id": <reviewer-github-user-id>}],
+     "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}
+   }
+   JSON
+   env -u GH_TOKEN gh api -X POST repos/Ansteorra/KMP/environments/training/deployment-branch-policies \
+     -f name=main -f type=branch
+   ```
+
+   Find the reviewer's ID with `gh api users/<login> --jq .id`.
+
+4. Add the environment variables:
+
+   ```bash
+   for pair in \
+     "AZURE_CLIENT_ID=$app_id" \
+     "AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)" \
+     "AZURE_SUBSCRIPTION_ID=$sub" \
+     "AZURE_RESOURCE_GROUP=kmp-production-rg" \
+     "AZURE_PROVISION_JOB_NAME=kmpprod-provision" \
+     "KMP_TRAINING_SOURCE_TENANT=ansteorra" \
+     "KMP_TRAINING_TENANT=training"; do
+     env -u GH_TOKEN gh variable set "${pair%%=*}" --env training --repo Ansteorra/KMP --body "${pair#*=}"
+   done
+   ```
+
+   No secrets are needed: every training persona's password is `TestPassword`.
+
+## 7. Run the first reset
+
+From the workstation, validate first, then build. Only this first run passes
+`--new-training-tenant`:
+
+```bash
+bash deploy/azure/training-reset.sh --resource-group kmp-production-rg \
+  --job kmpprod-provision --source ansteorra --target training \
+  --new-training-tenant --dry-run
+bash deploy/azure/training-reset.sh --resource-group kmp-production-rg \
+  --job kmpprod-provision --source ansteorra --target training \
+  --new-training-tenant
+```
+
+A rebuild takes about five minutes. If the script keeps waiting after that,
+check the execution directly; the script's local wait loop can hang after the
+job has finished:
+
+```bash
+az containerapp job execution list -g kmp-production-rg -n kmpprod-provision \
+  --query "[0].{name:name, status:properties.status, start:properties.startTime, end:properties.endTime}" -o table
+```
+
+Read the rebuild's output in Log Analytics (`ContainerAppConsoleLogs_CL | where
+ContainerGroupName_s startswith '<execution-name>'`). It arrives a few minutes
+after the execution ends, and it lists any seed names that production does not
+have.
+
+## 8. Verify
+
+- `https://training.amp.ansteorra.org` shows **TRN: Login** and the
+  **Training environment** notice. Sign in as `admin@amp.ansteorra.org` with
+  `TestPassword` and check that members, upcoming events, recommendations, and
+  pending warrant approvals are there.
+- `https://amp.ansteorra.org` still shows production's title, and a user who
+  was signed in before the reset is still signed in.
+- Trigger an email in training (for example, a password reset for a training
+  persona). It appears in Mailpit and is not delivered anywhere else.
+- In GitHub Actions, run **Training / Reset tenant** with **dry run** checked.
+  After the reviewer approves, it signs in with the training identity and
+  validates both tenants without changing anything. From then on, run it
+  without dry run whenever training needs a fresh copy.
+
+Every persona, including the administrator, signs in with `TestPassword`, and
+the administrator has production's Admin role inside training. Training holds
+no production people or credentials, so this is intended, but anyone who
+reaches the site can sign in as an administrator.
+
+## Removing the training kingdom
+
+Suspend the tenant in Platform Admin, unbind and remove the hostname
+(`az containerapp hostname delete`), delete the DNS records, and delete or
+restrict the `training` GitHub environment and the `kmp-training-github-oidc`
+application. A suspended tenant still receives release migrations.
