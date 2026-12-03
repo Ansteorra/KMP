@@ -502,8 +502,8 @@ class AwardsController extends AppController
     /**
      * Provide a JSON list of all active awards across all domains for search/autocomplete.
      *
-     * Returns all active awards with their domain names, optimized for client-side filtering
-     * and caching. Used by the award recommendation form search interface.
+     * Returns the same selectable awards, descriptions, and specialties as awardsByDomain,
+     * plus domain names, so the recommendation form search can filter client-side.
      *
      * @return \Cake\Http\Response JSON response containing an array of awards with domain names.
      */
@@ -511,8 +511,7 @@ class AwardsController extends AppController
     {
         $this->Authorization->skipAuthorization();
 
-        $awards = $this->Awards->find()
-            ->where(['Awards.is_active' => true])
+        $awards = $this->Awards->find('selectable')
             ->contain([
                 'Domains' => function ($q) {
                     return $q->select(['id', 'name']);
@@ -521,16 +520,19 @@ class AwardsController extends AppController
             ->select([
                 'Awards.id',
                 'Awards.name',
+                'Awards.description',
+                'Awards.specialties',
                 'Awards.domain_id',
             ])
             ->orderBy(['Awards.name' => 'ASC'])
             ->all();
 
-        // Format for client-side consumption: include domain name for display
         $formattedAwards = $awards->map(function ($award) {
             return [
                 'id' => $award->id,
                 'name' => $award->name,
+                'description' => $award->description,
+                'specialties' => $award->specialties,
                 'domain_id' => $award->domain_id,
                 'domain_name' => $award->domain->name ?? '',
             ];

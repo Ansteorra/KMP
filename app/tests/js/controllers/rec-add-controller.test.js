@@ -403,4 +403,59 @@ describe('AwardsRecommendationAddForm', () => {
         controller.acConnected({ detail: { awardsRecAddTarget: 'unknown' }, target: mockTarget });
         expect(mockTarget.value).toBe('');
     });
+
+    // --- award name search ---
+
+    const searchAward = (overrides = {}) => ({
+        id: 9,
+        name: 'Order of the Laurel',
+        description: 'Excellence in the <b>arts</b>.',
+        specialties: ['Calligraphy', 'Illumination'],
+        domain_id: 4,
+        domain_name: 'Peerage',
+        ...overrides,
+    });
+
+    test('search results show award descriptions as text', () => {
+        controller.updateAwardDropdown([{ value: 9, text: 'Order of the Laurel - Peerage', award: searchAward() }]);
+
+        const pane = controller.awardDescriptionsTarget.querySelector('[role="tabpanel"] p');
+        expect(pane.textContent).toBe('Excellence in the <b>arts</b>.');
+        expect(pane.querySelector('b')).toBeNull();
+    });
+
+    test.each([undefined, null, '', '   '])('search results without description %p show a placeholder', description => {
+        controller.updateAwardDropdown([{ value: 9, text: 'x', award: searchAward({ description }) }]);
+
+        const pane = controller.awardDescriptionsTarget.querySelector('[role="tabpanel"] p');
+        expect(pane.querySelector('em').textContent).toBe('No description available.');
+    });
+
+    test('selecting a search result offers its specialties', () => {
+        jest.spyOn(controller, 'updateGatherings').mockImplementation(() => {});
+        controller.updateAwardDropdown([{ value: 9, text: 'x', award: searchAward() }]);
+        const button = controller.awardDescriptionsTarget.querySelector('[data-award-id="9"]');
+
+        controller.selectAwardFromSearch({ preventDefault() {}, target: button });
+
+        expect(controller.awardTarget.value).toBe('9');
+        expect(controller.specialtyTarget.options.map(option => option.value)).toEqual(['Calligraphy', 'Illumination']);
+        expect(controller.specialtyTarget.disabled).toBe(false);
+        expect(controller.specialtyTarget.hidden).toBe(false);
+    });
+
+    test('loadAllAwards ignores the old cache that lacks specialties', async () => {
+        sessionStorage.setItem('kmp_all_awards_cache_v1', JSON.stringify([{ id: 1, name: 'Old', domain_id: 4, domain_name: 'Peerage' }]));
+        global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ awards: [searchAward()] }) });
+        jest.spyOn(controller, 'updateAwardListBySearch').mockImplementation(() => {});
+        controller.allAwardsUrlValue = '/awards/awards/all-awards-for-search';
+
+        controller.loadAllAwards();
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        expect(global.fetch).toHaveBeenCalled();
+        expect(sessionStorage.getItem('kmp_all_awards_cache_v1')).toBeNull();
+        expect(JSON.parse(sessionStorage.getItem('kmp_all_awards_cache_v2'))[0].specialties).toEqual(['Calligraphy', 'Illumination']);
+        sessionStorage.clear();
+    });
 });

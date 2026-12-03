@@ -121,7 +121,9 @@ class AwardsRecommendationAddForm extends Controller {
 
     /** Load all awards from backend and cache in sessionStorage. */
     loadAllAwards() {
-        const cacheKey = 'kmp_all_awards_cache_v1';
+        // v2 adds descriptions and specialties; drop v1 entries that lack them.
+        const cacheKey = 'kmp_all_awards_cache_v2';
+        sessionStorage.removeItem('kmp_all_awards_cache_v1');
         const cached = sessionStorage.getItem(cacheKey);
 
         if (cached) {
@@ -221,7 +223,14 @@ class AwardsRecommendationAddForm extends Controller {
 
             const description = document.createElement('p');
             description.className = 'mb-0';
-            description.innerHTML = award.description || '<em>No description available.</em>';
+            const descriptionText = typeof award.description === 'string' ? award.description.trim() : '';
+            if (descriptionText) {
+                description.textContent = descriptionText;
+            } else {
+                const empty = document.createElement('em');
+                empty.textContent = 'No description available.';
+                description.appendChild(empty);
+            }
 
             const category = document.createElement('small');
             category.className = 'text-muted d-block mt-2';
