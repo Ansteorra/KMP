@@ -87,6 +87,13 @@ npm run test:ui:platform-provisioning
 npm run test:ui          # full UAT lane
 ```
 
+`Quality Gates` runs smoke and journey at the same time on separate runners, and
+splits journey into three groups (`bash bin/run-playwright-lane.sh journey-1`
+through `journey-3`), each with its own app stack and database. The groups are
+balanced by measured scenario time in `bin/run-playwright-lane.sh`; every
+journey feature belongs to exactly one group, and `journey` still runs all of
+them. Rebalance the groups when adding a heavy feature.
+
 Each lane resets its database by default. Use `PLAYWRIGHT_RESET_DB=0` only for a targeted
 rerun after a successful reset; do not add competing resets inside scenarios. Scope queue and
 Mailpit assertions with unique fixture tokens so background work from another scenario cannot
