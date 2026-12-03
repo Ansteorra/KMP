@@ -100,7 +100,8 @@ deploy. If a release runs during a reset, `tenant migrate --all` reports the
 training tenant's failure as a warning and carries on with the rest of the fleet,
 even with `--fail-fast`; the next rebuild copies production's schema. See [`deploy/azure/README.md`](../../deploy/azure/README.md#training-tenant)
 for one-time setup, provisioning prerequisites, and how to rehearse a change on
-POC before it reaches `main`.
+POC before it reaches `main`. Production setup is in
+[`deploy/azure/training-production-runbook.md`](../../deploy/azure/training-production-runbook.md).
 
 ## Tuning the seed
 
