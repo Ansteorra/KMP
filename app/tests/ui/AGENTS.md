@@ -47,7 +47,7 @@ Own browser-driven Playwright and playwright-bdd coverage for authentication, te
 ## Verification
 
 - UAT lane: `npm run test:ui`
-- Curated journey lane: `npm run test:ui:journey`
+- Curated journey lane: `npm run test:ui:journey` (CI runs it as `journey-1` to `journey-3` in parallel; keep each journey feature in exactly one group)
 - Headed UAT lane: `npm run test:ui:headed`
 - Debug UAT lane: `npm run test:ui:debug`
 

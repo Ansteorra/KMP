@@ -20,19 +20,32 @@ case "$lane" in
             "tests/ui/gen/@workflows/workflow-admin.feature.spec.js"
         )
         ;;
-    journey)
-        specs=(
+    journey|journey-1|journey-2|journey-3)
+        # CI runs each group on its own runner and database. Groups are balanced
+        # by measured scenario time (about 3 minutes each); keep every journey
+        # feature in exactly one group, and rebalance when adding a heavy one.
+        journey_1=(
             "tests/ui/gen/@tenancy/Tenancy.feature.spec.js"
-            "tests/ui/gen/@members/MemberRegistration.feature.spec.js"
-            "tests/ui/gen/@activities/@mode:serial/RequestAndReceiveAuth.feature.spec.js"
-            "tests/ui/gen/@officers/OfficerReleaseWorkflow.feature.spec.js"
-            "tests/ui/gen/@warrants/WarrantRosterDecline.feature.spec.js"
             "tests/ui/gen/@gatherings/Gatherings.feature.spec.js"
             "tests/ui/gen/@awards/AwardRecommendations.feature.spec.js"
+        )
+        journey_2=(
+            "tests/ui/gen/@activities/@mode:serial/RequestAndReceiveAuth.feature.spec.js"
+            "tests/ui/gen/@warrants/WarrantRosterDecline.feature.spec.js"
             "tests/ui/gen/@awards/AwardBestowals.feature.spec.js"
+        )
+        journey_3=(
+            "tests/ui/gen/@members/MemberRegistration.feature.spec.js"
+            "tests/ui/gen/@officers/OfficerReleaseWorkflow.feature.spec.js"
             "tests/ui/gen/@awards/AwardHotwireGrid.feature.spec.js"
             "tests/ui/gen/@awards/AwardWorkflowSynchronization.feature.spec.js"
         )
+        case "$lane" in
+            journey-1) specs=("${journey_1[@]}") ;;
+            journey-2) specs=("${journey_2[@]}") ;;
+            journey-3) specs=("${journey_3[@]}") ;;
+            *) specs=("${journey_1[@]}" "${journey_2[@]}" "${journey_3[@]}") ;;
+        esac
         ;;
     platform)
         export PLAYWRIGHT_INCLUDE_DESTRUCTIVE=1
@@ -44,7 +57,7 @@ case "$lane" in
         specs=()
         ;;
     *)
-        echo "Usage: bash bin/run-playwright-lane.sh [smoke|journey|platform|uat|full] [playwright args...]" >&2
+        echo "Usage: bash bin/run-playwright-lane.sh [smoke|journey|journey-1|journey-2|journey-3|platform|uat|full] [playwright args...]" >&2
         exit 1
         ;;
 esac
@@ -61,7 +74,7 @@ fi
 # unique timestamped tokens, so the lane's single reset is authoritative.
 export PLAYWRIGHT_RESET_DB=0
 
-if [ "$lane" = "smoke" ] || [ "$lane" = "journey" ] || [ "$lane" = "platform" ]; then
+if [ "${#specs[@]}" -gt 0 ]; then
     npx playwright test "${specs[@]}" "$@"
 else
     npx playwright test "$@"
