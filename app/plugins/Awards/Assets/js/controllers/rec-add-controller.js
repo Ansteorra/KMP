@@ -213,7 +213,6 @@ class AwardsRecommendationAddForm extends Controller {
             button.className = isSelected ? 'nav-link active' : 'nav-link';
             button.id = `${paneId}_btn`;
             button.textContent = award.name;
-            button.dataset.action = 'click->awards-rec-add#selectAwardFromSearch';
             button.dataset.bsToggle = 'tab';
             button.dataset.bsTarget = `#${paneId}`;
             button.dataset.awardId = award.id;
@@ -249,9 +248,33 @@ class AwardsRecommendationAddForm extends Controller {
         });
 
         this.awardDescriptionsTarget.replaceChildren(tabList, tabContent);
+        this.enableResultTabs(tabList);
     }
 
-    /** Select the clicked search result as the recommended award. */
+    /**
+     * Wire Bootstrap tabs so clicks and arrow keys both select the shown award, and keep
+     * one tab reachable with the Tab key before any award is chosen.
+     */
+    enableResultTabs(tabList) {
+        const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+        tabList.addEventListener('shown.bs.tab', event => {
+            tabs.forEach(tab => {
+                if (tab !== event.target) {
+                    tab.tabIndex = -1;
+                }
+            });
+            this.selectAwardFromSearch(event);
+        });
+        const Tab = window.bootstrap?.Tab;
+        if (Tab) {
+            tabs.forEach(tab => Tab.getOrCreateInstance(tab));
+        }
+        if (!tabs.some(tab => tab.classList.contains('active'))) {
+            tabs[0].tabIndex = 0;
+        }
+    }
+
+    /** Select the shown search result as the recommended award. */
     selectAwardFromSearch(event) {
         event.preventDefault();
         const button = event.target.closest('[data-award-id]');

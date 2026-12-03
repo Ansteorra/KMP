@@ -504,6 +504,27 @@ describe('AwardsRecommendationAddForm', () => {
             expect(controller.searchStatusTarget.textContent).toBe('Order of the Laurel selected.');
         });
 
+        test('showing a result tab by click or arrow key selects that award', () => {
+            search('o');
+            expect(tabs()[0].tabIndex).toBe(0);
+
+            tabs()[1].dispatchEvent(new Event('shown.bs.tab', { bubbles: true }));
+
+            expect(controller.awardTarget.value).toBe('9');
+            expect(tabs()[0].tabIndex).toBe(-1);
+        });
+
+        test('result tabs get Bootstrap Tab instances for arrow-key navigation', () => {
+            const getOrCreateInstance = jest.fn();
+            window.bootstrap = { Tab: { getOrCreateInstance } };
+            try {
+                search('o');
+                expect(getOrCreateInstance).toHaveBeenCalledTimes(2);
+            } finally {
+                delete window.bootstrap;
+            }
+        });
+
         test('a selection stays while it still matches and clears when filtered out', () => {
             search('laur');
             controller.selectAwardFromSearch({ preventDefault() {}, target: tabs()[0] });
