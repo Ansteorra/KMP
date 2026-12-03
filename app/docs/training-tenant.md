@@ -1,0 +1,127 @@
+# Training tenant
+
+A training tenant is a disposable kingdom where new Crowns and officers practice
+before they get access to the real one. It runs on the production deployment as
+an ordinary tenant, so it always has production's code and features. A rebuild
+replaces its data with:
+
+- **Production configuration, copied exactly.** Every table in
+  `TrainingConfigCatalog::TABLES` is copied from the production tenant with its
+  original ids: roles, permissions, role permissions, permission policies,
+  branches, warrant periods, departments, offices, authorization activities,
+  gathering types and gathering activities, the award catalogue and approval
+  processes, bestowal to-do templates, waiver types, workflows, email templates,
+  and application settings. Migration history comes along too, so the schema
+  matches production.
+- **Training personas** from
+  [`resources/training/training-seed.json`](../resources/training/training-seed.json):
+  the administrator, the demo and staff personas, and 25 regular members. Their
+  roles, offices, branches, and authorizations are listed **by name** and bound to
+  production's records during the rebuild. Persona access therefore comes from
+  production's roles and offices, not from test-only roles.
+- **Generated practice work**, dated from the rebuild day:
+  - Up to 25 kingdom events (16 by default) over the next 1–6 months (4 by
+    default). They use a production gathering type and have no activities, staff,
+    or courts, so trainees learn to add them.
+  - 100 award recommendations submitted through production's recommendation
+    workflow. More than half are for training members, including groups with the
+    same member and award (for combining into bestowals). The rest name people who
+    are not members, or misspell members' names.
+  - Officer hires submitted through production's hire workflow, which leave
+    warrant rosters waiting for approval.
+
+Nothing is copied from production people or activity: members, officers,
+warrants, recommendations, gatherings, documents, notes, and logs are emptied.
+Columns that point at production people or tenant files are cleared, for example
+`created_by`, branch contacts, and activity icons. Application settings whose names
+look like credentials (API keys, secrets, tokens, passwords, connection strings)
+are not copied, and neither are settings stored as passwords or whose values
+look like credentials (keys such as `token:` inside YAML, or long random strings).
+
+The seed's `settings` map then replaces copied setting values, and adds any that
+production does not have. It sets `KMP.ShortSiteTitle` to `TRN`, so the
+training tenant is never labelled with production's name. The seed cannot set
+credential settings.
+
+## Safety rules
+
+A rebuild deletes everything in the target, so `TrainingTenantGuard` refuses it
+unless:
+
+- the source and target are different tenants and databases, and the source is
+  not itself a training tenant;
+- the target is active or suspended; and
+- the target is already a training tenant (`tenant_config.training.enabled`).
+  The first rebuild of a new tenant must pass `--new-training-tenant`, and that
+  tenant may have at most one member.
+
+A successful rebuild marks the target as a training tenant. The reset workflow
+never passes `--new-training-tenant`, so it can only ever replace a tenant that
+is already a training tenant. During a rebuild the target is suspended,
+the restore lock is held, and data is replaced through the standard logical
+restore path. Cache clearing is limited to the training tenant's own keys
+(`TenantCacheClearer`): production's shared Redis also holds every other tenant's
+cache and all sessions, which a full clear would wipe. On an APCu deployment
+(POC) each web container keeps its own copy, so changed settings, such as the
+`TRN` title, appear when that copy expires or the web revision restarts.
+After a restore, the reconciliation step republishes the
+bundled workflow definitions; the rebuild then sets workflows and award processes
+back to production's rows. Every page in a training tenant shows a
+"Training environment" notice.
+
+## Commands
+
+Run as a dedicated `KMP_ADMIN_JOB` process (the Azure provision job):
+
+```bash
+bin/cake training rebuild --source <production-slug> --target training --yes
+```
+
+`--source` and `--target` are tenant slugs, not hostnames.
+
+Options: `--as-of YYYY-MM-DD`, `--horizon-months 1-6`, `--events 0-25`,
+`--recommendations N`, `--seed-file PATH`, and `--dry-run` (validates and reads
+production config without changing anything). Every persona's password is
+`TestPassword`, the same as POC and local development.
+
+The rebuild prints a warning for each seed name that production does not have,
+for example a renamed office. Those personas skip the missing assignment. Update
+the seed file when production renames something.
+
+## Reset automation
+
+`.github/workflows/training-reset.yml` runs `deploy/azure/training-reset.sh`,
+which starts one execution of the production provision job with the rebuild
+command. It has no schedule: run it on demand from the Actions tab. You can set
+the date, horizon, number of events, number of recommendations, or a dry run.
+
+It has its own concurrency group, so a reset never cancels a waiting production
+deploy. If a release runs during a reset, `tenant migrate --all` reports the
+training tenant's failure as a warning and carries on with the rest of the fleet,
+even with `--fail-fast`; the next rebuild copies production's schema. See [`deploy/azure/README.md`](../../deploy/azure/README.md#training-tenant)
+for one-time setup, provisioning prerequisites, and how to rehearse a change on
+POC before it reaches `main`.
+
+## Tuning the seed
+
+1. Change personas in the local development database (or edit the JSON directly).
+2. From `app/` in the development container, run
+   `php scripts/seed/export-training-personas.php`. This rewrites `members` and
+   keeps the hand-tuned sections (`member_defaults`, `pending_hires`, `events`,
+   `recommendations`).
+3. Run `vendor/bin/phpunit tests/TestCase/Services/Training`. These tests also
+   validate the committed seed file.
+
+Personas keep the development seed's demo sign-in addresses (`@ampdemo.com`,
+`@example.test`, and the seed administrator). Contact details are fictional, and
+phone numbers are in the reserved 555-01xx range.
+
+The training tenant's email is an ordinary tenant SMTP setting pointed at
+Mailpit, so practice mail can be read there and never reaches real people.
+Training runs production's workflows and settings, which name real officers.
+Set this before the first reset: without it the tenant uses the platform's mail
+server and practice mail reaches real people.
+Mailpit requires authentication, so the setting also names the password
+reference `tenant.<slug>.smtp-password`, and the password is imported into the
+database secret store once; see the training section of
+`deploy/azure/README.md`.

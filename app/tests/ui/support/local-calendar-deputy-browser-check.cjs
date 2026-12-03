@@ -1,7 +1,7 @@
 /** Real scoped gathering forms and waiver storage using an unwarranted local deputy. */
 const assert = require('node:assert/strict');
 const { chromium, firefox, webkit, expect } = require('@playwright/test');
-const { loginAs, runPhpJson } = require('./ui-helpers.cjs');
+const { fillQuarterHourDateTime, loginAs, runPhpJson } = require('./ui-helpers.cjs');
 const { getUiTestEnvironment } = require('./test-environment.cjs');
 
 const fixtureScript = String.raw`
@@ -107,8 +107,9 @@ echo json_encode($manager->withTenant($tenant, function () use ($input) {
         await expect(page.locator('input[name="branch_id"]')).toHaveValue(String(fixture.branchId));
         await page.locator('[name="name"]').fill(fixture.name);
         await page.locator('[name="gathering_type_id"]').selectOption(String(fixture.typeId));
-        await page.locator('[name="start_date"]').fill(fixture.date + 'T10:00');
-        await page.locator('[name="end_date"]').fill(fixture.date + 'T18:00');
+        // Quick Create: one form with the essentials.
+        await fillQuarterHourDateTime(page, 'Start Date & Time', fixture.date + 'T10:00');
+        await fillQuarterHourDateTime(page, 'End Date & Time', fixture.date + 'T18:00');
         await page.locator('[name="location"]').fill('Synthetic local deputy check');
         await page.getByRole('button', { name: 'Create Gathering', exact: true }).click();
         await expect(page).toHaveURL(/\/gatherings\/view\//);

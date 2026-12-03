@@ -31,6 +31,8 @@ Own cloud deployment templates, environment examples, bootstrap scripts, CI/CD d
   tenants are inspection-only; pending active or suspended tenants require a recovery marker, backup, and verified
   app/plugin migration state. Reruns must resume by reinspecting tenant histories.
 
+- The training tenant is an ordinary production tenant (marked `training.enabled` by its first reset, which needs `--new-training-tenant`) whose email uses normal tenant SMTP settings pointed at Mailpit. Its resets run `bin/cake training rebuild` through a single provision-job execution (`azure/training-reset.sh`) under the `training` GitHub environment's separate OIDC identity. Resets use their own concurrency group (sharing the production deploy group would let a queued reset cancel a pending deploy), and release migrations treat a training tenant failure as a warning. Resets never change the job definition, image, or production tenants.
+
 ## Work Guidance
 
 1. Validate deployment changes with the relevant provider tooling when available.

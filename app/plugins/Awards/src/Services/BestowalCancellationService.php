@@ -108,10 +108,18 @@ class BestowalCancellationService
                     $cancelledTodoIds = $this->cancelOpenTodos($bestowalId, $actorId);
 
                     $recommendations = $this->resolveLinkedRecommendations($bestowal);
+                    // Reset grouped children before heads: a head transition re-syncs its linked children.
                     usort(
                         $recommendations,
-                        static fn($left, $right): int => (int)($left->recommendation_group_id === null)
-                            <=> (int)($right->recommendation_group_id === null),
+                        static function ($left, $right): int {
+                            $leftIsHead = $left->recommendation_group_id === null;
+                            $rightIsHead = $right->recommendation_group_id === null;
+                            if ($leftIsHead !== $rightIsHead) {
+                                return $leftIsHead ? 1 : -1;
+                            }
+
+                            return (int)$left->id <=> (int)$right->id;
+                        },
                     );
                     $recommendationIds = [];
                     $approvalScopeRecommendationIds = [];

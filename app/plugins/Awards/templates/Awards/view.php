@@ -64,7 +64,7 @@ echo $this->KMP->startBlock('pageTitle') ?>
     </td>
 </tr>
 <tr>
-    <th scope="row"><?= __('Insigna') ?></th>
+    <th scope="row"><?= __('Insignia') ?></th>
     <td> <?= $this->Text->autoParagraph(
         h($award->insignia),
     ) ?>

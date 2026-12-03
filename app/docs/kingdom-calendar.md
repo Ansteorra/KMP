@@ -68,10 +68,69 @@ Publishing requires `GatheringPolicy::canPublish` and the “Can Publish Gatheri
 Calendar” permission; ordinary branch event management does not imply that ability. The
 endpoint is `POST /gatherings/publish/<id>?publish=true|false`.
 
-For a public event link, prefer an enabled KMP landing page, then `website_url`, then plain
-text. `preregister_url` is an external link shown only while
-`Gathering::is_preregistration_open` is true. Keep these decisions server-side rather than
-reimplementing them in JavaScript.
+The calendar and iCalendar entries use a valid HTTP or HTTPS `website_url` when present.
+With a blank website field, the calendar links to the enabled KMP public event page.
+A published event without either option has a plain-text title. This rule also applies
+to existing gatherings that have both destinations configured.
+The calendar shows `preregister_url` while `Gathering::is_preregistration_open` is true.
+
+Organizers create gatherings two ways:
+
+- **Quick create** (`/gatherings/add`) is one form: name, hosting group, gathering type, start,
+  optional end, event timezone, and location. The calendar link uses the hosting group's own
+  website (its first valid plain web link) when it has one, otherwise the generated KMP page.
+  Calendar day links open Quick create with the start pre-filled.
+- **Guided setup** (`/gatherings/wizard`) walks through basics, time and place, the public event
+  page, staff, activities, schedule, and review. Nothing is saved until **Create Gathering** on
+  the review step, and the gathering and every staff, activity, and schedule change are written
+  in one transaction. The public-page step defaults to the group's website (pre-filled from the
+  group's links); organizers can choose the generated page or a listing without a website link.
+
+The hosting group is pre-filled only when the organizer can create gatherings for exactly one
+group. Otherwise it starts blank so the organizer chooses it. Google Maps suggestions
+(`GoogleMaps.ApiKey`) cover both venues and street addresses. Picking a venue saves its name in
+front of the address (for example "Southeast Expo Center, 4500 West, 4500 US-270, McAlester, OK")
+along with the venue's exact coordinates, which the directions and map links use. You can enter a
+venue name or address manually whenever suggestions are unavailable; the links then use the address
+text.
+
+**Config → Gathering Map Repair** (`/gatherings/repair-coordinates`, policy
+`GatheringsTablePolicy::canRepairCoordinates`) fixes coordinates that an older logical restore
+rounded to whole degrees. The admin's browser geocodes each affected address with the Maps key,
+and `GatheringCoordinateRepairService` saves only results within 0.5° of the stored values, so a
+lookup that finds a different place is left for an editor to pick by hand.
+
+Editors can rerun **Guided setup** from a gathering's page to fill in or change everything in
+one flow. A rerun can add, edit, and remove staff, activities, and schedule entries:
+
+- Only rows the editor changed are saved and reauthorized; rows marked removed are the only ones deleted.
+- Activities required by the gathering type stay attached. Activities that submitted waivers
+  depend on stay locked, as in the activities tab.
+- Schedule entries with award court placements can change time and description, but not their
+  activity, and cannot be removed from the wizard. Removing them belongs to the schedule tab,
+  which releases the placements.
+- If the event timezone changes, schedule entries keep their local times in the new timezone.
+  Entries the save did not touch must still fit the gathering's dates.
+- If a record changed elsewhere after the wizard opened, the save stops and names it.
+- Members who can create but not edit gatherings for a group skip the staff step and cannot add
+  "Other" schedule entries.
+
+Guided setup never trusts the posted form. Before writing any staff, activity, or schedule row,
+the save rechecks every activity being added or removed against the member's current
+permissions for the hosting group. It also rejects new or changed schedule entries whose
+activity will not be attached to the gathering. Any problem stops the whole save, and the
+problem is shown on its step.
+
+The activities step lists only activities the member can add for the chosen hosting group,
+plus ones already attached. The schedule step uses the gathering's dates and times:
+
+- Dates are limited to the gathering's days, and times to its hours on those days.
+- Durations that would run past the end are not offered.
+- A new entry starts when the latest entry ends, or at the gathering start.
+- Stored entries that no longer fit keep their values and are flagged so the organizer can fix them.
+
+To change public details without the wizard, use **Public event details** in **Edit Gathering**.
+Use **View Public Page** after saving to see what attendees can see.
 
 ## `/events`
 
@@ -88,7 +147,7 @@ reimplementing them in JavaScript.
   archive searches, including completed events without the default future horizon;
 - allows month-only searches across years, year-only searches across months, and blank dates
   across all history; old `month=YYYY-MM` URLs still work;
-- keeps **Upcoming Events** as a link back to the default current-month-onward view;
+- uses **This month onward** to return to the default view;
 - derives year choices from published event bounds and omits empty months in archive pages;
 - pages archive searches in stable start-date/ID order with 50 events per page, preserving all
   filters in Previous/Next links and login return URLs; each page loads event details only after
@@ -103,9 +162,9 @@ reimplementing them in JavaScript.
   `assets/css/gatherings_public.css`.
 
 Rows show date, event name and stored location/address, hosting group, and compact activity
-icons. Clicking noninteractive row content expands details; event names keep the existing public-page
-then external-website link precedence. The native disclosure remains keyboard operable. Expanded rows
-contain all public activities, event information and calendar downloads. Without
+icons. The row and its keyboard-operable disclosure expand details. Event names link to the
+configured website or the enabled KMP page. Expanded rows contain all public activities,
+event information, and calendar downloads. Without
 JavaScript, expanded content remains available through the no-script fallback.
 
 Activities show Royal Progress first, Order Circle second, then all remaining activities. Within
@@ -239,17 +298,34 @@ ordinary attendance records and sharing preferences. Retired filters are removed
 gathering views while their remaining filters and layout are retained. Applied historical migrations remain
 unchanged so existing tenants and legacy backups can migrate forward.
 
-## Theme and embedding constraints
+## Calendar appearance and embedding
 
-`Plugin.PublicGatherings.CustomCSS` is the supported tenant theme override. It is appended
-after the base `.kc-*` styles by the controller/template path; keep style-end breakout
-protection in place.
+Open **Config → Public Events Calendar** to set the masthead text, calendar heading,
+catalog icon or logo, subscription link, intro, and footer. The page uses the existing
+App Settings edit permission. The heading appears above the filters when it is filled in.
+Use Markdown for the intro and footer, and clear a text body to hide it. Preview the saved
+calendar and embed from the links on the settings form.
 
-Linking from an external site is supported. Cross-origin iframe embedding is not: every
-response currently sends `X-Frame-Options: SAMEORIGIN` and CSP
-`frame-ancestors 'self'`. The public layout and back-stack exclusion do not override those
-headers. Do not document or depend on WordPress iframe embedding unless the application gains
-a narrowly reviewed frame policy and corresponding clickjacking tests.
+The form offers theme presets, heading and body fonts, and hexadecimal color overrides.
+Custom text and accent colors must have 4.5:1 contrast against the calendar surfaces.
+`Plugin.PublicGatherings.CustomCSS` continues to load after the generated theme rules and
+can override them. Review contrast, focus visibility, and reflow if using custom CSS.
+
+Use the generated iframe code for a kingdom website. The embed URL is `/events?embed=1`,
+and the settings contain independent controls for embedded header, intro, and footer
+visibility. The default compact layout hides all three. Filters and archive pagination
+stay inside the iframe. Event and registration links and **RSVP in KMP** open a new tab.
+The RSVP link opens the standalone calendar with the filters and event selection preserved.
+
+Enter each allowed HTTPS origin on its own line. Include the port if the website uses a
+non-default port. The application adds these origins to `frame-ancestors` only on successful
+responses for the canonical embed URL. Standalone, public event, and authenticated pages
+keep their same-origin framing policy. The embed renders the public calendar regardless
+of session state and is sent with `Cache-Control: private, no-store`.
+
+Settings are one JSON record in each tenant's App Settings. Calendar logos use
+`PublicAssetService` with tenant-scoped immutable keys and the existing public asset adapter.
+Replacing the selected logo leaves the immutable previous asset available to cached documents.
 
 ## Source and verification map
 

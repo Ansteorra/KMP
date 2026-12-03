@@ -668,10 +668,11 @@ input:checked+.slider:before {
     border-bottom-color: var(--bs-body-bg) !important;
 }
 
-/* Fix tab height consistency when badges are present */
+/* Fix tab height consistency when badges are present; the gap spaces icons, labels and counts. */
 .nav-tabs .nav-link {
     display: flex;
     align-items: center;
+    gap: .375rem;
     min-height: 42px;
     /* Ensure consistent height for all tabs */
 }

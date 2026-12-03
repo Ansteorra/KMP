@@ -411,6 +411,50 @@ class WorkflowApprovalsTable extends BaseTable
     }
 
     /**
+     * Count approvals by workflow name, ordered by name.
+     *
+     * Callers pass already-resolved approval IDs (for example a member's pending
+     * approvals) so eligibility is not recomputed here.
+     *
+     * @param array<int> $approvalIds Approval IDs to group.
+     * @return array<string, int> Approval counts keyed by workflow name.
+     */
+    public static function getWorkflowNameCountsForApprovalIds(array $approvalIds): array
+    {
+        $approvalIds = array_values(array_unique(array_filter(
+            array_map('intval', $approvalIds),
+            static fn(int $id): bool => $id > 0,
+        )));
+        if ($approvalIds === []) {
+            return [];
+        }
+
+        $approvals = TableRegistry::getTableLocator()->get('WorkflowApprovals');
+        $query = $approvals->find();
+        $rows = $query
+            ->select([
+                'workflow_name' => 'WorkflowDefinitions.name',
+                'approval_count' => $query->func()->count('WorkflowApprovals.id'),
+            ])
+            ->innerJoinWith('WorkflowInstances.WorkflowDefinitions')
+            ->where(['WorkflowApprovals.id IN' => $approvalIds])
+            ->groupBy(['WorkflowDefinitions.name'])
+            ->orderBy(['WorkflowDefinitions.name' => 'ASC'])
+            ->disableHydration()
+            ->all();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $name = (string)($row['workflow_name'] ?? '');
+            if (trim($name) !== '') {
+                $counts[$name] = (int)$row['approval_count'];
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
      * Check whether one pending approval is currently actionable for a member.
      *
      * @param int $approvalId Workflow approval ID.

@@ -51,10 +51,10 @@ or merge Main back into Dev to claim validation of a different SHA. Manual POC
 image dispatch currently does not record the exact-SHA evidence tag needed for
 stable promotion.
 
-A scheduled `main` build requires exact-commit main-push quality evidence and
-publishes the `nightly` channel but does not
-automatically deploy it to POC. POC deployment is triggered by a successful
-`dev` image build or an explicit workflow dispatch.
+Application builds have no nightly schedule. An explicit manual `main` build
+requires exact-commit main-push quality evidence and can publish the legacy
+`nightly` channel, but does not automatically deploy it to POC. POC deployment
+is triggered by a successful `dev` image build or an explicit workflow dispatch.
 
 The reusable security workflow needs `packages: read` and logs in to GHCR with
 its job token when scanning a published candidate. Local pull-request image
@@ -99,6 +99,42 @@ Repository agents interpret:
 - **Do a release** as changelog update, POC validation of that exact commit and
   digest, stable GitHub Release, protected production approval, and production
   verification.
+
+## GitHub Actions ownership
+
+Workflow filenames and the `Nightly / Dev Docker Image` display name remain
+stable because deployment listeners and operational helpers reference them.
+The name does not imply a scheduled application build.
+
+| Workflow | Trigger | Responsibility |
+| --- | --- | --- |
+| `tests.yml` — Quality Gates | PRs and pushes to `main`/`dev`; reusable | Required source checks, security, gateway contracts, browser smoke and journey coverage; exact branch-push evidence for promotion |
+| `nightly.yml` — Nightly / Dev Docker Image | Push to `dev`; manual | Build, scan, and smoke-test the candidate after exact-commit quality success |
+| `nightly-deploy-azure.yml` — POC / Deploy to Azure | Successful dev image workflow; manual | Deploy to POC and record automatic deployment evidence |
+| `release.yml` — Release Docker Image | Published release | Check source/changelog/POC evidence, promote the tested digest, and orchestrate production deployment |
+| `azure-deploy.yml` — Azure / Deploy Container Apps | Reusable only | Shared approval/environment, image import, canary, migration, cutover, and rollback contract |
+| `security.yml` — Security Gates | Reusable; weekly; manual | Audit locked dependencies and final images; weekly scans catch newly disclosed vulnerabilities |
+| `live-updates.yml` — Live update gateway | Reusable only | Gateway authorization, replay, shared Redis, dependencies, and runtime checks |
+| `verification.yml` — Nightly / UAT Verification | Manual only | Full verification bundle and broader UAT coverage for an explicitly selected candidate; does not deploy |
+| `base.yml` — Build KMP Base Image | Relevant main pushes; weekly; manual | Refresh the PHP base consumed by `docker/Dockerfile.ci` browser tests |
+| `jekyll-gh-pages.yml` — Deploy Docs | PRs; main pushes; manual | Validate API references and Jekyll, then publish the documentation site |
+
+The legacy `dev_release_build.yml` publisher is retired. It built frontend
+assets from `main` and force-pushed `dev_release`; that branch is not an input
+to the immutable image release process. Disable the old workflow in repository
+Actions settings when retiring it, so its default-branch schedule cannot run
+while the source deletion awaits merge. Do not delete the branch as part of
+workflow retirement.
+
+Keep the broader UAT lane available even though it is no longer scheduled:
+smoke/journey success is not equivalent to full regression coverage. Select the
+exact candidate SHA and retain the results with release acceptance evidence.
+The weekly security and CI base-image schedules do not deploy application code.
+
+Dependabot Updates, Dependency Graph, and Copilot entries in the Actions UI are
+GitHub-managed integrations, not additional release workflows. Dependency update
+cadence is configured in `.github/dependabot.yml`; code-review/agent settings
+are managed separately from the deployment chain.
 
 ## Migration behavior during deployment
 

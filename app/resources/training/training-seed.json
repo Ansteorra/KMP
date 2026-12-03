@@ -1,0 +1,2000 @@
+{
+    "version": 1,
+    "description": "Training tenant seed. Members are fictional personas exported by scripts/seed/export-training-personas.php; roles, offices, branches, activities, and awards are bound by name to the production catalogue at rebuild time. Dates are day offsets from the rebuild date.",
+    "settings": {
+        "KMP.ShortSiteTitle": "TRN",
+        "Plugin.GitHubIssueSubmitter.Active": "no"
+    },
+    "member_defaults": {
+        "street_address": "{n} Practice Lane",
+        "city": "Training Town",
+        "state": "TX",
+        "zip": "75001",
+        "phone_number": "555-01{nn}"
+    },
+    "members": [
+        {
+            "key": "admin",
+            "persona": "admin",
+            "sca_name": "Admin von Admin",
+            "first_name": "Addy",
+            "last_name": "Min",
+            "email_address": "admin@amp.ansteorra.org",
+            "status": "verified",
+            "branch": "Kingdom Land",
+            "membership_number": "AdminAccount",
+            "membership_expires_offset_days": 26981,
+            "birth_month": 4,
+            "birth_year": 1977,
+            "roles": [
+                {
+                    "role": "Admin",
+                    "branch": null
+                }
+            ],
+            "offices": [
+                {
+                    "office": "At Large: Armored Authorizing Marshal",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -158,
+                    "expires_offset_days": 1303
+                }
+            ]
+        },
+        {
+            "key": "agatha",
+            "persona": "demo",
+            "sca_name": "Agatha Local MoAS Demoer",
+            "first_name": "Agatha",
+            "last_name": "Demoer",
+            "email_address": "agatha@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Eldern Hills",
+            "membership_number": "1111111",
+            "membership_expires_offset_days": 1254,
+            "birth_month": 4,
+            "birth_year": 1987,
+            "offices": [
+                {
+                    "office": "Local MoAS",
+                    "branch": "Shire of Graywood",
+                    "start_offset_days": -240,
+                    "expires_offset_days": 490
+                }
+            ]
+        },
+        {
+            "key": "bryce",
+            "persona": "demo",
+            "sca_name": "Bryce Local Seneschal Demoer",
+            "first_name": "Bryce",
+            "last_name": "Demoer",
+            "email_address": "bryce@ampdemo.com",
+            "status": "verified",
+            "branch": "Province of Mooneschadowe",
+            "membership_number": "222222222",
+            "membership_expires_offset_days": 1254,
+            "birth_month": 12,
+            "birth_year": 1982,
+            "offices": [
+                {
+                    "office": "Local Seneschal",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                }
+            ],
+            "authorizations": [
+                {
+                    "activity": "Cut And Thrust",
+                    "start_offset_days": -240,
+                    "expires_offset_days": 1221
+                }
+            ]
+        },
+        {
+            "key": "caroline",
+            "persona": "demo",
+            "sca_name": "Caroline Regional Seneschal Demoer",
+            "first_name": "Caroline",
+            "last_name": "Demoer",
+            "email_address": "caroline@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Bryn Gwlad",
+            "membership_number": "333333333",
+            "membership_expires_offset_days": 886,
+            "birth_month": 5,
+            "birth_year": 1965,
+            "offices": [
+                {
+                    "office": "Regional Seneschal",
+                    "branch": "Central Region",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                }
+            ]
+        },
+        {
+            "key": "devon",
+            "persona": "demo",
+            "sca_name": "Devon Regional Armored Demoer",
+            "first_name": "Devon",
+            "last_name": "Demoer",
+            "email_address": "devon@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of the Steppes",
+            "membership_number": "44444444",
+            "membership_expires_offset_days": -49,
+            "birth_month": 9,
+            "birth_year": 2002,
+            "offices": [
+                {
+                    "office": "Local Seneschal Deputy",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -49,
+                    "expires_offset_days": 72,
+                    "deputy_description": "Fall Baronial Event Steward"
+                },
+                {
+                    "office": "Regional Armored Marshal",
+                    "branch": "Central Region",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                },
+                {
+                    "office": "Regional MoAS",
+                    "branch": "Southern Region",
+                    "start_offset_days": -240,
+                    "expires_offset_days": 490
+                }
+            ]
+        },
+        {
+            "key": "eirik",
+            "persona": "demo",
+            "sca_name": "Eirik Kingdom Seneschal Demoer",
+            "first_name": "Eirik",
+            "last_name": "Demoer",
+            "email_address": "eirik@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Loch Soilleir",
+            "membership_number": "555555555",
+            "membership_expires_offset_days": 1314,
+            "birth_month": 12,
+            "birth_year": 2004,
+            "offices": [
+                {
+                    "office": "Kingdom Seneschal",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                }
+            ]
+        },
+        {
+            "key": "garun",
+            "persona": "demo",
+            "sca_name": "Garun Kingdom Rapier Marshal Demoer",
+            "first_name": "Garun",
+            "last_name": "Demoer",
+            "email_address": "garun@ampdemo.com",
+            "status": "verified",
+            "branch": "Stronghold of Hellsgate",
+            "membership_number": "777777777",
+            "membership_expires_offset_days": 1376,
+            "birth_month": 7,
+            "birth_year": 1989,
+            "offices": [
+                {
+                    "office": "Kingdom Rapier Marshal",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                }
+            ]
+        },
+        {
+            "key": "haylee",
+            "persona": "demo",
+            "sca_name": "Haylee Kingdom MoAS Deputy Demoer",
+            "first_name": "Haylee",
+            "last_name": "Demoer",
+            "email_address": "haylee@ampdemo.com",
+            "status": "verified",
+            "branch": "Stronghold of Hellsgate",
+            "membership_number": "88888888",
+            "membership_expires_offset_days": 1741,
+            "birth_month": 4,
+            "birth_year": 2006,
+            "offices": [
+                {
+                    "office": "Kingdom MoAS",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 678
+                }
+            ]
+        },
+        {
+            "key": "iris",
+            "persona": "demo",
+            "sca_name": "Iris Basic User Demoer",
+            "first_name": "Iris",
+            "last_name": "Demoer",
+            "email_address": "iris@ampdemo.com",
+            "status": "active",
+            "branch": "Barony of Bonwicke",
+            "birth_month": 6,
+            "birth_year": 1988,
+            "authorizations": [
+                {
+                    "activity": "C&T 2 Handed Weapon",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 1409
+                },
+                {
+                    "activity": "Cut And Thrust",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 1409
+                }
+            ]
+        },
+        {
+            "key": "jael",
+            "persona": "demo",
+            "sca_name": "Jael Principality Coronet Demoer",
+            "first_name": "Jael",
+            "last_name": "Demoer",
+            "email_address": "jael@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Loch Soilleir",
+            "membership_number": "12121",
+            "membership_expires_offset_days": 1373,
+            "birth_month": 8,
+            "birth_year": 1948,
+            "offices": [
+                {
+                    "office": "Principality Consort",
+                    "branch": "Vindheim",
+                    "start_offset_days": -13,
+                    "expires_offset_days": 168
+                }
+            ]
+        },
+        {
+            "key": "kal",
+            "persona": "demo",
+            "sca_name": "Kal Landed Nobility w Canton Demoer",
+            "first_name": "Kal",
+            "last_name": "Demoer",
+            "email_address": "kal@ampdemo.com",
+            "status": "verified",
+            "branch": "Riding of Marata",
+            "membership_number": "asdfasdf",
+            "membership_expires_offset_days": 1375,
+            "birth_month": 8,
+            "birth_year": 2006,
+            "offices": [
+                {
+                    "office": "Landed Nobility",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -75
+                },
+                {
+                    "office": "Landed Nobility",
+                    "branch": "Barony of the Steppes",
+                    "start_offset_days": -230
+                },
+                {
+                    "office": "Landed Nobility",
+                    "branch": "Canton of Glaslyn",
+                    "start_offset_days": -223
+                }
+            ]
+        },
+        {
+            "key": "forest",
+            "persona": "demo",
+            "sca_name": "Forest Crown Demoer",
+            "first_name": "Forest",
+            "last_name": "Demoer",
+            "email_address": "forest@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Bryn Gwlad",
+            "membership_number": "66666666",
+            "membership_expires_offset_days": 1057,
+            "birth_month": 10,
+            "birth_year": 1987,
+            "offices": [
+                {
+                    "office": "Crown",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -230,
+                    "expires_offset_days": 135
+                }
+            ]
+        },
+        {
+            "key": "leonard",
+            "persona": "demo",
+            "sca_name": "Leonard Landed with Stronghold Demoer",
+            "first_name": "Leonard",
+            "last_name": "Demoer",
+            "email_address": "leonard@ampdemo.com",
+            "status": "verified",
+            "branch": "Province of Mooneschadowe",
+            "membership_number": "120000",
+            "membership_expires_offset_days": 1247,
+            "birth_month": 9,
+            "birth_year": 1982,
+            "offices": [
+                {
+                    "office": "Landed Nobility",
+                    "branch": "Barony of Bryn Gwlad",
+                    "start_offset_days": -171
+                },
+                {
+                    "office": "Landed Nobility",
+                    "branch": "Stronghold of Hellsgate",
+                    "start_offset_days": -171
+                }
+            ]
+        },
+        {
+            "key": "mel",
+            "persona": "demo",
+            "sca_name": "Mel Local Exch and Kingdom Social Demoer",
+            "first_name": "Mel",
+            "last_name": "Demoer",
+            "email_address": "mel@ampdemo.com",
+            "status": "verified",
+            "branch": "Kingdom Land",
+            "membership_number": "13",
+            "membership_expires_offset_days": 1009,
+            "birth_month": 3,
+            "birth_year": 1995,
+            "offices": [
+                {
+                    "office": "Kingdom Social Media Officer",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                },
+                {
+                    "office": "Local Treasurer",
+                    "branch": "Shire of Seawinds",
+                    "start_offset_days": -171,
+                    "expires_offset_days": 559
+                }
+            ]
+        },
+        {
+            "key": "nester",
+            "persona": "demo",
+            "sca_name": "Nester At Large C&T Auth Marshal Demoer",
+            "first_name": "Nester",
+            "last_name": "Demoer",
+            "email_address": "nester@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Bryn Gwlad",
+            "membership_number": "11111",
+            "membership_expires_offset_days": 601,
+            "birth_month": 12,
+            "birth_year": 1990,
+            "offices": [
+                {
+                    "office": "At Large: C&T 2 Handed Weapons Authorizing Marshal",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 1409
+                },
+                {
+                    "office": "At Large: C&T Authorizing Marshal",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 1409
+                }
+            ],
+            "authorizations": [
+                {
+                    "activity": "C&T 2 Handed Weapon",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 1409
+                },
+                {
+                    "activity": "C&T - Historic Combat Experiment",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 1409
+                }
+            ]
+        },
+        {
+            "key": "olivia",
+            "persona": "demo",
+            "sca_name": "Olivia Local Chatelaine Demoer",
+            "first_name": "Olivia",
+            "last_name": "Demoer",
+            "email_address": "olivia@ampdemo.com",
+            "status": "verified",
+            "branch": "Shire of Rosenfeld",
+            "membership_number": "111111",
+            "membership_expires_offset_days": 989,
+            "birth_month": 3,
+            "birth_year": 1986,
+            "offices": [
+                {
+                    "office": "Local Chatelaine",
+                    "branch": "Shire of Rosenfeld",
+                    "start_offset_days": -52,
+                    "expires_offset_days": 678
+                }
+            ]
+        },
+        {
+            "key": "pam",
+            "persona": "demo",
+            "sca_name": "Pam Local Seneschal Deputy Stargate",
+            "first_name": "Pam",
+            "last_name": "Demoer",
+            "email_address": "pam@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "11111",
+            "membership_expires_offset_days": 1050,
+            "birth_month": 1,
+            "birth_year": 2003,
+            "offices": [
+                {
+                    "office": "Local Seneschal Deputy",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -50,
+                    "expires_offset_days": 680
+                }
+            ]
+        },
+        {
+            "key": "serena-crown-scroll",
+            "persona": "staff",
+            "sca_name": "Serena Crown Scrollkeeper",
+            "first_name": "Serena",
+            "last_name": "Scrollkeeper",
+            "email_address": "serena.crown.scroll@ampdemo.com",
+            "status": "verified",
+            "branch": "Ansteorra",
+            "membership_number": "179990",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Crown Scroll Deputy",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "roland-crown-regalia",
+            "persona": "staff",
+            "sca_name": "Roland Crown Regalia",
+            "first_name": "Roland",
+            "last_name": "Regalia",
+            "email_address": "roland.crown.regalia@ampdemo.com",
+            "status": "verified",
+            "branch": "Ansteorra",
+            "membership_number": "229504",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Crown Regalia Deputy",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "avery-crown-scheduler",
+            "persona": "staff",
+            "sca_name": "Avery Crown Scheduler",
+            "first_name": "Avery",
+            "last_name": "Scheduler",
+            "email_address": "avery.crown.scheduler@ampdemo.com",
+            "status": "verified",
+            "branch": "Ansteorra",
+            "membership_number": "302073",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Crown Award Scheduler",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "beatrice-crown-court",
+            "persona": "staff",
+            "sca_name": "Beatrice Crown Court Planner",
+            "first_name": "Beatrice",
+            "last_name": "Planner",
+            "email_address": "beatrice.crown.court@ampdemo.com",
+            "status": "verified",
+            "branch": "Ansteorra",
+            "membership_number": "930301",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Crown Court Agenda Deputy",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "miles-crown-reporter",
+            "persona": "staff",
+            "sca_name": "Miles Crown Reporter",
+            "first_name": "Miles",
+            "last_name": "Reporter",
+            "email_address": "miles.crown.reporter@ampdemo.com",
+            "status": "verified",
+            "branch": "Ansteorra",
+            "membership_number": "570104",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Crown Court Reporter Deputy",
+                    "branch": "Ansteorra",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "pippa-principality-scroll",
+            "persona": "staff",
+            "sca_name": "Pippa Principality Scrollkeeper",
+            "first_name": "Pippa",
+            "last_name": "Scrollkeeper",
+            "email_address": "pippa.principality.scroll@ampdemo.com",
+            "status": "verified",
+            "branch": "Vindheim",
+            "membership_number": "102173",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Principality Scroll Deputy",
+                    "branch": "Vindheim",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "gavin-principality-regalia",
+            "persona": "staff",
+            "sca_name": "Gavin Principality Regalia",
+            "first_name": "Gavin",
+            "last_name": "Regalia",
+            "email_address": "gavin.principality.regalia@ampdemo.com",
+            "status": "verified",
+            "branch": "Vindheim",
+            "membership_number": "212211",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Principality Regalia Deputy",
+                    "branch": "Vindheim",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "nora-principality-scheduler",
+            "persona": "staff",
+            "sca_name": "Nora Principality Scheduler",
+            "first_name": "Nora",
+            "last_name": "Scheduler",
+            "email_address": "nora.principality.scheduler@ampdemo.com",
+            "status": "verified",
+            "branch": "Vindheim",
+            "membership_number": "333160",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Principality Award Scheduler",
+                    "branch": "Vindheim",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "theo-principality-court",
+            "persona": "staff",
+            "sca_name": "Theo Principality Court Planner",
+            "first_name": "Theo",
+            "last_name": "Planner",
+            "email_address": "theo.principality.court@ampdemo.com",
+            "status": "verified",
+            "branch": "Vindheim",
+            "membership_number": "838358",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Principality Court Agenda Deputy",
+                    "branch": "Vindheim",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "lydia-principality-reporter",
+            "persona": "staff",
+            "sca_name": "Lydia Principality Reporter",
+            "first_name": "Lydia",
+            "last_name": "Reporter",
+            "email_address": "lydia.principality.reporter@ampdemo.com",
+            "status": "verified",
+            "branch": "Vindheim",
+            "membership_number": "210182",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Principality Court Reporter Deputy",
+                    "branch": "Vindheim",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "bonnie-baronial-scroll",
+            "persona": "staff",
+            "sca_name": "Bonnie Baronial Scrollkeeper",
+            "first_name": "Bonnie",
+            "last_name": "Scrollkeeper",
+            "email_address": "bonnie.baronial.scroll@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "945158",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Baronial Scroll Deputy",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "felix-baronial-regalia",
+            "persona": "staff",
+            "sca_name": "Felix Baronial Regalia",
+            "first_name": "Felix",
+            "last_name": "Regalia",
+            "email_address": "felix.baronial.regalia@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "425737",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Baronial Regalia Deputy",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "clara-baronial-scheduler",
+            "persona": "staff",
+            "sca_name": "Clara Baronial Scheduler",
+            "first_name": "Clara",
+            "last_name": "Scheduler",
+            "email_address": "clara.baronial.scheduler@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "681368",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Baronial Award Scheduler",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "hugo-baronial-court",
+            "persona": "staff",
+            "sca_name": "Hugo Baronial Court Planner",
+            "first_name": "Hugo",
+            "last_name": "Planner",
+            "email_address": "hugo.baronial.court@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "900675",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Baronial Court Agenda Deputy",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "tessa-baronial-reporter",
+            "persona": "staff",
+            "sca_name": "Tessa Baronial Reporter",
+            "first_name": "Tessa",
+            "last_name": "Reporter",
+            "email_address": "tessa.baronial.reporter@ampdemo.com",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "715521",
+            "membership_expires_offset_days": 1126,
+            "background_check_expires_offset_days": 1126,
+            "birth_month": 1,
+            "birth_year": 1980,
+            "offices": [
+                {
+                    "office": "Baronial Court Reporter Deputy",
+                    "branch": "Barony of Stargate",
+                    "start_offset_days": -1,
+                    "deputy_description": "Bestowal to-do demo deputy"
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0101",
+            "persona": "regular",
+            "sca_name": "Alys Blackwood",
+            "first_name": "Avery",
+            "last_name": "Brooks",
+            "email_address": "scale.member+0101@example.test",
+            "status": "verified",
+            "branch": "Canton of Wyldewode",
+            "membership_number": "SCALE-000101",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 2001,
+            "authorizations": [
+                {
+                    "activity": "Armored Field Marshal",
+                    "start_offset_days": -42,
+                    "expires_offset_days": 505
+                },
+                {
+                    "activity": "C&T - Historic Combat Experiment",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 545
+                },
+                {
+                    "activity": "Equestrian Field Marshal",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 625
+                },
+                {
+                    "activity": "Foam Jousting",
+                    "start_offset_days": -42,
+                    "expires_offset_days": 585
+                },
+                {
+                    "activity": "Rapier Spear",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 465
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 705
+                },
+                {
+                    "activity": "Youth Rapier Field Marshal",
+                    "start_offset_days": -42,
+                    "expires_offset_days": 665
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0157",
+            "persona": "regular",
+            "sca_name": "Ástríðr of Kaupang",
+            "first_name": "Devon",
+            "last_name": "Campbell",
+            "email_address": "scale.member+0157@example.test",
+            "status": "verified",
+            "branch": "Riding of Marata",
+            "membership_number": "SCALE-000157",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1987,
+            "authorizations": [
+                {
+                    "activity": "Combat Archery Marshal",
+                    "start_offset_days": -98,
+                    "expires_offset_days": 561
+                },
+                {
+                    "activity": "Driving",
+                    "start_offset_days": -98,
+                    "expires_offset_days": 721
+                },
+                {
+                    "activity": "General Riding",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 396
+                },
+                {
+                    "activity": "Rapier",
+                    "start_offset_days": -98,
+                    "expires_offset_days": 641
+                },
+                {
+                    "activity": "Reduced Rapier Armor Experiment ",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 681
+                },
+                {
+                    "activity": "Siege",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 601
+                },
+                {
+                    "activity": "Youth Boffer 2",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 521
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0213",
+            "persona": "regular",
+            "sca_name": "Brigit of Clonmacnoise",
+            "first_name": "Hayden",
+            "last_name": "Carter",
+            "email_address": "scale.member+0213@example.test",
+            "status": "verified",
+            "branch": "Canton of Chemin Noir",
+            "membership_number": "SCALE-000213",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 1973,
+            "authorizations": [
+                {
+                    "activity": "Armored",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 452
+                },
+                {
+                    "activity": "Rapier Field Marshal",
+                    "start_offset_days": -34,
+                    "expires_offset_days": 412
+                },
+                {
+                    "activity": "Siege Marshal",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 372
+                },
+                {
+                    "activity": "Target Archery Marshal",
+                    "start_offset_days": -34,
+                    "expires_offset_days": 697
+                },
+                {
+                    "activity": "Youth Armored Combat Two Weapons",
+                    "start_offset_days": -34,
+                    "expires_offset_days": 617
+                },
+                {
+                    "activity": "Youth Armored Field Marshal",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 577
+                },
+                {
+                    "activity": "Youth Boffer 3",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 657
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0269",
+            "persona": "regular",
+            "sca_name": "Geneviève de Dijon",
+            "first_name": "Logan",
+            "last_name": "Collins",
+            "email_address": "scale.member+0269@example.test",
+            "status": "verified",
+            "branch": "Barony of Bjornsborg",
+            "membership_number": "SCALE-000269",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1994,
+            "authorizations": [
+                {
+                    "activity": "Armored Combat Archery",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 508
+                },
+                {
+                    "activity": "Thrown Weapons Marshal",
+                    "start_offset_days": -90,
+                    "expires_offset_days": 468
+                },
+                {
+                    "activity": "Youth Armored Combat Junior Marshal",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 713
+                },
+                {
+                    "activity": "Youth Armored Combat Spear",
+                    "start_offset_days": -90,
+                    "expires_offset_days": 388
+                },
+                {
+                    "activity": "Youth Boffer Marshal",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 428
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword",
+                    "start_offset_days": -90,
+                    "expires_offset_days": 673
+                },
+                {
+                    "activity": "Youth Rapier Field Marshal",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 633
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0325",
+            "persona": "regular",
+            "sca_name": "Inés de Jaca",
+            "first_name": "Riley",
+            "last_name": "Cooper",
+            "email_address": "scale.member+0325@example.test",
+            "status": "verified",
+            "branch": "Shire of Seawinds",
+            "membership_number": "SCALE-000325",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1980
+        },
+        {
+            "key": "scale-member-0381",
+            "persona": "regular",
+            "sca_name": "Joan Grey",
+            "first_name": "Skyler",
+            "last_name": "Diaz",
+            "email_address": "scale.member+0381@example.test",
+            "status": "verified",
+            "branch": "Barony of Bryn Gwlad",
+            "membership_number": "SCALE-000381",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 2001,
+            "authorizations": [
+                {
+                    "activity": "Armored",
+                    "start_offset_days": -82,
+                    "expires_offset_days": 420
+                },
+                {
+                    "activity": "Experimental: Rapier Spear",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 540
+                },
+                {
+                    "activity": "Mounted Games",
+                    "start_offset_days": -82,
+                    "expires_offset_days": 500
+                },
+                {
+                    "activity": "Rapier Field Marshal",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 380
+                },
+                {
+                    "activity": "Wooden Lance",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 460
+                },
+                {
+                    "activity": "Youth Rapier Combat Epee",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 620
+                },
+                {
+                    "activity": "Youth Rapier Combat Offensive Secondary",
+                    "start_offset_days": -82,
+                    "expires_offset_days": 580
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0437",
+            "persona": "regular",
+            "sca_name": "Ívarr Deep-Minded",
+            "first_name": "Jesse",
+            "last_name": "Edwards",
+            "email_address": "scale.member+0437@example.test",
+            "status": "verified",
+            "branch": "Barony of Elfsea",
+            "membership_number": "SCALE-000437",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1987,
+            "authorizations": [
+                {
+                    "activity": "Armored Combat Archery",
+                    "start_offset_days": -18,
+                    "expires_offset_days": 476
+                },
+                {
+                    "activity": "C&T 2 Handed Weapon",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 676
+                },
+                {
+                    "activity": "Cut And Thrust",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 516
+                },
+                {
+                    "activity": "Fiberglass Spear",
+                    "start_offset_days": -18,
+                    "expires_offset_days": 556
+                },
+                {
+                    "activity": "Mounted Archery",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 596
+                },
+                {
+                    "activity": "Mounted Combat",
+                    "start_offset_days": -18,
+                    "expires_offset_days": 636
+                },
+                {
+                    "activity": "Thrown Weapons Marshal",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 436
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0493",
+            "persona": "regular",
+            "sca_name": "Fáelán of Leinster",
+            "first_name": "Reagan",
+            "last_name": "Flores",
+            "email_address": "scale.member+0493@example.test",
+            "status": "verified",
+            "branch": "Barony of Northkeep",
+            "membership_number": "SCALE-000493",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1973,
+            "authorizations": [
+                {
+                    "activity": "Armored Field Marshal",
+                    "start_offset_days": -74,
+                    "expires_offset_days": 692
+                },
+                {
+                    "activity": "C&T - Historic Combat Experiment",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 367
+                },
+                {
+                    "activity": "Rapier Combat Archery",
+                    "start_offset_days": -74,
+                    "expires_offset_days": 612
+                },
+                {
+                    "activity": "Rapier Spear",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 652
+                },
+                {
+                    "activity": "Youth Armored Combat Weapon Shield",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 492
+                },
+                {
+                    "activity": "Youth Boffer 1",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 572
+                },
+                {
+                    "activity": "Youth Boffer Junior Marshal",
+                    "start_offset_days": -74,
+                    "expires_offset_days": 532
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0549",
+            "persona": "regular",
+            "sca_name": "Thibaut de Narbonne",
+            "first_name": "Wren",
+            "last_name": "Foster",
+            "email_address": "scale.member+0549@example.test",
+            "status": "verified",
+            "branch": "Canton of Skorragarðr",
+            "membership_number": "SCALE-000549",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 1994,
+            "authorizations": [
+                {
+                    "activity": "Combat Archery Marshal",
+                    "start_offset_days": -10,
+                    "expires_offset_days": 383
+                },
+                {
+                    "activity": "Siege",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 423
+                },
+                {
+                    "activity": "Youth Armored Combat",
+                    "start_offset_days": -10,
+                    "expires_offset_days": 668
+                },
+                {
+                    "activity": "Youth Armored Combat Grea Weapons",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 628
+                },
+                {
+                    "activity": "Youth Boffer 2",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 708
+                },
+                {
+                    "activity": "Youth Rapier Combat Epee",
+                    "start_offset_days": -10,
+                    "expires_offset_days": 588
+                },
+                {
+                    "activity": "Youth Rapier Combat Offensive Secondary",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 548
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0605",
+            "persona": "regular",
+            "sca_name": "Beatriz de Salamanca",
+            "first_name": "Casey",
+            "last_name": "Gray",
+            "email_address": "scale.member+0605@example.test",
+            "status": "verified",
+            "branch": "Barony of Eldern Hills",
+            "membership_number": "SCALE-000605",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1980
+        },
+        {
+            "key": "scale-member-0661",
+            "persona": "regular",
+            "sca_name": "Cecily of Ashcombe",
+            "first_name": "Finley",
+            "last_name": "Green",
+            "email_address": "scale.member+0661@example.test",
+            "status": "verified",
+            "branch": "Out of Kingdom",
+            "membership_number": "SCALE-000661",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 2001,
+            "authorizations": [
+                {
+                    "activity": "Armored Field Marshal",
+                    "start_offset_days": -62,
+                    "expires_offset_days": 660
+                },
+                {
+                    "activity": "C&T - Historic Combat Experiment",
+                    "start_offset_days": -2,
+                    "expires_offset_days": 700
+                },
+                {
+                    "activity": "Equestrian Field Marshal",
+                    "start_offset_days": -2,
+                    "expires_offset_days": 415
+                },
+                {
+                    "activity": "Foam Jousting",
+                    "start_offset_days": -62,
+                    "expires_offset_days": 375
+                },
+                {
+                    "activity": "Youth Armored Combat Junior Marshal",
+                    "start_offset_days": -62,
+                    "expires_offset_days": 535
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword",
+                    "start_offset_days": -2,
+                    "expires_offset_days": 495
+                },
+                {
+                    "activity": "Youth Rapier Field Marshal",
+                    "start_offset_days": -62,
+                    "expires_offset_days": 455
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0717",
+            "persona": "regular",
+            "sca_name": "Eiríkr Longstride",
+            "first_name": "Kendall",
+            "last_name": "Hall",
+            "email_address": "scale.member+0717@example.test",
+            "status": "verified",
+            "branch": "Barony of Stargate",
+            "membership_number": "SCALE-000717",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 1987,
+            "authorizations": [
+                {
+                    "activity": "Combat Archery Marshal",
+                    "start_offset_days": -118,
+                    "expires_offset_days": 716
+                },
+                {
+                    "activity": "Driving",
+                    "start_offset_days": -118,
+                    "expires_offset_days": 511
+                },
+                {
+                    "activity": "General Riding",
+                    "start_offset_days": -58,
+                    "expires_offset_days": 551
+                },
+                {
+                    "activity": "Rapier",
+                    "start_offset_days": -118,
+                    "expires_offset_days": 431
+                },
+                {
+                    "activity": "Reduced Rapier Armor Experiment ",
+                    "start_offset_days": -58,
+                    "expires_offset_days": 471
+                },
+                {
+                    "activity": "Siege",
+                    "start_offset_days": -58,
+                    "expires_offset_days": 391
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword Marshal",
+                    "start_offset_days": -118,
+                    "expires_offset_days": 591
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0773",
+            "persona": "regular",
+            "sca_name": "Cormac Blackbird",
+            "first_name": "Quinn",
+            "last_name": "Hayes",
+            "email_address": "scale.member+0773@example.test",
+            "status": "verified",
+            "branch": "Shire of the Shadowlands",
+            "membership_number": "SCALE-000773",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1973,
+            "authorizations": [
+                {
+                    "activity": "Armored",
+                    "start_offset_days": -114,
+                    "expires_offset_days": 607
+                },
+                {
+                    "activity": "Rapier Field Marshal",
+                    "start_offset_days": -54,
+                    "expires_offset_days": 567
+                },
+                {
+                    "activity": "Siege Marshal",
+                    "start_offset_days": -114,
+                    "expires_offset_days": 527
+                },
+                {
+                    "activity": "Target Archery Marshal",
+                    "start_offset_days": -54,
+                    "expires_offset_days": 487
+                },
+                {
+                    "activity": "Wooden Lance",
+                    "start_offset_days": -54,
+                    "expires_offset_days": 647
+                },
+                {
+                    "activity": "Youth Armored Combat Two Weapons",
+                    "start_offset_days": -54,
+                    "expires_offset_days": 407
+                },
+                {
+                    "activity": "Youth Boffer 3",
+                    "start_offset_days": -114,
+                    "expires_offset_days": 447
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0829",
+            "persona": "regular",
+            "sca_name": "Isabeau du Lac",
+            "first_name": "Sawyer",
+            "last_name": "Howard",
+            "email_address": "scale.member+0829@example.test",
+            "status": "verified",
+            "branch": "Shire of Graywood",
+            "membership_number": "SCALE-000829",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1994,
+            "authorizations": [
+                {
+                    "activity": "Armored Combat Archery",
+                    "start_offset_days": -50,
+                    "expires_offset_days": 663
+                },
+                {
+                    "activity": "Cut And Thrust",
+                    "start_offset_days": -110,
+                    "expires_offset_days": 703
+                },
+                {
+                    "activity": "Thrown Weapons Marshal",
+                    "start_offset_days": -110,
+                    "expires_offset_days": 623
+                },
+                {
+                    "activity": "Youth Armored Combat Junior Marshal",
+                    "start_offset_days": -50,
+                    "expires_offset_days": 503
+                },
+                {
+                    "activity": "Youth Armored Combat Spear",
+                    "start_offset_days": -110,
+                    "expires_offset_days": 543
+                },
+                {
+                    "activity": "Youth Boffer Marshal",
+                    "start_offset_days": -50,
+                    "expires_offset_days": 583
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword",
+                    "start_offset_days": -110,
+                    "expires_offset_days": 463
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0885",
+            "persona": "regular",
+            "sca_name": "Leonor del Mar",
+            "first_name": "Chris",
+            "last_name": "Hughes",
+            "email_address": "scale.member+0885@example.test",
+            "status": "verified",
+            "branch": "Barony of the Steppes",
+            "membership_number": "SCALE-000885",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 1980
+        },
+        {
+            "key": "scale-member-0941",
+            "persona": "regular",
+            "sca_name": "Robert Reed",
+            "first_name": "Micah",
+            "last_name": "James",
+            "email_address": "scale.member+0941@example.test",
+            "status": "verified",
+            "branch": "Canton of Wyldewode",
+            "membership_number": "SCALE-000941",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 2001,
+            "authorizations": [
+                {
+                    "activity": "Armored",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 575
+                },
+                {
+                    "activity": "Experimental: Rapier Spear",
+                    "start_offset_days": -42,
+                    "expires_offset_days": 695
+                },
+                {
+                    "activity": "Mounted Games",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 655
+                },
+                {
+                    "activity": "Wooden Lance",
+                    "start_offset_days": -42,
+                    "expires_offset_days": 615
+                },
+                {
+                    "activity": "Youth Armored Combat Grea Weapons",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 450
+                },
+                {
+                    "activity": "Youth Rapier Combat Epee",
+                    "start_offset_days": -42,
+                    "expires_offset_days": 410
+                },
+                {
+                    "activity": "Youth Rapier Combat Offensive Secondary",
+                    "start_offset_days": -102,
+                    "expires_offset_days": 370
+                }
+            ]
+        },
+        {
+            "key": "scale-member-0997",
+            "persona": "regular",
+            "sca_name": "Sigríðr Seafarer",
+            "first_name": "Terry",
+            "last_name": "Kelly",
+            "email_address": "scale.member+0997@example.test",
+            "status": "verified",
+            "branch": "Riding of Marata",
+            "membership_number": "SCALE-000997",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1987,
+            "authorizations": [
+                {
+                    "activity": "Armored Combat Archery",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 631
+                },
+                {
+                    "activity": "C&T 2 Handed Weapon",
+                    "start_offset_days": -98,
+                    "expires_offset_days": 466
+                },
+                {
+                    "activity": "Cut And Thrust",
+                    "start_offset_days": -98,
+                    "expires_offset_days": 671
+                },
+                {
+                    "activity": "Fiberglass Spear",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 711
+                },
+                {
+                    "activity": "Mounted Archery",
+                    "start_offset_days": -98,
+                    "expires_offset_days": 386
+                },
+                {
+                    "activity": "Mounted Combat",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 426
+                },
+                {
+                    "activity": "Youth Rapier Combat Defensive Secondary",
+                    "start_offset_days": -38,
+                    "expires_offset_days": 506
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1053",
+            "persona": "regular",
+            "sca_name": "Áed Shield-Bearer",
+            "first_name": "Blake",
+            "last_name": "Martin",
+            "email_address": "scale.member+1053@example.test",
+            "status": "verified",
+            "branch": "Canton of Chemin Noir",
+            "membership_number": "SCALE-001053",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 1973,
+            "authorizations": [
+                {
+                    "activity": "Armored Field Marshal",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 482
+                },
+                {
+                    "activity": "C&T - Historic Combat Experiment",
+                    "start_offset_days": -34,
+                    "expires_offset_days": 522
+                },
+                {
+                    "activity": "Rapier Combat Archery",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 402
+                },
+                {
+                    "activity": "Rapier Spear",
+                    "start_offset_days": -34,
+                    "expires_offset_days": 442
+                },
+                {
+                    "activity": "Youth Boffer 1",
+                    "start_offset_days": -34,
+                    "expires_offset_days": 727
+                },
+                {
+                    "activity": "Youth Boffer Junior Marshal",
+                    "start_offset_days": -94,
+                    "expires_offset_days": 687
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1109",
+            "persona": "regular",
+            "sca_name": "Aliénor Le Brun",
+            "first_name": "Elliot",
+            "last_name": "Mitchell",
+            "email_address": "scale.member+1109@example.test",
+            "status": "verified",
+            "branch": "Barony of Bjornsborg",
+            "membership_number": "SCALE-001109",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1994,
+            "authorizations": [
+                {
+                    "activity": "Combat Archery Marshal",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 538
+                },
+                {
+                    "activity": "Siege",
+                    "start_offset_days": -90,
+                    "expires_offset_days": 578
+                },
+                {
+                    "activity": "Youth Armored Combat",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 458
+                },
+                {
+                    "activity": "Youth Armored Combat Grea Weapons",
+                    "start_offset_days": -90,
+                    "expires_offset_days": 418
+                },
+                {
+                    "activity": "Youth Boffer 2",
+                    "start_offset_days": -90,
+                    "expires_offset_days": 498
+                },
+                {
+                    "activity": "Youth Rapier Combat Epee",
+                    "start_offset_days": -30,
+                    "expires_offset_days": 378
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1165",
+            "persona": "regular",
+            "sca_name": "Diego Falcón",
+            "first_name": "Jordan",
+            "last_name": "Morgan",
+            "email_address": "scale.member+1165@example.test",
+            "status": "verified",
+            "branch": "Shire of Seawinds",
+            "membership_number": "SCALE-001165",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1980
+        },
+        {
+            "key": "scale-member-1221",
+            "persona": "regular",
+            "sca_name": "Geoffrey Weaver",
+            "first_name": "Parker",
+            "last_name": "Parker",
+            "email_address": "scale.member+1221@example.test",
+            "status": "verified",
+            "branch": "Barony of Bryn Gwlad",
+            "membership_number": "SCALE-001221",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 2001,
+            "authorizations": [
+                {
+                    "activity": "C&T - Historic Combat Experiment",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 490
+                },
+                {
+                    "activity": "Equestrian Field Marshal",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 570
+                },
+                {
+                    "activity": "Foam Jousting",
+                    "start_offset_days": -82,
+                    "expires_offset_days": 530
+                },
+                {
+                    "activity": "Youth Armored Combat Junior Marshal",
+                    "start_offset_days": -82,
+                    "expires_offset_days": 690
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword",
+                    "start_offset_days": -22,
+                    "expires_offset_days": 650
+                },
+                {
+                    "activity": "Youth Rapier Field Marshal",
+                    "start_offset_days": -82,
+                    "expires_offset_days": 610
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1277",
+            "persona": "regular",
+            "sca_name": "Guðrún Strong-Arm",
+            "first_name": "Rowan",
+            "last_name": "Price",
+            "email_address": "scale.member+1277@example.test",
+            "status": "verified",
+            "branch": "Barony of Elfsea",
+            "membership_number": "SCALE-001277",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1987,
+            "authorizations": [
+                {
+                    "activity": "Driving",
+                    "start_offset_days": -18,
+                    "expires_offset_days": 666
+                },
+                {
+                    "activity": "General Riding",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 706
+                },
+                {
+                    "activity": "Rapier",
+                    "start_offset_days": -18,
+                    "expires_offset_days": 586
+                },
+                {
+                    "activity": "Reduced Rapier Armor Experiment ",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 626
+                },
+                {
+                    "activity": "Siege",
+                    "start_offset_days": -78,
+                    "expires_offset_days": 546
+                },
+                {
+                    "activity": "Youth Rapier Combat Plastic Sword Marshal",
+                    "start_offset_days": -18,
+                    "expires_offset_days": 381
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1333",
+            "persona": "regular",
+            "sca_name": "Domnall the Learned",
+            "first_name": "Alex",
+            "last_name": "Reed",
+            "email_address": "scale.member+1333@example.test",
+            "status": "verified",
+            "branch": "Barony of Northkeep",
+            "membership_number": "SCALE-001333",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 1,
+            "birth_year": 1973,
+            "authorizations": [
+                {
+                    "activity": "Armored",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 397
+                },
+                {
+                    "activity": "Rapier Field Marshal",
+                    "start_offset_days": -74,
+                    "expires_offset_days": 722
+                },
+                {
+                    "activity": "Siege Marshal",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 682
+                },
+                {
+                    "activity": "Target Archery Marshal",
+                    "start_offset_days": -74,
+                    "expires_offset_days": 642
+                },
+                {
+                    "activity": "Wooden Lance",
+                    "start_offset_days": -74,
+                    "expires_offset_days": 437
+                },
+                {
+                    "activity": "Youth Boffer 3",
+                    "start_offset_days": -14,
+                    "expires_offset_days": 602
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1389",
+            "persona": "regular",
+            "sca_name": "Martin Tailleur",
+            "first_name": "Leslie",
+            "last_name": "Rivera",
+            "email_address": "scale.member+1389@example.test",
+            "status": "verified",
+            "branch": "Canton of Skorragarðr",
+            "membership_number": "SCALE-001389",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 9,
+            "birth_year": 1994,
+            "authorizations": [
+                {
+                    "activity": "Armored Combat Archery",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 453
+                },
+                {
+                    "activity": "Cut And Thrust",
+                    "start_offset_days": -10,
+                    "expires_offset_days": 493
+                },
+                {
+                    "activity": "Thrown Weapons Marshal",
+                    "start_offset_days": -10,
+                    "expires_offset_days": 413
+                },
+                {
+                    "activity": "Youth Armored Combat Junior Marshal",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 658
+                },
+                {
+                    "activity": "Youth Armored Combat Spear",
+                    "start_offset_days": -10,
+                    "expires_offset_days": 698
+                },
+                {
+                    "activity": "Youth Boffer Marshal",
+                    "start_offset_days": -70,
+                    "expires_offset_days": 373
+                }
+            ]
+        },
+        {
+            "key": "scale-member-1445",
+            "persona": "regular",
+            "sca_name": "Sancho Romero",
+            "first_name": "Sam",
+            "last_name": "Ross",
+            "email_address": "scale.member+1445@example.test",
+            "status": "verified",
+            "branch": "Barony of Eldern Hills",
+            "membership_number": "SCALE-001445",
+            "membership_expires_offset_days": 729,
+            "background_check_expires_offset_days": 729,
+            "birth_month": 5,
+            "birth_year": 1980
+        }
+    ],
+    "pending_hires": [
+        {
+            "member": "scale-member-0381",
+            "office": "Local Seneschal",
+            "branch": "Barony of Bryn Gwlad",
+            "start_offset_days": 14
+        },
+        {
+            "member": "scale-member-0437",
+            "office": "Local Treasurer",
+            "branch": "Barony of Elfsea",
+            "start_offset_days": 7
+        },
+        {
+            "member": "scale-member-0493",
+            "office": "Local Chatelaine",
+            "branch": "Barony of Northkeep",
+            "start_offset_days": 10
+        },
+        {
+            "member": "scale-member-0717",
+            "office": "Local Herald",
+            "branch": "Barony of Stargate",
+            "start_offset_days": 21
+        },
+        {
+            "member": "scale-member-1221",
+            "office": "Local Armored Marshal",
+            "branch": "Barony of Bryn Gwlad",
+            "start_offset_days": 14
+        },
+        {
+            "member": "scale-member-0829",
+            "office": "Local Chronicler",
+            "branch": "Shire of Graywood",
+            "start_offset_days": 30
+        }
+    ],
+    "events": {
+        "gathering_types": [
+            "Kingdom Event",
+            "Kingdom Calendar Event"
+        ],
+        "location": "",
+        "names": [
+            "Winter Coronation",
+            "Kingdom Arts and Sciences Faire",
+            "Crown Tournament",
+            "Kingdom Collegium",
+            "Queen's Champion Tournament",
+            "King's Champion Tournament",
+            "Kingdom Heraldic and Scribal Symposium",
+            "Spring Crown Tournament",
+            "Kingdom Youth Combat Championship",
+            "Kingdom Rapier Championship",
+            "Kingdom Archery Championship",
+            "Kingdom Equestrian Games",
+            "Summer Coronation",
+            "Kingdom Bardic Championship",
+            "Kingdom Siege Weekend",
+            "Kingdom Thrown Weapons Championship",
+            "Kingdom Chatelaine Gathering",
+            "Kingdom Officers' Conference",
+            "Kingdom Fighter Practice Weekend",
+            "Kingdom Newcomers' Day",
+            "Kingdom Cooks' Guild Feast",
+            "Kingdom Marshallate Muster",
+            "Kingdom Court Weekend",
+            "Kingdom Scribal Retreat",
+            "Kingdom Autumn Faire"
+        ]
+    },
+    "recommendations": {
+        "count": 100,
+        "outsiders": [
+            "Aelfric of Wessex",
+            "Bérengère de Lyon",
+            "Caitlín inghean Néill",
+            "Dagny Thorvaldsdottir",
+            "Eleanor of Ashby",
+            "Fiametta da Firenze",
+            "Gunnar Bjarnarson",
+            "Hawise atte Wode",
+            "Ingrid Ormsdottir",
+            "Jacquetta Blanchard",
+            "Konrad von Halle",
+            "Lucia de Valencia",
+            "Maelgwn ap Rhys",
+            "Niamh of the Glens",
+            "Osric the Fletcher",
+            "Perrin de Rouen",
+            "Rhiannon ferch Dafydd",
+            "Saoirse of Clonmel",
+            "Thorfinn Hrafnsson",
+            "Ursula of Cologne",
+            "Valentina Moretti",
+            "Wynflaed of Mercia",
+            "Yseult le Breton",
+            "Zofia z Krakowa",
+            "Bran mac Lochlainn"
+        ],
+        "reasons": [
+            "Has taught a weekly class for over a year and always makes newcomers feel welcome.",
+            "Ran gate and troll at every local event this season without being asked.",
+            "Produced beautiful period-style scrolls for three courts this year.",
+            "Consistently marshals at practice and has helped several fighters authorize.",
+            "Organized the feast at our last event and fed two hundred people on budget.",
+            "Mentors new members and helped them assemble their first garb.",
+            "Has served as autocrat for multiple events and kept everything running smoothly.",
+            "Researched and taught a well-attended class on period dyeing techniques.",
+            "Always the first to arrive for setup and the last to leave after teardown.",
+            "Represented our group with honor at the last Crown Tournament."
+        ]
+    }
+}

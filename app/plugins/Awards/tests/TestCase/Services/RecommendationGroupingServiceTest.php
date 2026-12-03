@@ -387,6 +387,37 @@ class RecommendationGroupingServiceTest extends BaseTestCase
         );
     }
 
+    public function testSimilarGroupingRejectsMovingChildOwnedByBestowal(): void
+    {
+        $destination = $this->createTestRecommendation(['state' => 'Submitted']);
+        $sourceHead = $this->createTestRecommendation(['state' => 'Submitted']);
+        $child = $this->createTestRecommendation(['state' => 'Submitted']);
+        $this->service->groupRecommendations([(int)$sourceHead->id, (int)$child->id], self::ADMIN_MEMBER_ID);
+        // The destination leads an in-flight bestowal, so the source group's children must move to it.
+        $this->createBestowalForRecommendation($destination, Bestowal::LIFECYCLE_OPEN);
+        $bestowal = $this->createBestowalForRecommendation(
+            $this->recommendationsTable->get((int)$child->id),
+            Bestowal::LIFECYCLE_OPEN,
+        );
+
+        try {
+            $this->service->groupSimilarRecommendations(
+                (int)$destination->id,
+                [(int)$destination->id, (int)$sourceHead->id],
+                self::ADMIN_MEMBER_ID,
+                static fn(array $rows): bool => true,
+            );
+            $this->fail('A bestowal-owned child must not move to another group.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('This group contains recommendations that cannot be moved.', $exception->getMessage());
+        }
+
+        $savedChild = $this->recommendationsTable->get((int)$child->id);
+        $this->assertSame((int)$sourceHead->id, (int)$savedChild->recommendation_group_id);
+        $this->assertSame((int)$bestowal->id, (int)$savedChild->bestowal_id);
+        $this->assertNull($this->recommendationsTable->get((int)$sourceHead->id)->recommendation_group_id);
+    }
+
     public function testUngroupRemainsBlockedAfterRecommendationIsLinkedToBestowal(): void
     {
         $head = $this->createTestRecommendation(['state' => 'Submitted']);

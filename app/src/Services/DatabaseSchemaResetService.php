@@ -211,12 +211,22 @@ class DatabaseSchemaResetService
     }
 
     /**
+     * Build a decimal type from a manifest column.
+     *
+     * Manifests use CakePHP's schema keys: `length` is the total digit count and `precision` is the digits after the
+     * decimal point. Definitions with an explicit `scale` use migration keys instead (`precision` total, `scale`).
+     *
      * @param array<string, mixed> $definition
      */
     private function decimalTypeSql(array $definition): string
     {
-        $precision = (int)($definition['precision'] ?? $definition['length'] ?? $definition['limit'] ?? 10);
-        $scale = (int)($definition['scale'] ?? 0);
+        if (isset($definition['scale'])) {
+            $precision = (int)($definition['precision'] ?? $definition['length'] ?? $definition['limit'] ?? 10);
+            $scale = (int)$definition['scale'];
+        } else {
+            $precision = (int)($definition['length'] ?? $definition['limit'] ?? 10);
+            $scale = (int)($definition['precision'] ?? 0);
+        }
 
         return sprintf('DECIMAL(%d,%d)', max(1, $precision), max(0, $scale));
     }

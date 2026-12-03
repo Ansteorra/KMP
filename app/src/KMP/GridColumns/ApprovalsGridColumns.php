@@ -24,6 +24,8 @@ class ApprovalsGridColumns extends BaseGridColumns
 
     public const MEMBER_SCOPE_RESPONDED = 'responded';
 
+    public const TYPE_VIEW_PREFIX = 'sys-approvals-type-';
+
     /**
      * Column definitions for approval grids.
      *
@@ -412,10 +414,100 @@ class ApprovalsGridColumns extends BaseGridColumns
     /**
      * System views for the approvals grid.
      *
-     * @param array<string, mixed> $options
+     * With member context, a tab for each workflow with approvals awaiting the
+     * member follows Pending. Without it, only the fixed views used by saved
+     * views and Kanban lanes are returned.
+     *
+     * @param array<string, mixed> $options Member context:
+     *   - pendingTypeCounts (array<string, int>): awaiting approvals keyed by workflow name.
+     *   - pendingCount (int): all approvals awaiting the member.
+     *   - retainedTypeNames (list<string>): workflow names whose tabs must resolve with nothing pending.
      * @return array<string, array<string, mixed>>
      */
     public static function getSystemViews(array $options = []): array
+    {
+        $views = self::getFixedSystemViews();
+        if (!array_key_exists('pendingTypeCounts', $options)) {
+            return $views;
+        }
+
+        $pendingView = $views['sys-approvals-pending'];
+        $memberViews = [
+            'sys-approvals-pending' => self::withAwaitingCount($pendingView, (int)($options['pendingCount'] ?? 0)),
+        ];
+        foreach ((array)$options['pendingTypeCounts'] as $workflowName => $count) {
+            $workflowName = (string)$workflowName;
+            if (trim($workflowName) !== '' && (int)$count > 0) {
+                $view = self::buildTypeView($pendingView, $workflowName, (int)$count);
+                $memberViews[$view['id']] = $view;
+            }
+        }
+        foreach ((array)($options['retainedTypeNames'] ?? []) as $workflowName) {
+            $workflowName = (string)$workflowName;
+            if (trim($workflowName) !== '' && !isset($memberViews[self::typeViewId($workflowName)])) {
+                $view = self::buildTypeView($pendingView, $workflowName, 0);
+                $memberViews[$view['id']] = $view;
+            }
+        }
+        $memberViews['sys-approvals-triage-board'] = $views['sys-approvals-triage-board'];
+        $memberViews['sys-approvals-decisions'] = $views['sys-approvals-decisions'];
+
+        return $memberViews;
+    }
+
+    /**
+     * Stable view ID for a workflow-type tab, independent of tab order.
+     *
+     * @param string $workflowName Workflow definition name.
+     * @return string
+     */
+    public static function typeViewId(string $workflowName): string
+    {
+        return self::TYPE_VIEW_PREFIX . hash('sha256', $workflowName);
+    }
+
+    /**
+     * Build a Pending view narrowed to one workflow.
+     *
+     * @param array<string, mixed> $pendingView Fixed Pending view definition.
+     * @param string $workflowName Workflow definition name.
+     * @param int $count Approvals of this type awaiting the member.
+     * @return array<string, mixed>
+     */
+    private static function buildTypeView(array $pendingView, string $workflowName, int $count): array
+    {
+        $view = $pendingView;
+        $view['id'] = self::typeViewId($workflowName);
+        $view['name'] = $workflowName;
+        $view['description'] = __('Approvals of this type waiting for your response');
+        $view['config']['filters'][] = ['field' => 'workflow_name', 'operator' => 'eq', 'value' => $workflowName];
+
+        return self::withAwaitingCount($view, $count);
+    }
+
+    /**
+     * Add a tab badge count and its screen-reader wording when items are waiting.
+     *
+     * @param array<string, mixed> $view System view definition.
+     * @param int $count Approvals awaiting the member.
+     * @return array<string, mixed>
+     */
+    private static function withAwaitingCount(array $view, int $count): array
+    {
+        if ($count > 0) {
+            $view['count'] = $count;
+            $view['countLabel'] = __('{0} awaiting your response', $count);
+        }
+
+        return $view;
+    }
+
+    /**
+     * Fixed My Approvals views that exist for every member.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function getFixedSystemViews(): array
     {
         return [
             'sys-approvals-pending' => [

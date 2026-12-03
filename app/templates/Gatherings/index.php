@@ -1,5 +1,6 @@
 <?php
 
+use Cake\ORM\TableRegistry;
 /**
  * Gatherings Index - Tabbed Interface for Gathering Management
  *
@@ -11,10 +12,10 @@
  */
 ?>
 <?php
-$this->extend("/layout/TwitterBootstrap/dashboard");
+$this->extend('/layout/TwitterBootstrap/dashboard');
 
-echo $this->KMP->startBlock("title");
-echo $this->KMP->getAppSetting("KMP.ShortSiteTitle") . ': Gatherings';
+echo $this->KMP->startBlock('title');
+echo $this->KMP->getAppSetting('KMP.ShortSiteTitle') . ': Gatherings';
 $this->KMP->endBlock();
 ?>
 <div class="row align-items-start">
@@ -27,21 +28,26 @@ $this->KMP->endBlock();
         <?= $this->Html->link(
             '<kmp-icon name="calendar-event"  aria-hidden="true"></kmp-icon> Calendar View',
             ['action' => 'calendar'],
-            ['class' => 'btn btn-info', 'escape' => false]
+            ['class' => 'btn btn-info', 'escape' => false],
         ) ?>
         <?php
-        $gatheringsTable = \Cake\ORM\TableRegistry::getTableLocator()->get("Gatherings");
+        $gatheringsTable = TableRegistry::getTableLocator()->get('Gatherings');
         $tempGathering = $gatheringsTable->newEmptyEntity();
         $branch_id = $branch_id ?? null;
         if ($branch_id) {
             $tempGathering->branch_id = $branch_id;
         }
-        if ($user->checkCan("add", $tempGathering)) :
-        ?>
-        <?= $this->Html->link(
-                ' Add Gathering',
+        if ($user->checkCan('add', $tempGathering)) :
+            ?>
+            <?= $this->Html->link(
+                ' ' . __('Quick create'),
                 ['action' => 'add'],
-                ['class' => 'btn btn-primary', 'icon' => 'circle-plus', 'data-turbo-frame' => '_top']
+                ['class' => 'btn btn-primary', 'icon' => 'circle-plus', 'data-turbo-frame' => '_top'],
+            ) ?>
+            <?= $this->Html->link(
+                ' ' . __('Guided setup'),
+                ['action' => 'wizard'],
+                ['class' => 'btn btn-outline-primary', 'icon' => 'list-check', 'data-turbo-frame' => '_top'],
             ) ?>
         <?php endif; ?>
     </div>

@@ -548,6 +548,107 @@ The script creates separate `kmp-poc-github-oidc` and
 the `production` environment, accepts `v*` release tags, and requires the
 configured reviewer.
 
+## Training tenant
+
+The training tenant is a disposable practice kingdom for new Crowns and
+officers; behavior and data rules are in
+[`app/docs/training-tenant.md`](../../app/docs/training-tenant.md). It is an
+ordinary tenant on the production deployment: no extra Azure resources, one more
+database on the existing PostgreSQL server, and a short job execution per reset.
+Release migrations run for every tenant, so it always has production's code and
+features.
+
+One-time setup:
+
+1. Provision the tenant on production (Platform Admin → Tenants, or the
+   provision job with `bin/cake tenant provision <slug> ...`) without an
+   initial super user. Check two prerequisites first:
+   - **Pool slots.** The training database is one more pool route. If the web
+     app's `KMP_DB_POOL_DATABASE_SLOTS` is already full, every request to the new
+     host fails with "PostgreSQL pool route or credentials are awaiting
+     refresh". Raise `databasePoolSlots` first, within the connection budget
+     above.
+   - **Schema owner.** On Azure, a new database's `public` schema is owned by
+     `azure_pg_admin`. An administrative role that is not a member (for example,
+     POC's delegated role on the shared server) fails with "must be owner of
+     schema public". The server administrator then runs
+     `ALTER SCHEMA public OWNER TO <admin-role>` in the new, empty database, and
+     provisioning is rerun; it reuses the database and role.
+2. Bind its hostname: a CNAME to the web app's default hostname, a TXT record
+   `asuid.<host>` with the app's custom-domain verification ID, then
+   `az containerapp hostname add` and `az containerapp hostname bind
+   --validation-method CNAME`.
+3. In Platform Admin → Tenants → the tenant's configuration, set email mode
+   **SMTP** with Mailpit's host, port and username, and the SMTP password
+   reference `tenant.<slug>.smtp-password` (the name only, never the password).
+   Mailpit requires authentication: without a password, every message fails
+   in the queue job with "530 5.7.0 Authentication required".
+   Then copy the password into the database secret store once. Release deploys
+   run the same import, but their job has no environment value for this name.
+   Start one execution of the provision job (POC: `<prefix>-migrate`) with the
+   password mapped to `KMP_SECRET_TENANT_<SLUG>_SMTP_PASSWORD`, copying the job's
+   template so its environment is kept (`--args` and `--env-vars` would replace
+   it). POC's migrate job already holds Mailpit's password as `email-smtp-password`;
+   elsewhere, add it first with
+   `az containerapp job secret set ... --secrets "email-smtp-password=$MAILPIT_SMTP_PASSWORD"`.
+
+   ```bash
+   az containerapp job show -g <rg> -n <job> -o json | jq '
+     .properties.template
+     | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
+     | .containers[0].env += [{name: "KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD",
+                               secretRef: "email-smtp-password"}]
+     | {containers: [.containers[] | {image, name, command, args, env, resources}
+         | with_entries(select(.value != null))]}' > template.json
+   az containerapp job start -g <rg> -n <job> --yaml template.json
+   ```
+
+   The log should report `1 imported`. The import only fills a missing secret,
+   so it cannot change a password that is already stored. Mail that failed
+   before the import is not resent.
+4. Create a `training` GitHub environment with no required reviewers, limited to
+   `main`. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+   `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_PROVISION_JOB_NAME`,
+   `KMP_TRAINING_SOURCE_TENANT` (the production kingdom's slug), and
+   `KMP_TRAINING_TENANT`. Every training persona's password is `TestPassword`,
+   as on POC, so the environment needs no password secret. Give the environment
+   an OIDC identity (federated subject `repo:Ansteorra/KMP:environment:training`)
+   that can read the provision job and its executions and start it.
+   Do not reuse the `production` environment, which requires reviewer approval.
+
+The first reset turns the new tenant into a training tenant. Run it once from a
+workstation signed in with `az`, adding `--new-training-tenant`:
+
+```bash
+bash deploy/azure/training-reset.sh --resource-group <prod-rg> --job <provision-job> \
+  --source <prod-slug> --target training --new-training-tenant
+```
+
+After that,
+`.github/workflows/training-reset.yml` rebuilds it when run from the Actions tab;
+it has no schedule. It runs [`training-reset.sh`](./training-reset.sh), which
+starts one provision-job execution with the rebuild command. It uses its own
+concurrency group; a release that overlaps a reset skips the training tenant
+with a warning. `--source` and `--target` are tenant slugs, not hostnames.
+
+### Rehearse on POC
+
+The workflow only runs from `main`. To try a training change first, merge it
+into `dev`, wait for the POC deployment, and run the script from a workstation
+signed in with `az`. POC has no provision job; use `<prefix>-migrate`, which is
+also a manual `KMP_ADMIN_JOB` job:
+
+```bash
+bash deploy/azure/training-reset.sh --resource-group <poc-rg> \
+  --job <prefix>-migrate --source <poc-tenant-slug> --target training --dry-run
+```
+
+Then run it again without `--dry-run`. Read
+the output in Log Analytics (`ContainerAppConsoleLogs_CL | where
+ContainerGroupName_s startswith '<execution-name>'`); it arrives a few minutes
+after the execution ends. A POC rehearsal copies POC's configuration, not
+production's.
+
 ## Common operations
 
 These examples assume `AZURE_RESOURCE_GROUP` and `AZURE_NAME_PREFIX` are
@@ -560,6 +661,7 @@ exported from the intended environment profile.
 | Run migrations on-demand | `az containerapp job start -g "$AZURE_RESOURCE_GROUP" -n "${AZURE_NAME_PREFIX}-migrate"` |
 | See recent worker executions | `az containerapp job execution list -g "$AZURE_RESOURCE_GROUP" -n "${AZURE_NAME_PREFIX}-queue" -o table` |
 | Run one stored schedule now | From an operator-controlled container with the normal runtime configuration, run `bin/cake platform schedule run <schedule-name>`; do not start a parked `sched-*` compatibility job |
+| Rebuild the training tenant | Run the **Training / Reset tenant** workflow, or `bash deploy/azure/training-reset.sh --resource-group "$AZURE_RESOURCE_GROUP" --job <provision-job> --source <prod-slug> --target <training-slug>` |
 | Reset the default POC seed database | Start `<prefix>-restore` only after confirming the target is disposable POC data; never use it for production or customer data |
 | Rotate a secret | Follow [environment rotation and verification](../../docs/8.1-environment-setup.md#rotation-and-verification), then refresh every affected web and job revision |
 | Inspect document storage | `az storage container list --account-name <documentStorageAccountName> --auth-mode login -o table` |
@@ -609,6 +711,10 @@ Managed-platform residency boundaries, retention defaults, breach-notification o
 - `ensure-postgres-extension.sh` — preserves the PostgreSQL extension allowlist
   while adding an extension required by migrations
 - `seed/` — encrypted seed backup + bake helper; see `seed/README.md`
+- `training-reset.sh` — starts a provision-job execution that rebuilds the
+  training tenant from production configuration
+- `../../.github/workflows/training-reset.yml` — manual training tenant
+  resets
 - `nightly.env.example` — settings template (copy to `nightly.env`)
 - `../../docker/reset-and-seed.sh` — in-container reset script invoked by
   the restore job (engine-agnostic, restores from `seed/nightly-seed.kmpbackup`)

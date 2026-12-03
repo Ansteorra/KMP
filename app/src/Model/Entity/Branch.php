@@ -188,4 +188,24 @@ class Branch extends BaseEntity
     {
         return $this->id;
     }
+
+    /**
+     * The group's own website: its first plain web link that is a valid event website.
+     *
+     * @return string|null
+     */
+    public function eventWebsite(): ?string
+    {
+        foreach ((array)($this->links ?? []) as $link) {
+            if (!is_array($link) || ($link['type'] ?? null) !== 'link') {
+                continue;
+            }
+            $url = trim((string)($link['url'] ?? ''));
+            if ($url !== '' && Gathering::isEventWebsite($url)) {
+                return $url;
+            }
+        }
+
+        return null;
+    }
 }

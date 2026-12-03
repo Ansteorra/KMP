@@ -86,4 +86,19 @@ class GatheringsTablePolicy extends BasePolicy
     {
         return $this->canMobileCalendar($user, $entity, ...$optionalArgs);
     }
+
+    /**
+     * Check if user can repair gathering coordinates rounded by an earlier restore.
+     *
+     * Kingdom-wide data maintenance: super users, or roles explicitly granted this policy.
+     *
+     * @param \App\KMP\KmpIdentityInterface $user
+     * @param \App\Model\Entity\BaseEntity|\Cake\ORM\Table $entity
+     * @param mixed ...$optionalArgs
+     * @return bool
+     */
+    public function canRepairCoordinates(KmpIdentityInterface $user, BaseEntity|Table $entity, ...$optionalArgs): bool
+    {
+        return $this->_hasPolicy($user, __FUNCTION__, $entity);
+    }
 }

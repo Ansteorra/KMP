@@ -102,7 +102,8 @@ class BestowalTodoCompletionFormProvider implements
     {
         if ($item->is_terminal && $item->isOpen()) {
             $terminals = (new BestowalFinalizationService())->terminalItems((int)$item->entity_id);
-            if (!in_array((int)$item->id, array_map(static fn($terminal): int => (int)$terminal->id, $terminals), true)) {
+            $terminalIds = array_map(static fn($terminal): int => (int)$terminal->id, $terminals);
+            if (!in_array((int)$item->id, $terminalIds, true)) {
                 return new ServiceResult(false, 'This terminal To-Do has been replaced by the current lead To-Do.');
             }
         }

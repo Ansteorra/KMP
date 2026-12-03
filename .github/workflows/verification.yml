@@ -1,8 +1,6 @@
 name: Nightly / UAT Verification
 
 on:
-  schedule:
-    - cron: "30 3 * * *"
   workflow_dispatch:
     inputs:
       ref:
@@ -247,6 +245,7 @@ jobs:
         run: cd app && npm ci --no-audit --no-fund
 
       - name: Install Playwright browser
+        timeout-minutes: 10
         run: bash .github/scripts/install-playwright-browser.sh ${{ matrix.browser }}
 
       - name: Build frontend assets

@@ -6,14 +6,21 @@ namespace App\Controller;
 use App\KMP\GridColumns\GatheringsGridColumns;
 use App\KMP\TimezoneHelper;
 use App\Model\Entity\GatheringActivity;
-use App\Policy\GatheringActivityPolicy;
 use App\Services\CsvExportService;
+use App\Services\GatheringActivityAuthorizationService;
 use App\Services\GatheringActivityPresentationService;
 use App\Services\GatheringActivityService;
 use App\Services\GatheringCloneService;
+use App\Services\GatheringCoordinateRepairService;
+use App\Services\GatheringFormOptionsService;
 use App\Services\GatheringScheduleService;
+use App\Services\GatheringWizard\GatheringWizardException;
+use App\Services\GatheringWizard\GatheringWizardForm;
+use App\Services\GatheringWizard\GatheringWizardService;
 use App\Services\ICalendarService;
+use App\Services\IconCatalog;
 use App\Services\PublicCalendarService;
+use App\Services\PublicCalendarSettings;
 use App\Services\ReferenceCatalogue;
 use App\Services\Security\OfflineIdentity;
 use Cake\Cache\Cache;
@@ -40,6 +47,14 @@ use Exception;
 class GatheringsController extends AppController
 {
     use DataverseGridTrait;
+
+    /**
+     * Fields Quick Create accepts; everything else is filled in by Guided Setup or the editor.
+     */
+    private const QUICK_CREATE_FIELDS = [
+        'name', 'branch_id', 'gathering_type_id', 'start_date', 'end_date', 'timezone',
+        'location', 'latitude', 'longitude',
+    ];
 
     /**
      * Service dependency injection configuration
@@ -72,6 +87,7 @@ class GatheringsController extends AppController
             'calendarGridData',
             'mobileCalendar',
             'mobileCalendarData',
+            'repairCoordinates',
         );
     }
 
@@ -963,66 +979,44 @@ class GatheringsController extends AppController
     }
 
     /**
-     * Add method
+     * Add method (Quick Create)
      *
-     * Creates a new gathering. Activities can be added after creation.
+     * Creates a gathering from the minimum fields. Guided Setup (wizard) fills in the rest.
      *
      * @return \Cake\Http\Response|null|void Redirects on successful add, renders view otherwise.
      */
     public function add()
     {
-        $gathering = $this->Gatherings->newEmptyEntity();
+        $gathering = $this->Gatherings->newEmptyEntity()->set('public_page_enabled', true);
         $this->Authorization->authorize($gathering);
+        $currentUser = $this->Authentication->getIdentity();
+        $formOptions = new GatheringFormOptionsService();
+        $branches = $formOptions->creatableBranches($currentUser);
 
-        // Pre-fill start_date from query param (used by calendar quick-add)
-        $startDateParam = $this->request->getQuery('start_date');
-        if ($startDateParam && !$this->request->is('post')) {
-            try {
-                $gathering->start_date = new CakeDateTime($startDateParam);
-                $gathering->end_date = new CakeDateTime($startDateParam);
-            } catch (Exception $e) {
-                // Ignore invalid date — form will show empty fields
-            }
+        if (!$this->request->is('post')) {
+            $gathering->branch_id = $formOptions->defaultBranchId($branches);
+            $this->applyStartDateQuery($gathering);
         }
 
         if ($this->request->is('post')) {
-            $data = $this->request->getData();
-
-            // Set the creator automatically
-            $data['created_by'] = $this->Authentication->getIdentity()->id;
-
-            // Convert datetime inputs from user/gathering timezone to UTC for storage
-            if (!empty($data['start_date'])) {
-                $timezone = !empty($data['timezone']) ? $data['timezone'] :
-                    TimezoneHelper::getUserTimezone($this->Authentication->getIdentity());
-                $data['start_date'] = TimezoneHelper::toUtc($data['start_date'], $timezone);
+            $data = $this->prepareGatheringDates(
+                $this->request->getData(),
+                TimezoneHelper::getUserTimezone($currentUser),
+            );
+            $data['created_by'] = $currentUser->id;
+            $gathering = $this->Gatherings->patchEntity($gathering, $data, [
+                'fields' => [...self::QUICK_CREATE_FIELDS, 'created_by'],
+            ]);
+            if ($gathering->branch_id) {
+                // The calendar links to the group's own website when it has one, else the generated page.
+                $website = $formOptions->websitesByBranch([(int)$gathering->branch_id])[(int)$gathering->branch_id]
+                    ?? null;
+                $gathering->website_url = $website;
+                $gathering->public_page_enabled = $website === null;
             }
-
-            if (!empty($data['end_date'])) {
-                $timezone = !empty($data['timezone']) ? $data['timezone'] :
-                    TimezoneHelper::getUserTimezone($this->Authentication->getIdentity());
-                $data['end_date'] = TimezoneHelper::toUtc($data['end_date'], $timezone);
-            }
-
-            // Default end_date to start_date if not provided
-            if (empty($data['end_date']) && !empty($data['start_date'])) {
-                $data['end_date'] = $data['start_date'];
-            }
-
-            $gathering = $this->Gatherings->patchEntity($gathering, $data);
             if (!$gathering->hasErrors()) {
                 $this->Authorization->authorize($gathering, 'add');
-                try {
-                    $this->authorizeTemplateActivities($gathering);
-                } catch (ForbiddenException) {
-                    $gathering->setError('gathering_type_id', [
-                        'activityPermission' => __(
-                            'You cannot create this gathering type for the selected branch because it includes '
-                            . 'activities you are not authorized to assign. Choose another type.',
-                        ),
-                    ]);
-                    $this->setResponse($this->getResponse()->withStatus(422));
-                }
+                $this->guardTemplateActivities($gathering);
             }
 
             if ($this->Gatherings->save($gathering)) {
@@ -1034,75 +1028,362 @@ class GatheringsController extends AppController
                 return $this->redirect(['action' => 'view', $gathering->public_id]);
             }
 
-            $errors = $gathering->getErrors();
-            if (!empty($errors)) {
-                $errorMessages = [];
-                foreach ($errors as $fieldErrors) {
-                    foreach ($fieldErrors as $error) {
-                        $errorMessages[] = $error;
-                    }
-                }
-                $this->Flash->error(__(
-                    'The gathering could not be saved: {0}',
-                    implode(', ', $errorMessages),
-                ));
-            } else {
-                $this->Flash->error(__('The gathering could not be saved. Please, try again.'));
-            }
+            $this->setResponse($this->getResponse()->withStatus(422));
+            $this->flashGatheringErrors($gathering);
         }
 
-        // Load form options - filter branches based on user permissions
-        $currentUser = $this->Authentication->getIdentity();
-        $branchIds = $currentUser->getBranchIdsForAction('add', 'Gatherings');
+        $this->setCreateFormOptions($formOptions, $branches);
+        $this->set(compact('gathering'));
+    }
 
-        $branches = ReferenceCatalogue::branches();
-        if ($branchIds !== null) {
-            $branches = array_intersect_key($branches, array_fill_keys($branchIds, true));
+    /**
+     * Re-geocode gathering addresses whose coordinates an earlier restore rounded to whole degrees.
+     *
+     * The browser looks each address up with the Maps key; the service saves only results that round to the
+     * stored coordinates.
+     *
+     * @return \Cake\Http\Response|null|void
+     */
+    public function repairCoordinates()
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $service = new GatheringCoordinateRepairService($this->Gatherings);
+        if ($this->request->is('post')) {
+            $result = $service->apply((array)$this->request->getData('repairs', []));
+            if ($result['updated'] > 0) {
+                $this->Flash->success(__n(
+                    'Repaired the map location of {0} gathering.',
+                    'Repaired the map locations of {0} gatherings.',
+                    $result['updated'],
+                    $result['updated'],
+                ));
+            }
+            foreach ($result['rejected'] as $reason) {
+                $this->Flash->error($reason);
+            }
+            if ($result['updated'] === 0 && $result['rejected'] === []) {
+                $this->Flash->warning(__('Select at least one matched gathering to save.'));
+            }
+
+            return $this->redirect(['action' => 'repairCoordinates'], 303);
+        }
+
+        $this->set('gatherings', $service->candidates());
+    }
+
+    /**
+     * Guided Setup: create a gathering with staff, activities and schedule, or rerun it on an existing one.
+     *
+     * Nothing is written until Review; the gathering and every changed row save in one transaction.
+     *
+     * @param string|null $publicId Gathering public ID for a rerun.
+     * @return \Cake\Http\Response|null|void
+     */
+    public function wizard(?string $publicId = null)
+    {
+        $currentUser = $this->Authentication->getIdentity();
+        $formOptions = new GatheringFormOptionsService();
+        $wizardForm = new GatheringWizardForm();
+        $existing = null;
+        if ($publicId !== null) {
+            $existing = $this->Gatherings->find('byPublicId', [$publicId])->contain(['Branches'])->firstOrFail();
+            $this->Authorization->authorize($existing, 'edit');
+            $gathering = $existing;
+        } else {
+            $gathering = $this->Gatherings->newEmptyEntity()->set('public_page_enabled', true);
+            $this->Authorization->authorize($gathering, 'add');
+        }
+        $branches = $formOptions->creatableBranches($currentUser);
+        if ($existing !== null && !isset($branches[$existing->branch_id])) {
+            // Editors outside the creation scope keep the current group.
+            $branches = [$existing->branch_id => $existing->branch->name ?? __('Current group')] + $branches;
+        }
+        $initialDestination = $existing !== null ? $wizardForm->destinationFor($existing) : 'external';
+        $oldTimezone = $existing !== null ? TimezoneHelper::getGatheringTimezone($existing, $currentUser) : null;
+        $posted = ['staff' => [], 'activities' => null, 'schedule' => []];
+        $wizardErrors = [];
+
+        if (!$this->request->is(['post', 'put', 'patch'])) {
+            if ($existing === null) {
+                $gathering->branch_id = $formOptions->defaultBranchId($branches);
+                $this->applyStartDateQuery($gathering);
+            }
+        } else {
+            $data = $this->request->getData();
+            $posted = [
+                'staff' => (array)($data['staff'] ?? []),
+                'activities' => (array)($data['activities'] ?? []),
+                'schedule' => (array)($data['schedule'] ?? []),
+            ];
+            $expectedModified = (string)($data['_modified'] ?? '');
+            $destination = $data['website_destination'] ?? null;
+            $data = $this->prepareGatheringDates(
+                $data,
+                $oldTimezone ?? TimezoneHelper::getUserTimezone($currentUser),
+            );
+            $fields = [...self::QUICK_CREATE_FIELDS, 'description', 'website_url', 'public_page_enabled',
+                'preregister_url', 'preregister_closes_on'];
+            if ($existing === null) {
+                $data['created_by'] = $currentUser->id;
+                $fields[] = 'created_by';
+            }
+            if (in_array($destination, ['kmp', 'external', 'none'], true)) {
+                if ($existing === null || $destination !== $initialDestination) {
+                    // The calendar links to exactly one destination: the generated page or the group's site.
+                    $data['public_page_enabled'] = $destination === 'kmp';
+                    if ($destination !== 'external') {
+                        $data['website_url'] = null;
+                    }
+                } else {
+                    // An unchanged choice keeps the stored public page setting exactly as it is.
+                    unset($data['public_page_enabled']);
+                    if ($destination !== 'external') {
+                        unset($data['website_url']);
+                    }
+                }
+            }
+            $gathering = $this->Gatherings->patchEntity($gathering, $data, ['fields' => $fields]);
+            if ($destination !== null && !in_array($destination, ['kmp', 'external', 'none'], true)) {
+                $gathering->setError('website_destination', __('Choose where visitors should go.'));
+            }
+            if (
+                $destination === 'external' && trim((string)$gathering->website_url) === ''
+                && !$gathering->getError('website_url')
+            ) {
+                $gathering->setError('website_url', __('Enter the website visitors should open.'));
+            }
+            if (!$gathering->hasErrors()) {
+                if ($existing === null || $gathering->isDirty('branch_id')) {
+                    $this->Authorization->authorize($gathering, 'add');
+                }
+                $typeOrGroupChanged = $gathering->isDirty('gathering_type_id') || $gathering->isDirty('branch_id');
+                if ($existing === null || $typeOrGroupChanged) {
+                    $this->guardTemplateActivities($gathering);
+                }
+            }
+            if (!$gathering->hasErrors()) {
+                $newTimezone = TimezoneHelper::getGatheringTimezone($gathering, $currentUser);
+                try {
+                    $saved = (new GatheringWizardService())->save($gathering, $posted, $currentUser, [
+                        'modified' => $existing !== null ? $expectedModified : null,
+                        'timezoneChanged' => $existing !== null && $oldTimezone !== $newTimezone,
+                    ]);
+                    $this->Flash->success($existing === null
+                        ? __('The gathering "{0}" has been created successfully.', $saved->name)
+                        : __('The gathering "{0}" has been updated successfully.', $saved->name));
+
+                    return $this->redirect(['action' => 'view', $saved->public_id]);
+                } catch (GatheringWizardException $exception) {
+                    $wizardErrors = $exception->getErrors();
+                    foreach ($wizardErrors as $error) {
+                        if ($error['row'] === null && $error['field'] !== null) {
+                            $gathering->setError($error['field'], [$error['message']]);
+                        }
+                    }
+                    if ($existing === null) {
+                        // The save was rolled back, so the re-rendered form must not look persisted.
+                        $gathering->unset(['id', 'public_id']);
+                        $gathering->setNew(true);
+                    }
+                }
+            } else {
+                foreach ($gathering->getErrors() as $field => $fieldErrors) {
+                    $step = GatheringWizardService::STEP_REVIEW;
+                    foreach (GatheringWizardService::FIELDS_BY_STEP as $candidate => $stepFields) {
+                        if (in_array($field, $stepFields, true)) {
+                            $step = $candidate;
+                            break;
+                        }
+                    }
+                    foreach ((array)$fieldErrors as $message) {
+                        if (is_string($message)) {
+                            $wizardErrors[] = ['step' => $step, 'row' => null, 'field' => (string)$field,
+                                'message' => $message];
+                        }
+                    }
+                }
+            }
+            $this->setResponse($this->getResponse()->withStatus(422));
+            $this->Flash->error(__('The gathering could not be saved. Review the highlighted steps.'));
+        }
+
+        $catalogue = $this->setCreateFormOptions($formOptions, $branches, $existing);
+        // Offer only activities the actor may add in at least one hosting group, plus ones already attached;
+        // the browser narrows this to the chosen group and the save reauthorizes every addition.
+        $assignableByBranch = (array)$this->viewBuilder()->getVar('assignableByBranch');
+        $offeredIds = array_fill_keys(array_merge(...array_values($assignableByBranch)), true);
+        if ($existing !== null) {
+            $linkedIds = $this->fetchTable('GatheringsGatheringActivities')->find()
+                ->select(['gathering_activity_id'])
+                ->where(['gathering_id' => $existing->id])
+                ->all()->extract('gathering_activity_id')->toList();
+            $offeredIds += array_fill_keys(array_map('intval', $linkedIds), true);
+        }
+        $catalogue = array_values(array_filter(
+            $catalogue,
+            static fn($activity): bool => isset($offeredIds[(int)$activity->id]),
+        ));
+        $displayTimezone = $oldTimezone ?? TimezoneHelper::getUserTimezone($currentUser);
+        $editableBranchIds = [];
+        foreach (array_keys($branches) as $branchId) {
+            $candidate = $existing !== null && (int)$existing->branch_id === (int)$branchId ? $existing : null;
+            if ($candidate === null) {
+                $candidate = $this->Gatherings->newEmptyEntity();
+                $candidate->branch_id = $branchId;
+            }
+            if ($currentUser->checkCan('edit', $candidate)) {
+                $editableBranchIds[] = (int)$branchId;
+            }
+        }
+        $errorStep = $wizardErrors === [] ? 0 : min(array_column($wizardErrors, 'step'));
+        $this->set([
+            'gathering' => $gathering,
+            'existing' => $existing,
+            'staffRows' => $wizardForm->staffRows($existing, $posted['staff']),
+            'activityRows' => $wizardForm->activityRows($existing, $catalogue, $posted['activities'], $currentUser),
+            'scheduleRows' => $wizardForm->scheduleRows($existing, $displayTimezone, $posted['schedule'], $currentUser),
+            'templateActivitiesByType' => $formOptions->templateActivitiesByType(ReferenceCatalogue::gatheringTypes()),
+            'websitesByBranch' => $formOptions->websitesByBranch(array_keys($branches)),
+            'editableBranchIds' => $editableBranchIds,
+            'initialDestination' => $initialDestination,
+            'wizardErrors' => $wizardErrors,
+            'errorStep' => $errorStep,
+            'displayTimezone' => $displayTimezone,
+        ]);
+    }
+
+    /**
+     * Pre-fill start and end from the calendar's day links.
+     *
+     * @param \App\Model\Entity\Gathering $gathering New gathering.
+     * @return void
+     */
+    private function applyStartDateQuery($gathering): void
+    {
+        $startDateParam = $this->request->getQuery('start_date');
+        if (!$startDateParam) {
+            return;
+        }
+        try {
+            $gathering->start_date = new CakeDateTime($startDateParam);
+            $gathering->end_date = new CakeDateTime($startDateParam);
+        } catch (Exception $e) {
+            // Ignore invalid date — form will show empty fields
+        }
+    }
+
+    /**
+     * Convert submitted wall-clock start/end to UTC and default a blank end to the start.
+     *
+     * @param array $data Request data.
+     * @param string $fallbackTimezone Timezone used when the form leaves the event timezone blank.
+     * @return array
+     */
+    private function prepareGatheringDates(array $data, string $fallbackTimezone): array
+    {
+        $timezone = !empty($data['timezone']) ? $data['timezone'] : $fallbackTimezone;
+        foreach (['start_date', 'end_date'] as $field) {
+            if (!empty($data[$field]) && is_string($data[$field])) {
+                $data[$field] = TimezoneHelper::toUtc($data[$field], $timezone);
+            }
+        }
+        if (empty($data['end_date']) && !empty($data['start_date'])) {
+            $data['end_date'] = $data['start_date'];
+        }
+
+        return $data;
+    }
+
+    /**
+     * Report template-activity denials on the type field instead of failing the whole request.
+     *
+     * @param \App\Model\Entity\Gathering $gathering Gathering being created or moved.
+     * @return void
+     */
+    private function guardTemplateActivities($gathering): void
+    {
+        try {
+            $this->authorizeTemplateActivities($gathering);
+        } catch (ForbiddenException) {
+            $gathering->setError('gathering_type_id', [
+                'activityPermission' => __(
+                    'You cannot create this gathering type for the selected branch because it includes '
+                    . 'activities you are not authorized to assign. Choose another type.',
+                ),
+            ]);
+        }
+    }
+
+    /**
+     * Summarize entity validation errors in a flash message.
+     *
+     * @param \App\Model\Entity\Gathering $gathering Unsaved gathering.
+     * @return void
+     */
+    private function flashGatheringErrors($gathering): void
+    {
+        $errorMessages = [];
+        foreach ($gathering->getErrors() as $fieldErrors) {
+            foreach ($fieldErrors as $error) {
+                if (is_string($error)) {
+                    $errorMessages[] = $error;
+                }
+            }
+        }
+        if ($errorMessages !== []) {
+            $this->Flash->error(__('The gathering could not be saved: {0}', implode(', ', $errorMessages)));
+        } else {
+            $this->Flash->error(__('The gathering could not be saved. Please, try again.'));
+        }
+    }
+
+    /**
+     * Share hosting-group and gathering-type choices for the create forms.
+     *
+     * @param \App\Services\GatheringFormOptionsService $formOptions Options builder.
+     * @param array<int, string> $branches Creatable hosting groups.
+     * @param \App\Model\Entity\Gathering|null $existing Persisted gathering for a wizard rerun.
+     * @return array<\App\Model\Entity\GatheringActivity> Activity catalogue used for the choices.
+     */
+    private function setCreateFormOptions(
+        GatheringFormOptionsService $formOptions,
+        array $branches,
+        $existing = null,
+    ): array {
+        $currentUser = $this->Authentication->getIdentity();
+        $activities = $this->fetchTable('GatheringActivities')->find('forDisplay')
+            ->select(['id', 'name', 'description'])
+            ->toArray();
+        $assignableByBranch = $formOptions->assignableActivityIdsByBranch(
+            $currentUser,
+            array_keys($branches),
+            $activities,
+            $existing,
+        );
+        $gatheringTypesRaw = ReferenceCatalogue::gatheringTypes();
+        $gatheringTypesByBranch = $formOptions->typesByBranch($gatheringTypesRaw, $assignableByBranch);
+        // The native select lists every type available somewhere; the controller filters by group.
+        $availableTypes = [];
+        foreach ($gatheringTypesByBranch as $branchTypes) {
+            foreach ($branchTypes as $type) {
+                $availableTypes[$type['value']] = $type;
+            }
         }
         $branchCount = count($branches);
-
-        // Single branch: lock the field and pre-populate
-        $lockBranch = false;
-        if ($branchCount === 1) {
-            $lockBranch = true;
-            $singleBranchId = array_key_first($branches);
-            if (!$this->request->is('post') && empty($gathering->branch_id)) {
-                $gathering->branch_id = $singleBranchId;
-            }
-        }
-
-        $gatheringTypesRaw = ReferenceCatalogue::gatheringTypes();
-
-        // Share catalogue rules for this form while evaluating every hosting branch independently.
-        $activityPolicy = new GatheringActivityPolicy();
-        $gatheringTypesByBranch = [];
-        foreach (array_keys($branches) as $branchId) {
-            $candidate = $this->Gatherings->newEmptyEntity();
-            $candidate->branch_id = $branchId;
-            $gatheringTypesByBranch[$branchId] = [];
-            foreach ($gatheringTypesRaw as $type) {
-                foreach ($type->gathering_activities as $activity) {
-                    if (!$activityPolicy->canAssign($currentUser, $activity, $candidate)) {
-                        continue 2;
-                    }
-                }
-                $gatheringTypesByBranch[$branchId][] = [
-                    'value' => $type->id,
-                    'text' => $type->name,
-                    'data-description' => $type->description ?? '',
-                ];
-            }
-        }
-        $gatheringTypes = $gatheringTypesByBranch[(int)$gathering->branch_id] ?? [];
+        $lockBranch = $branchCount === 1;
+        $gatheringTypes = array_values($availableTypes);
 
         $this->set(compact(
-            'gathering',
             'branches',
             'gatheringTypes',
             'gatheringTypesByBranch',
             'lockBranch',
             'branchCount',
+            'assignableByBranch',
+            'gatheringTypesRaw',
         ));
+
+        return $activities;
     }
 
     /**
@@ -1462,24 +1743,17 @@ class GatheringsController extends AppController
         $gathering = $this->Gatherings->get($gatheringId);
         $this->authorizeActivityChange($gathering, (int)$activityId);
 
-        if (
-            $activityService->hasUploadedWaivers((int)$gatheringId) &&
-            class_exists('Waivers\Model\Table\GatheringWaiversTable')
-        ) {
-            $waiverAuthorization = $this->fetchTable('Waivers.GatheringWaivers')->newEmptyEntity();
-            $waiverAuthorization->gathering_id = $gathering->id;
-            $waiverAuthorization->gathering = $gathering;
+        $canRemove = (new GatheringActivityAuthorizationService())->canRemoveActivityWithWaivers(
+            $this->Authentication->getIdentity(),
+            $gathering,
+            (int)$activityId,
+        );
+        if (!$canRemove) {
+            $this->Flash->error(__(
+                'Cannot remove this activity because it is the last one supporting submitted waivers.',
+            ));
 
-            if (
-                !$this->Authentication->getIdentity()
-                    ->checkCan('removeGatheringActivity', $waiverAuthorization, (int)$activityId)
-            ) {
-                $this->Flash->error(__(
-                    'Cannot remove this activity because it is the last one supporting submitted waivers.',
-                ));
-
-                return $this->redirect(['action' => 'view', $gathering->public_id, '?' => ['tab' => 'activities']]);
-            }
+            return $this->redirect(['action' => 'view', $gathering->public_id, '?' => ['tab' => 'activities']]);
         }
 
         $result = $activityService->removeActivity(
@@ -1741,21 +2015,13 @@ class GatheringsController extends AppController
         array $additionalIds = [],
         bool $includeTemplate = true,
     ): void {
-        $ids = $includeTemplate ? $this->fetchTable('GatheringTypeGatheringActivities')->find()
-            ->where(['gathering_type_id' => $gathering->gathering_type_id])
-            ->all()->extract('gathering_activity_id')->toList() : [];
-        if (!$gathering->isNew()) {
-            $ids = array_merge($ids, $this->fetchTable('GatheringsGatheringActivities')->find()
-                ->where(['gathering_id' => $gathering->id])->all()->extract('gathering_activity_id')->toList());
-        }
-        foreach (array_unique(array_merge($ids, $additionalIds)) as $activityId) {
-            $this->authorizeActivityChange($gathering, (int)$activityId);
-            if (!$gathering->isNew() && $gathering->isDirty('branch_id')) {
-                $original = clone $gathering;
-                $original->branch_id = $gathering->getOriginal('branch_id');
-                $this->authorizeActivityChange($original, (int)$activityId);
-            }
-        }
+        $this->Authorization->skipAuthorization();
+        (new GatheringActivityAuthorizationService())->assertTemplateActivities(
+            $this->Authentication->getIdentity(),
+            $gathering,
+            $additionalIds,
+            $includeTemplate,
+        );
     }
 
     /** Authorize both the activity type and its attachment to the parent gathering. */
@@ -1980,6 +2246,26 @@ class GatheringsController extends AppController
         $this->Authorization->skipAuthorization();
         $this->viewBuilder()->setLayout('public_event');
 
+        $calendarSettings = (new PublicCalendarSettings($this->fetchTable('AppSettings')))->load();
+        $calendarEmbed = $this->request->getQuery('embed') === '1';
+        $calendarStyle = PublicCalendarSettings::style($calendarSettings);
+        $calendarLogo = $calendarSettings['artwork'] === 'logo'
+            ? PublicCalendarSettings::logoUrl($calendarSettings) : null;
+        $calendarIcon = $calendarSettings['artwork'] === 'none'
+            ? null : IconCatalog::canonical($calendarSettings['header_icon']);
+        if ($calendarEmbed) {
+            $response = $this->response->withHeader('Cache-Control', 'private, no-store');
+            $origins = PublicCalendarSettings::frameOrigins($calendarSettings['embed_origins']);
+            $calendarPath = $this->request->getAttribute('base', '') . '/events';
+            if (
+                $origins && $this->request->is(['get', 'head'])
+                && $this->request->getUri()->getPath() === $calendarPath
+            ) {
+                $response = $response->withHeader(PublicCalendarSettings::FRAME_ORIGINS_HEADER, implode(' ', $origins));
+            }
+            $this->setResponse($response);
+        }
+
         $today = CakeDateTime::now(TimezoneHelper::getUserTimezone())->startOfDay();
         $horizon = $today->addYears(2)->endOfDay();
         $publishedConditions = ['Gatherings.published' => true];
@@ -2153,7 +2439,7 @@ class GatheringsController extends AppController
         $user = null;
         $calendarAttendances = [];
         $rsvpGatherings = [];
-        $identity = $this->Authentication->getIdentity();
+        $identity = $calendarEmbed ? null : $this->Authentication->getIdentity();
         if ($identity) {
             $user = $this->fetchTable('Members')->get($identity->id);
             if ($visibleIds !== []) {
@@ -2172,6 +2458,11 @@ class GatheringsController extends AppController
         }
 
         $this->set(compact(
+            'calendarSettings',
+            'calendarEmbed',
+            'calendarStyle',
+            'calendarLogo',
+            'calendarIcon',
             'calendarMonths',
             'eventCount',
             'activityGroups',
@@ -2372,7 +2663,7 @@ class GatheringsController extends AppController
         // Build public URL
         $baseUrl = $this->request->getAttribute('base');
         $fullBaseUrl = $this->request->scheme() . '://' . $this->request->host() . $baseUrl;
-        $eventUrl = $fullBaseUrl . '/gatherings/public-landing/' . $gathering->public_id;
+        $eventUrl = $gathering->publicEventUrl($fullBaseUrl . '/gatherings/public-landing/' . $gathering->public_id);
 
         // Calendar downloads are public for gatherings with a public landing
         // page or published to the kingdom calendar; otherwise require login.

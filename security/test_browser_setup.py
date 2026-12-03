@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -35,6 +36,15 @@ if command[0] == 'tee':
     sys.exit(0)
 raise SystemExit('Unexpected privileged command: ' + repr(command))
 ''')
+        self.command('curl', '''
+import os, pathlib, sys
+p = pathlib.Path(os.environ['BROWSER_SETUP_RECORD'])
+url = sys.argv[-1]
+with (p / 'probes.txt').open('a') as record:
+    record.write(url + '\\n')
+down = [host for host in os.environ.get('UNRESPONSIVE_MIRRORS', '').split(',') if host]
+sys.exit(28 if any(host in url for host in down) else 0)
+''')
         self.command('npx', '''
 import json, os, pathlib, sys
 p = pathlib.Path(os.environ['BROWSER_SETUP_RECORD'])
@@ -61,7 +71,7 @@ sys.exit(int(os.environ.get('INSTALL_EXIT', '0')))
 
     def test_only_mirror_and_network_configuration_are_written(self):
         self.assertEqual(0, self.run_installer('chromium').returncode)
-        self.assertEqual({'bin', 'cli.json', 'apt-mirrors.txt', '80-kmp-ci-browser-network'},
+        self.assertEqual({'bin', 'cli.json', 'probes.txt', 'apt-mirrors.txt', '80-kmp-ci-browser-network'},
                          {p.name for p in self.path.iterdir()})
         mirrors = (self.path / 'apt-mirrors.txt').read_text().splitlines()
         self.assertEqual('https://mirrors.edge.kernel.org/ubuntu/\tpriority:1', mirrors[0])
@@ -71,6 +81,27 @@ sys.exit(int(os.environ.get('INSTALL_EXIT', '0')))
         self.assertIn('APT::Update::Error-Mode "any";', options)
         self.assertNotIn('AllowUnauthenticated', options)
         self.assertNotIn('AllowInsecure', options)
+
+    def test_mirrors_are_probed_through_their_signed_suite_index(self):
+        self.assertEqual(0, self.run_installer('chromium').returncode)
+        probes = (self.path / 'probes.txt').read_text().splitlines()
+        self.assertEqual(4, len(probes))
+        for url in probes:
+            self.assertRegex(url, r'^https?://[a-z.]+/ubuntu/dists/[a-z]+/InRelease$')
+
+    def test_unresponsive_mirrors_are_left_out_of_the_list(self):
+        result = self.run_installer('chromium', UNRESPONSIVE_MIRRORS='mirrors.edge.kernel.org,://archive.ubuntu.com/')
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('Skipping unresponsive Ubuntu mirror: https://mirrors.edge.kernel.org/ubuntu/', result.stderr)
+        mirrors = (self.path / 'apt-mirrors.txt').read_text().splitlines()
+        self.assertEqual(['http://azure.archive.ubuntu.com/ubuntu/\tpriority:1',
+                          'https://security.ubuntu.com/ubuntu/\tpriority:2'], mirrors)
+
+    def test_no_responsive_mirror_blocks_before_installation(self):
+        result = self.run_installer('chromium', UNRESPONSIVE_MIRRORS='ubuntu.com,kernel.org')
+        self.assertEqual(1, result.returncode)
+        self.assertFalse((self.path / 'cli.json').exists())
+        self.assertFalse((self.path / 'apt-mirrors.txt').exists())
 
     def test_dependency_or_download_failure_blocks_the_job(self):
         result = self.run_installer('chromium', INSTALL_EXIT='37')
@@ -86,6 +117,19 @@ sys.exit(int(os.environ.get('INSTALL_EXIT', '0')))
         result = self.run_installer('chromium', CONFIG_WRITE_FAILURE='1')
         self.assertEqual(17, result.returncode)
         self.assertFalse((self.path / 'cli.json').exists())
+
+    def test_every_workflow_install_step_is_time_bounded(self):
+        steps = []
+        for workflow in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            for step in re.split(r'\n(?=\s*- (?:name|uses|run):)', workflow.read_text()):
+                if 'install-playwright-browser.sh' in step:
+                    steps.append((workflow.name, step))
+        self.assertGreaterEqual(len(steps), 3)
+        for name, step in steps:
+            with self.subTest(workflow=name):
+                limit = re.search(r'^\s*timeout-minutes:\s*(\d+)\s*$', step, re.M)
+                self.assertIsNotNone(limit, 'browser install step has no timeout')
+                self.assertLessEqual(int(limit.group(1)), 15)
 
     def test_local_invocation_and_invalid_browser_are_rejected_before_mutations(self):
         for browsers, environment in [

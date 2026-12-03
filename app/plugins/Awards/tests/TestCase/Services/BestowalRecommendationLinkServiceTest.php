@@ -125,6 +125,43 @@ class BestowalRecommendationLinkServiceTest extends BaseTestCase
         $this->assertSame($bestowalId, (int)$updated->bestowal_id);
     }
 
+    public function testRepeatedLinkKeepsOneJoinRow(): void
+    {
+        $bestowalId = $this->createBestowalWithRecommendations(1);
+        $secondId = $this->createRecommendation('King Approved');
+        $this->assertSame(
+            [$secondId],
+            $this->linkService->linkRecommendations($bestowalId, [$secondId], self::ADMIN_MEMBER_ID),
+        );
+
+        $repeated = $this->linkService->linkRecommendations($bestowalId, [$secondId, $secondId], self::ADMIN_MEMBER_ID);
+
+        $this->assertSame([], $repeated);
+        $joins = $this->getTableLocator()->get('Awards.BestowalRecommendations')->find()
+            ->where(['bestowal_id' => $bestowalId, 'recommendation_id' => $secondId])
+            ->count();
+        $this->assertSame(1, $joins);
+        $this->assertCount(2, $this->linkService->getLinkedRecommendationIds($bestowalId));
+        $this->assertSame($bestowalId, (int)$this->recommendationsTable->get($secondId)->bestowal_id);
+    }
+
+    public function testGroupLinkRejectsHeadThatNoLongerLeadsTheBestowal(): void
+    {
+        $bestowalId = $this->createBestowalWithRecommendations(1);
+        $formerHeadId = $this->createRecommendation('King Approved');
+        $childId = $this->createRecommendation('King Approved', ['recommendation_group_id' => $formerHeadId]);
+
+        try {
+            $this->linkService->linkRecommendations($bestowalId, [$childId], self::ADMIN_MEMBER_ID, $formerHeadId);
+            $this->fail('A head without the bestowal link must not receive bestowal children.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('The selected bestowal group is no longer available.', $exception->getMessage());
+        }
+
+        $this->assertNotContains($childId, $this->linkService->getLinkedRecommendationIds($bestowalId));
+        $this->assertNull($this->recommendationsTable->get($childId)->bestowal_id);
+    }
+
     public function testLinkRefreshesReasonSummary(): void
     {
         $firstRecommendationId = $this->createRecommendation('Need to Schedule', [

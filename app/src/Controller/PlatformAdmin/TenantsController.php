@@ -142,7 +142,10 @@ class TenantsController extends PlatformAdminAppController
                 $tenantData['db_server'] = (string)$tenant['db_server'];
                 $tenantData['db_name'] = (string)$tenant['db_name'];
                 $tenantData['db_role'] = (string)$tenant['db_role'];
-                $newConfig = $schema->buildFromFormData($this->configFormData($this->request->getData()));
+                $newConfig = $this->keepTrainingMarker(
+                    $tenant,
+                    $schema->buildFromFormData($this->configFormData($this->request->getData())),
+                );
                 $this->authorizeEmailConfigChange((string)$tenant['slug'], $safeConfig, $newConfig);
                 $this->updateTenant($tenant, $tenantData, $safeConfig, $newConfig);
                 $this->Flash->success(__('Tenant has been updated.'));
@@ -661,7 +664,7 @@ class TenantsController extends PlatformAdminAppController
 
         if ($this->request->is(['post', 'put', 'patch'])) {
             try {
-                $newConfig = $schema->buildFromFormData($this->request->getData());
+                $newConfig = $this->keepTrainingMarker($tenant, $schema->buildFromFormData($this->request->getData()));
                 $this->authorizeEmailConfigChange((string)$tenant['slug'], $safeConfig, $newConfig);
                 $this->saveTenantConfig($tenant, $safeConfig, $newConfig);
                 $this->Flash->success(__('Tenant configuration has been saved.'));
@@ -1402,6 +1405,23 @@ class TenantsController extends PlatformAdminAppController
         } catch (BadRequestException $exception) {
             throw new InvalidArgumentException($exception->getMessage(), previous: $exception);
         }
+    }
+
+    /**
+     * Keep the training-tenant marker, which the configuration form does not edit.
+     *
+     * @param array<string, mixed> $tenant Tenant row
+     * @param array<string, mixed> $newConfig Configuration built from the form
+     * @return array<string, mixed>
+     */
+    private function keepTrainingMarker(array $tenant, array $newConfig): array
+    {
+        $stored = json_decode((string)($tenant['tenant_config'] ?? ''), true);
+        if (is_array($stored) && isset($stored['training'])) {
+            $newConfig['training'] = $stored['training'];
+        }
+
+        return $newConfig;
     }
 
     /** Persist validated config and invalidate cached metadata only after commit.

@@ -16,6 +16,7 @@ local setup, deployment, and the complete documentation map.
 | [`workflow-api-endpoints.md`](workflow-api-endpoints.md) | Workflow definition, instance, and approval route ownership |
 | [`date-range-filtering-implementation.md`](date-range-filtering-implementation.md) | Dataverse grid date-range metadata, URL, timezone, and view contract |
 | [`case-insensitive-text.md`](case-insensitive-text.md) | PostgreSQL `citext`/`unaccent` and portable query rules |
+| [`training-tenant.md`](training-tenant.md) | Disposable training tenant: production config copy, personas, generated practice data, resets |
 | [`kingdom-calendar.md`](kingdom-calendar.md) | Tenant-host public calendar, feed, publication, and royal progress |
 | [`gathering-activities.md`](gathering-activities.md) | Activity appearance, scoped assignment, court integration, and public artwork storage |
 | [`testing-suite.md`](testing-suite.md) | App-local test harness and multi-tenant verification quick reference |

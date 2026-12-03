@@ -5,6 +5,7 @@ namespace App\Services\Cache;
 
 use App\KMP\MissingTenantContextException;
 use App\KMP\TenantContext;
+use App\KMP\TenantMetadata;
 use Cake\Cache\Cache;
 use Closure;
 
@@ -45,7 +46,15 @@ class TenantAwareCache implements TenantAwareCacheInterface
             return $key;
         }
 
-        return sprintf('t:%s:%s:%s', self::clean($tenant->slug), self::clean($tenant->id), $key);
+        return self::tenantKeyPrefix($tenant) . $key;
+    }
+
+    /**
+     * The key prefix shared by every tenant-scoped key of one tenant.
+     */
+    public static function tenantKeyPrefix(TenantMetadata $tenant): string
+    {
+        return sprintf('t:%s:%s:', self::clean($tenant->slug), self::clean($tenant->id));
     }
 
     /**

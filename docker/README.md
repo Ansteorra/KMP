@@ -10,6 +10,8 @@ stack is documented separately as unsupported.
 | Path | Role |
 | --- | --- |
 | `Dockerfile.base` | Pinned PHP 8.5/Apache base with application extensions and database clients |
+| `build-php-extensions.sh` | Compiles PHP extensions in the cacheable `php-extensions` stage and records their runtime packages |
+| `install-runtime.sh` | Refreshes OS packages, installs extension libraries and database clients, and verifies the runtime |
 | `Dockerfile.prod` | Immutable application image with compiled frontend assets, production dependencies, health check, and POC seed |
 | `entrypoint.prod.sh` | Production configuration, database wait, compatibility migrations/cron, and command launch |
 | `Dockerfile.app` | Local-development application image |
@@ -80,6 +82,9 @@ KMP container builds require at least PHP 8.3.36, 8.4.27, or 8.5.12 within the
 corresponding supported branch. Older PHP 8.5 releases fail even though their
 version number is higher than PHP 8.4.27. Prereleases and unreviewed minor
 branches fail. See the [PHP advisory](https://www.php.net/archive/2026.php#2026-10-21-5).
+`app/composer.json` sets `config.platform.php` to the 8.3 floor, so the
+lockfile and Dependabot updates stay installable on every supported branch.
+Raise it only when the version policy drops PHP 8.3.
 
 Update the matching PHP tag and registry-verified manifest digest in both
 `Dockerfile.base` and `Dockerfile.prod`. Rebuilding a digest-pinned image or
@@ -88,8 +93,8 @@ The local-development image also checks the actual interpreter before installing
 dependencies. The devcontainer package build requires PHP 8.4.27 or later in 8.4.
 CI and production builds check prebuilt base overrides as well as the default base.
 
-The production/base pins select the official PHP 8.5.12 Apache/Trixie manifest
-`sha256:4d1f268dd3b670bd003861c5385cb2f8ba7196dbc88ee84dcae47270c116f242`,
+The production/base pins select the official PHP 8.5.13 Apache/Trixie manifest
+`sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1`,
 verified to include Linux AMD64 and ARM64 images. Replace both pins together
 when refreshing this runtime; never substitute an unverified digest or bypass
 the version check. The local Bookworm tag may remain affected until its publisher
@@ -103,6 +108,18 @@ The development image includes `jq` and Python for the complete repository
 verification suite, and uses PHP's built-in OPcache when available.
 Native extension builds use four jobs by default; `PHP_BUILD_JOBS` adjusts this
 for development and production runtime builds.
+
+Production and base images compile extensions in a separate `php-extensions`
+stage that BuildKit can cache, because gRPC alone takes about 12 minutes to
+build. The `runtime-base` stage starts again from the pinned PHP image,
+refreshes Debian packages on every CI build (CI passes a unique
+`KMP_RUNTIME_REFRESH` build argument to that step instead of
+`--no-cache-filter`, which would also discard the extension cache), installs the shared libraries
+recorded in `/opt/kmp-php-extensions/runtime-packages.txt`, and copies in only
+the compiled modules and their ini files. It fails if any module has an
+unresolved library or does not load. Debian keeps library ABIs stable within a
+release, so cached modules stay valid as packages are patched; the weekly
+uncached base build recompiles them anyway.
 
 Development images and the production frontend build stage pin npm separately
 through `NPM_VERSION`. Node distributions can bundle older vulnerable npm

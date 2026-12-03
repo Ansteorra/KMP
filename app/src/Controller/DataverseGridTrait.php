@@ -66,6 +66,10 @@ trait DataverseGridTrait
      *       {field_key} placeholders resolved from each row, including dotted paths and column renderField aliases.
      *   - bulkActions (array): Array of bulk action button configurations when enableBulkSelection is true.
      *       Each action is an array with keys: label, icon, modalTarget, permission.
+     *   - metadataMode (string): 'full' (default for page loads), 'table' (default for
+     *       table-frame refreshes: rows and active state only), or 'views' (table-frame data plus
+     *       the view catalog, so tabs and their counts refresh without reloading filter sources).
+     *       System views may set `count` and `countLabel` to show an accessible tab badge.
      *   - disablePagination (bool): When true, bypasses the paginator and returns all matching
      *       records. Use for views (e.g. calendar) that are already filtered to a bounded date
      *       range and must show every result without an arbitrary row cap.
@@ -111,7 +115,8 @@ trait DataverseGridTrait
         $bulkSelectionHideDisabledControl = $config['bulkSelectionHideDisabledControl'] ?? false;
         $metadataMode = $config['metadataMode'] ?? ($this->isDataverseTableFrameRequest() ? 'table' : 'full');
         // System-view grids (e.g. Officers warrant tabs) need view metadata even when custom views are disabled.
-        $loadViewMetadata = $metadataMode === 'full' && ($canAddViews || $systemViews !== null);
+        $loadViewMetadata = in_array($metadataMode, ['full', 'views'], true)
+            && ($canAddViews || $systemViews !== null);
         $loadFilterMetadata = $metadataMode === 'full';
 
         // Load column metadata
@@ -1441,7 +1446,7 @@ trait DataverseGridTrait
 
             foreach ($systemViews as $view) {
                 $isPreferred = $preferredViewId !== null && $view['id'] === $preferredViewId;
-                $formattedViews[] = [
+                $formattedView = [
                     'id' => $view['id'],
                     'name' => $view['name'],
                     'description' => $view['description'] ?? '',
@@ -1451,6 +1456,11 @@ trait DataverseGridTrait
                     'isSystemDefault' => false,
                     'canManage' => $view['canManage'] ?? false,
                 ];
+                if (isset($view['count'])) {
+                    $formattedView['count'] = (int)$view['count'];
+                    $formattedView['countLabel'] = (string)($view['countLabel'] ?? '');
+                }
+                $formattedViews[] = $formattedView;
             }
 
             // Add user views after system views (if any)

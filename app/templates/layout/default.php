@@ -193,6 +193,7 @@ $this->KMP->endBlock();
 echo $this->fetch('tb_body_start');
 echo '<a class="visually-hidden-focusable position-absolute top-0 start-0 z-3 m-2 p-2 bg-body border rounded"'
     . ' href="#main-content">' . __('Skip to main content') . '</a>';
+echo $this->element('training_banner');
 echo $this->fetch('tb_flash');
 if (!empty($impersonationState)) {
     $startedAgo = null;
