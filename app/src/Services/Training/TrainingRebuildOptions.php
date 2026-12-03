@@ -27,6 +27,7 @@ final class TrainingRebuildOptions
      * @param string $seedPath Persona seed file
      * @param int $randomSeed Seed for repeatable selections
      * @param bool $dryRun Read production configuration without changing the training tenant
+     * @param bool $newTrainingTenant Allow a new tenant, not yet a training tenant, to become one
      */
     public function __construct(
         public readonly DateTimeImmutable $asOf,
@@ -36,6 +37,7 @@ final class TrainingRebuildOptions
         public readonly string $seedPath = TrainingTenantBuilder::DEFAULT_SEED_PATH,
         public readonly int $randomSeed = 1,
         public readonly bool $dryRun = false,
+        public readonly bool $newTrainingTenant = false,
     ) {
         if (
             $horizonMonths < TrainingScenarioPlanner::MIN_HORIZON_MONTHS

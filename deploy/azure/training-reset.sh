@@ -7,21 +7,22 @@
 # `bin/cake training rebuild`. `az containerapp job start --args` would replace
 # the job's environment, so the script copies the job's own template and
 # changes only the arguments. The job definition is not changed. Every persona's
-# password is TestPassword, as on POC.
+# password is TestPassword, as on POC. --new-training-tenant is for the one-time
+# first rebuild of a new tenant; routine resets omit it.
 #
 # Usage:
 #   deploy/azure/training-reset.sh \
 #     --resource-group RG --job PROVISION_JOB \
 #     --source PROD_TENANT_SLUG --target TRAINING_TENANT_SLUG \
 #     [--as-of YYYY-MM-DD] [--horizon-months N] [--events N] \
-#     [--recommendations N] [--dry-run] [--timeout-seconds N]
+#     [--recommendations N] [--dry-run] [--new-training-tenant] [--timeout-seconds N]
 # =============================================================================
 set -euo pipefail
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "error: $*" >&2; exit 1; }
 
-RG="" JOB="" SOURCE="" TARGET="" AS_OF="" HORIZON="" EVENTS="" RECS="" DRY_RUN=0 TIMEOUT=1800
+RG="" JOB="" SOURCE="" TARGET="" AS_OF="" HORIZON="" EVENTS="" RECS="" DRY_RUN=0 NEW_TENANT=0 TIMEOUT=1800
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --resource-group) RG="${2:-}"; shift 2 ;;
@@ -33,6 +34,7 @@ while [[ $# -gt 0 ]]; do
         --events) EVENTS="${2:-}"; shift 2 ;;
         --recommendations) RECS="${2:-}"; shift 2 ;;
         --dry-run) DRY_RUN=1; shift ;;
+        --new-training-tenant) NEW_TENANT=1; shift ;;
         --timeout-seconds) TIMEOUT="${2:-}"; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) die "unknown argument: $1" ;;
@@ -54,6 +56,7 @@ cake_args=(bin/cake training rebuild --source "$SOURCE" --target "$TARGET")
 [[ -n "$HORIZON" ]] && cake_args+=(--horizon-months "$HORIZON")
 [[ -n "$EVENTS" ]] && cake_args+=(--events "$EVENTS")
 [[ -n "$RECS" ]] && cake_args+=(--recommendations "$RECS")
+[[ "$NEW_TENANT" -eq 1 ]] && cake_args+=(--new-training-tenant)
 if [[ "$DRY_RUN" -eq 1 ]]; then cake_args+=(--dry-run); else cake_args+=(--yes); fi
 
 workdir="$(mktemp -d)"

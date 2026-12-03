@@ -36,8 +36,10 @@ permissions:
   id-token: write
 
 concurrency:
-  # Share the production deploy lock so a reset never overlaps tenant migrations.
-  group: azure-production-deploy
+  # Its own group: sharing the production deploy group would let a queued reset
+  # cancel a pending production deploy. Release migrations treat a training
+  # tenant that fails mid-rebuild as a warning, so overlapping is safe.
+  group: training-reset
   cancel-in-progress: false
 
 jobs:

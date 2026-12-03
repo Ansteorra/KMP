@@ -616,11 +616,20 @@ One-time setup:
    that can read the provision job and its executions and start it.
    Do not reuse the `production` environment, which requires reviewer approval.
 
-The first reset turns the new tenant into a training tenant. After that,
+The first reset turns the new tenant into a training tenant. Run it once from a
+workstation signed in with `az`, adding `--new-training-tenant`:
+
+```bash
+bash deploy/azure/training-reset.sh --resource-group <prod-rg> --job <provision-job> \
+  --source <prod-slug> --target training --new-training-tenant
+```
+
+After that,
 `.github/workflows/training-reset.yml` rebuilds it when run from the Actions tab;
 it has no schedule. It runs [`training-reset.sh`](./training-reset.sh), which
-starts one provision-job execution with the rebuild command, and holds the
-production deploy concurrency lock. `--source` and `--target` are tenant slugs, not hostnames.
+starts one provision-job execution with the rebuild command. It uses its own
+concurrency group; a release that overlaps a reset skips the training tenant
+with a warning. `--source` and `--target` are tenant slugs, not hostnames.
 
 ### Rehearse on POC
 

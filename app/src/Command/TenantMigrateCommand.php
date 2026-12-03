@@ -26,6 +26,7 @@ use App\Services\Platform\TenantMigrationStateInspector;
 use App\Services\Platform\TenantMigrationStateInspectorInterface;
 use App\Services\Secrets\SecretStoreFactory;
 use App\Services\TenantConnectionManager;
+use App\Services\Training\TrainingTenantGuard;
 use Cake\Command\Command;
 use Cake\Command\SchemacacheClearCommand;
 use Cake\Console\Arguments;
@@ -195,12 +196,21 @@ class TenantMigrateCommand extends Command
             $failed = 0;
             $completed = 0;
             $skipped = 0;
+            $trainingFailed = 0;
             foreach ($tenants as $tenant) {
                 $outcome = $this->migrateTenant($tenant, $options, $io);
                 if ($outcome === self::OUTCOME_COMPLETED) {
                     $completed++;
                 } elseif ($outcome === self::OUTCOME_SKIPPED) {
                     $skipped++;
+                } elseif (TrainingTenantGuard::isTrainingTenant($tenant)) {
+                    // A training tenant is disposable and may be mid-rebuild; it never fails or halts a release.
+                    $trainingFailed++;
+                    $io->warning(sprintf(
+                        'Training tenant %s did not migrate; the release continues. '
+                        . 'Its next rebuild copies production\'s schema.',
+                        $tenant->slug,
+                    ));
                 } else {
                     $failed++;
                     if ((bool)$args->getOption('fail-fast')) {
@@ -215,6 +225,9 @@ class TenantMigrateCommand extends Command
                 $skipped,
                 $failed,
             ));
+            if ($trainingFailed > 0) {
+                $io->out(sprintf('Training tenants not migrated: %d.', $trainingFailed));
+            }
 
             return $failed === 0 ? self::CODE_SUCCESS : self::CODE_ERROR;
         } catch (RuntimeException $e) {

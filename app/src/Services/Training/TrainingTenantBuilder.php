@@ -7,20 +7,19 @@ use App\Application;
 use App\KMP\TenantMetadata;
 use App\Services\BackupSchemaManifestService;
 use App\Services\BackupService;
+use App\Services\Cache\TenantCacheClearer;
 use App\Services\Platform\TenantHostResolver;
 use App\Services\Platform\TenantLifecycleService;
 use App\Services\RestoreStatusService;
 use App\Services\TenantConnectionManager;
 use App\Services\WorkflowEngine\TriggerDispatcher;
 use Awards\Services\RecommendationSubmissionService;
-use Cake\Cache\Cache;
 use Cake\Core\Container;
 use Cake\Core\Plugin;
 use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
 use Cake\I18n\Date;
 use Cake\I18n\DateTime;
-use Cake\Log\Log;
 use Cake\ORM\TableRegistry;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -94,7 +93,7 @@ class TrainingTenantBuilder
 
             return (int)$connection->execute('SELECT COUNT(*) FROM members')->fetchColumn(0);
         });
-        TrainingTenantGuard::assertRebuildAllowed($source, $target, $targetMembers);
+        TrainingTenantGuard::assertRebuildAllowed($source, $target, $targetMembers, $options->newTrainingTenant);
         $seed = TrainingSeed::load($options->seedPath);
 
         $this->report(sprintf('Reading production configuration from %s.', $source->slug));
@@ -117,18 +116,28 @@ class TrainingTenantBuilder
             $lifecycle->transition($target->id, 'suspended', null, $reason, ['tenantId' => $target->id]);
         }
         $suspended = $this->tenant($targetSlug);
+        if ($suspended->id !== $target->id) {
+            throw new RuntimeException(sprintf(
+                'Tenant "%s" changed during the rebuild; nothing was replaced.',
+                $targetSlug,
+            ));
+        }
 
-        $this->tenants->withTenant($suspended, function () use ($snapshot, $seed, $options): void {
+        $this->tenants->withTenant($suspended, function () use ($snapshot, $seed, $options, $suspended): void {
             $status = new RestoreStatusService();
             if (!$status->acquireLock(['message' => 'Training tenant rebuild in progress.'], 1800)) {
                 throw new RuntimeException('Another restore or rebuild holds the training tenant lock.');
             }
             try {
                 $this->report('Replacing training data with production configuration.');
-                (new BackupService('default'))->importLogicalArchive($this->archive($snapshot, $seed));
+                (new BackupService('default'))->importLogicalArchive(
+                    $this->archive($snapshot, $seed),
+                    null,
+                    ['cacheTenant' => $suspended],
+                );
                 $this->repinProductionCatalog($snapshot);
                 $this->populate($seed, $options);
-                $this->clearCaches();
+                TenantCacheClearer::clear($suspended);
                 $status->markCompleted('Training tenant rebuilt.');
             } catch (Throwable $e) {
                 $status->markFailed('Training tenant rebuild failed: ' . $e->getMessage());
@@ -1084,25 +1093,6 @@ class TrainingTenantBuilder
         }
 
         return $this->container->get($id);
-    }
-
-    /**
-     * Clear application caches after the tenant data changed underneath them.
-     *
-     * @return void
-     */
-    private function clearCaches(): void
-    {
-        foreach (Cache::configured() as $config) {
-            if (in_array($config, ['restore_status', '_cake_core_', '_cake_routes_'], true)) {
-                continue;
-            }
-            try {
-                Cache::clear($config);
-            } catch (Throwable $e) {
-                Log::warning(sprintf('Training rebuild could not clear cache "%s": %s', $config, $e->getMessage()));
-            }
-        }
     }
 
     /**
