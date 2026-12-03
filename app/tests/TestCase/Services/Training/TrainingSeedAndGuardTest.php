@@ -28,7 +28,8 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertNotEmpty($seed->pendingHires());
         $this->assertLessThanOrEqual(25, count($seed->events()['names']));
         $this->assertSame(100, $seed->recommendations()['count']);
-        $this->assertSame(['KMP.ShortSiteTitle' => 'TRN'], $seed->settings());
+        $this->assertSame('TRN', $seed->settings()['KMP.ShortSiteTitle'] ?? null);
+        $this->assertSame('no', $seed->settings()['Plugin.GitHubIssueSubmitter.Active'] ?? null);
         foreach ($members as $member) {
             $this->assertMatchesRegularExpression(
                 '/@(ampdemo\.com|amp\.ansteorra\.org|example\.test)$/',
@@ -115,6 +116,22 @@ class TrainingSeedAndGuardTest extends TestCase
         ], ['created_by' => true]);
         $this->assertSame([['name' => 'KMP.ShortSiteTitle', 'value' => 'AMP', 'created_by' => null]], $settings);
 
+        $kept = TrainingConfigCatalog::scrub('app_settings', [
+            ['name' => 'Activity.SecretaryEmail', 'value' => 'secretary@example.test'],
+            ['name' => 'Awards.ViewConfig.Default', 'value' => "---\ntable:\n  filter: []\n", 'type' => 'yaml'],
+            ['name' => 'KMP.GitHub', 'value' => "---\nOwner: Ansteorra\nToken: ghp_example\n", 'type' => 'yaml'],
+            ['name' => 'Some.Integration', 'value' => "---\nRepo: kmp\ntoken: abc\n", 'type' => 'yaml'],
+            ['name' => 'Backup.encryptionKey', 'value' => 'abc'],
+            ['name' => 'Custom.Login', 'value' => 'hunter2', 'type' => 'password'],
+            ['name' => 'Activities.api_access.gw_gate', 'value' => 'short'],
+            ['name' => 'Other.Value', 'value' => 'giE36JsEazhckMdFCbYfE9pgdTNLE9hdp8T2ZMgw'],
+        ], []);
+        $this->assertSame(
+            ['Activity.SecretaryEmail', 'Awards.ViewConfig.Default'],
+            array_column($kept, 'name'),
+            'Credentials are dropped by name, type, or value.',
+        );
+
         $activities = TrainingConfigCatalog::scrub(
             'gathering_activities',
             [['id' => 4, 'icon_document_id' => 12, 'modified_by' => 3]],
@@ -136,20 +153,27 @@ class TrainingSeedAndGuardTest extends TestCase
         $fresh = $this->tenant('fresh', []);
 
         TrainingTenantGuard::assertRebuildAllowed($prod, $training, 57);
-        TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 0);
-        TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 1);
+        TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 0, true);
+        TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 1, true);
         $this->assertTrue(TrainingTenantGuard::isTrainingTenant($training));
         $this->assertFalse(TrainingTenantGuard::isTrainingTenant($fresh));
 
+        $upperHost = new TenantMetadata('id-x', 'other', 'Other', 'active', 'DB', 'KMP_PROD', 'r', null, ['training' => ['enabled' => true]]);
+        $archived = new TenantMetadata('id-a', 'old', 'Old', 'archived', 'db', 'kmp_old', 'r', null, ['training' => ['enabled' => true]]);
         foreach (
             [
-                'real tenant' => [$prod, $this->tenant('kingdom', []), 2],
-                'same tenant' => [$training, $training, 57],
-                'same database' => [$prod, $this->tenant('prod', ['training' => ['enabled' => true]]), 0],
-            ] as $case => [$source, $target, $members]
+                'real tenant' => [$prod, $this->tenant('kingdom', []), 2, true],
+                'new tenant without confirmation' => [$prod, $fresh, 0, false],
+                'configured tenant without confirmation' => [$prod, $fresh, 1, false],
+                'same tenant' => [$training, $training, 57, false],
+                'same database' => [$prod, $this->tenant('prod', ['training' => ['enabled' => true]]), 0, false],
+                'same database, different case' => [$prod, $upperHost, 0, false],
+                'training source' => [$training, $this->tenant('training2', ['training' => ['enabled' => true]]), 0, false],
+                'archived target' => [$prod, $archived, 0, false],
+            ] as $case => [$source, $target, $members, $confirmed]
         ) {
             try {
-                TrainingTenantGuard::assertRebuildAllowed($source, $target, $members);
+                TrainingTenantGuard::assertRebuildAllowed($source, $target, $members, $confirmed);
                 $this->fail(sprintf('Rebuild should be refused: %s.', $case));
             } catch (RuntimeException) {
                 $this->addToAssertionCount(1);

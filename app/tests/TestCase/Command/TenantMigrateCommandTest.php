@@ -161,6 +161,37 @@ class TenantMigrateCommandTest extends TestCase
         $this->assertSame('completed', $jobsByTenant[$bravoId]);
     }
 
+    public function testTrainingTenantFailureNeverFailsOrHaltsTheRelease(): void
+    {
+        $this->insertTenant('alpha');
+        $this->insertTenant('training', 'suspended', null, '{"training":{"enabled":true}}');
+        $zuluId = $this->insertTenant('zulu');
+        $command = $this->commandWithRunner(new class implements TenantMigrationRunnerInterface {
+            public function migrate(TenantMetadata $tenant, array $options, ConsoleIo $io): TenantMigrationResult
+            {
+                if ($tenant->slug === 'training') {
+                    throw new RuntimeException('training database is mid-rebuild');
+                }
+
+                return new TenantMigrationResult('20260516009999', ['tenant' => $tenant->slug]);
+            }
+        });
+        $io = $this->stubIo();
+
+        $result = $command->execute(
+            $this->args(['all' => true, 'include-suspended' => true, 'fail-fast' => true]),
+            $io['io'],
+        );
+
+        $this->assertSame(0, $result, 'A training tenant failure does not fail the release.');
+        $status = $this->platform()->execute(
+            "SELECT status FROM platform_jobs WHERE tenant_id = :id AND job_type = 'tenant_migration'",
+            ['id' => $zuluId],
+        )->fetchColumn(0);
+        $this->assertSame('completed', $status, 'Tenants after the training tenant still migrate under fail-fast.');
+        $this->assertStringContainsString('Training tenant training did not migrate', implode("\n", $io['err']->messages()));
+    }
+
     public function testFleetMigrationIncludesSuspendedTenantsWhenRequested(): void
     {
         $activeId = $this->insertTenant('active');
@@ -761,6 +792,7 @@ class TenantMigrateCommandTest extends TestCase
         string $slug,
         string $status = 'active',
         ?string $schemaVersion = null,
+        ?string $tenantConfig = null,
     ): string {
         $id = Text::uuid();
         $this->platform()->insert('tenants', [
@@ -774,7 +806,7 @@ class TenantMigrateCommandTest extends TestCase
             'db_name' => $slug . '_db',
             'db_role' => $slug . '_role',
             'schema_version' => $schemaVersion,
-            'tenant_config' => null,
+            'tenant_config' => $tenantConfig,
             'created_at' => '2026-05-16 00:00:00',
             'activated_at' => null,
             'suspended_at' => null,

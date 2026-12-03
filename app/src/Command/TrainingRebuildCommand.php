@@ -45,8 +45,7 @@ class TrainingRebuildCommand extends Command
             )
             ->addOption('source', ['help' => 'Production tenant slug supplying configuration.', 'required' => true])
             ->addOption('target', [
-                'help' => 'Tenant slug to wipe and rebuild: an existing training tenant, or a new tenant '
-                    . 'with at most one member, which becomes a training tenant.',
+                'help' => 'Training tenant slug to wipe and rebuild.',
                 'required' => true,
             ])
             ->addOption('as-of', ['help' => 'Training calendar start date (YYYY-MM-DD). Defaults to today (UTC).'])
@@ -69,6 +68,11 @@ class TrainingRebuildCommand extends Command
             ])
             ->addOption('dry-run', [
                 'help' => 'Validate tenants and read production configuration without changing anything.',
+                'boolean' => true,
+                'default' => false,
+            ])
+            ->addOption('new-training-tenant', [
+                'help' => 'First rebuild only: turn a new tenant with at most one member into a training tenant.',
                 'boolean' => true,
                 'default' => false,
             ])
@@ -101,6 +105,7 @@ class TrainingRebuildCommand extends Command
                 seedPath: (string)$args->getOption('seed-file'),
                 randomSeed: (int)$asOf->format('Ymd'),
                 dryRun: $dryRun,
+                newTrainingTenant: (bool)$args->getOption('new-training-tenant'),
             );
 
             /** @var \Cake\Database\Connection $platform */

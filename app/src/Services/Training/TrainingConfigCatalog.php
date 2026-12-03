@@ -76,7 +76,20 @@ final class TrainingConfigCatalog
      * Setting names that may hold credentials and are never copied.
      */
     private const SECRET_SETTING_PATTERN =
-        '/(api[._ -]?key|secret|token|password|connection[._ -]?string|credential)/i';
+        '/(api[._ -]?(key|access)|secret(?!ary)|token|passw|connection[._ -]?string|credential|encrypt|private'
+        . '|signing|webhook|oauth|client[._ -]?id|\\bkey$|[._ -]key$|^backup\\.|github$|[._]gate$)/i';
+
+    /**
+     * Keys inside structured (YAML/JSON) values that hold credentials.
+     */
+    private const SECRET_VALUE_KEY_PATTERN =
+        '/(^|[\\s{,"\'])(api[_-]?key|apikey|token|secret|passw\\w*|private[_-]?key|client[_-]?secret|key)'
+        . '["\']?\\s*[:=]/im';
+
+    /**
+     * A long unbroken run of key-like characters: a random token or key.
+     */
+    private const OPAQUE_TOKEN_PATTERN = '/^[A-Za-z0-9+\\/=_.-]{32,}$/';
 
     /**
      * Whether a table is copied from production.
@@ -112,6 +125,26 @@ final class TrainingConfigCatalog
     }
 
     /**
+     * Whether a copied app_settings row may hold a credential, judged by name, type and value.
+     *
+     * @param array<string, mixed> $row app_settings row
+     * @return bool
+     */
+    public static function isSecretSettingRow(array $row): bool
+    {
+        if (self::isSecretSetting((string)($row['name'] ?? ''))) {
+            return true;
+        }
+        if (strtolower(trim((string)($row['type'] ?? ''))) === 'password') {
+            return true;
+        }
+        $value = trim((string)($row['value'] ?? ''));
+
+        return preg_match(self::SECRET_VALUE_KEY_PATTERN, $value) === 1
+            || preg_match(self::OPAQUE_TOKEN_PATTERN, $value) === 1;
+    }
+
+    /**
      * Remove production-person and credential references from copied rows.
      *
      * @param string $table Table name
@@ -126,7 +159,7 @@ final class TrainingConfigCatalog
         }
         $scrubbed = [];
         foreach ($rows as $row) {
-            if ($table === 'app_settings' && self::isSecretSetting((string)($row['name'] ?? ''))) {
+            if ($table === 'app_settings' && self::isSecretSettingRow($row)) {
                 continue;
             }
             foreach (self::CLEARED_COLUMNS as $column) {

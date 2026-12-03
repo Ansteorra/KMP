@@ -35,7 +35,8 @@ warrants, recommendations, gatherings, documents, notes, and logs are emptied.
 Columns that point at production people or tenant files are cleared, for example
 `created_by`, branch contacts, and activity icons. Application settings whose names
 look like credentials (API keys, secrets, tokens, passwords, connection strings)
-are not copied.
+are not copied, and neither are settings stored as passwords or whose values
+look like credentials (keys such as `token:` inside YAML, or long random strings).
 
 The seed's `settings` map then replaces copied setting values, and adds any that
 production does not have. It sets `KMP.ShortSiteTitle` to `TRN`, so the
@@ -45,12 +46,25 @@ credential settings.
 ## Safety rules
 
 A rebuild deletes everything in the target, so `TrainingTenantGuard` refuses it
-unless the source and target are different databases and the target is either
-already a training tenant (`tenant_config.training.enabled`) or a new tenant
-with at most one member. A successful rebuild marks the target as a training
-tenant. During a rebuild the target is suspended,
+unless:
+
+- the source and target are different tenants and databases, and the source is
+  not itself a training tenant;
+- the target is active or suspended; and
+- the target is already a training tenant (`tenant_config.training.enabled`).
+  The first rebuild of a new tenant must pass `--new-training-tenant`, and that
+  tenant may have at most one member.
+
+A successful rebuild marks the target as a training tenant. The reset workflow
+never passes `--new-training-tenant`, so it can only ever replace a tenant that
+is already a training tenant. During a rebuild the target is suspended,
 the restore lock is held, and data is replaced through the standard logical
-restore path. After a restore, the reconciliation step republishes the
+restore path. Cache clearing is limited to the training tenant's own keys
+(`TenantCacheClearer`): production's shared Redis also holds every other tenant's
+cache and all sessions, which a full clear would wipe. On an APCu deployment
+(POC) each web container keeps its own copy, so changed settings, such as the
+`TRN` title, appear when that copy expires or the web revision restarts.
+After a restore, the reconciliation step republishes the
 bundled workflow definitions; the rebuild then sets workflows and award processes
 back to production's rows. Every page in a training tenant shows a
 "Training environment" notice.
@@ -81,8 +95,10 @@ which starts one execution of the production provision job with the rebuild
 command. It has no schedule: run it on demand from the Actions tab. You can set
 the date, horizon, number of events, number of recommendations, or a dry run.
 
-It shares the production deploy concurrency group, so it never overlaps release
-migrations. See [`deploy/azure/README.md`](../../deploy/azure/README.md#training-tenant)
+It has its own concurrency group, so a reset never cancels a waiting production
+deploy. If a release runs during a reset, `tenant migrate --all` reports the
+training tenant's failure as a warning and carries on with the rest of the fleet,
+even with `--fail-fast`; the next rebuild copies production's schema. See [`deploy/azure/README.md`](../../deploy/azure/README.md#training-tenant)
 for one-time setup, provisioning prerequisites, and how to rehearse a change on
 POC before it reaches `main`.
 
@@ -102,6 +118,9 @@ phone numbers are in the reserved 555-01xx range.
 
 The training tenant's email is an ordinary tenant SMTP setting pointed at
 Mailpit, so practice mail can be read there and never reaches real people.
+Training runs production's workflows and settings, which name real officers.
+Set this before the first reset: without it the tenant uses the platform's mail
+server and practice mail reaches real people.
 Mailpit requires authentication, so the setting also names the password
 reference `tenant.<slug>.smtp-password`, and the password is imported into the
 database secret store once; see the training section of
