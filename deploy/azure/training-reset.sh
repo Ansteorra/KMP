@@ -63,16 +63,9 @@ image="$(jq -er '.properties.template.containers[0].image' "$workdir/job.json")"
 echo "Using job $JOB on image $image"
 
 args_json="$(printf '%s\n' "${cake_args[@]}" | jq -R . | jq -s .)"
-# Images released before the password became fixed still require
-# KMP_TRAINING_PASSWORD; it is the public TestPassword, so pass it as a value.
-# Remove this once production runs a release whose rebuild ignores it.
 jq --argjson args "$args_json" '
     .properties.template
     | .containers[0].args = $args
-    | .containers[0].env = (
-        [(.containers[0].env // [])[] | select(.name != "KMP_TRAINING_PASSWORD")]
-        + [{name: "KMP_TRAINING_PASSWORD", value: "TestPassword"}]
-      )
     | {containers: [.containers[] | {image, name, command, args, env, resources}
         | with_entries(select(.value != null))]}
 ' "$workdir/job.json" > "$workdir/template.json"
