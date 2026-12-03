@@ -126,6 +126,43 @@ class RecommendationsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('<textarea name="reason" id="recommendation_reason"');
     }
 
+    public function testGatheringsForAwardWithoutLinkedActivitiesReturnsEmptyJsonList(): void
+    {
+        $awards = $this->getTableLocator()->get('Awards.Awards');
+        $suffix = uniqid();
+        $award = $awards->saveOrFail($awards->newEntity([
+            'name' => 'Unlinked Gatherings Award ' . $suffix,
+            'abbreviation' => 'UGA-' . $suffix,
+            'domain_id' => 2,
+            'level_id' => 1,
+            'branch_id' => 27,
+            'is_active' => true,
+        ]));
+
+        $this->get('/awards/recommendations/gatherings-for-award/' . $award->id);
+
+        $this->assertResponseOk();
+        $this->assertContentType('application/json');
+        $this->assertSame(
+            ['gatherings' => []],
+            json_decode((string)$this->_response->getBody(), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function testGatheringsForAwardRejectsMissingOrUnknownAwardWithJsonNotFound(): void
+    {
+        foreach (['', '/undefined', '/999999999'] as $suffix) {
+            $this->get('/awards/recommendations/gatherings-for-award' . $suffix);
+
+            $this->assertResponseCode(404, "Award path suffix '{$suffix}'");
+            $this->assertContentType('application/json');
+            $this->assertSame(
+                ['error' => 'Award not found'],
+                json_decode((string)$this->_response->getBody(), true, 512, JSON_THROW_ON_ERROR),
+            );
+        }
+    }
+
     public function testRequestFeedbackDetailOriginIgnoresStaleMemberPageContext(): void
     {
         $this->authenticateAsSuperUser();
