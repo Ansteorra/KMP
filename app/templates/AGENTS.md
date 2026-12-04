@@ -13,6 +13,7 @@ Own CakePHP views, layouts, elements, cells, email templates, Bootstrap markup, 
 ## Local Contracts
 
 - Escape output with `h()` unless rendering already-sanitized HTML.
+- For icon HTML in `Html->link()`/`Form->postLink()` titles, pass `'escapeTitle' => false`, never `'escape' => false`; the latter also stops attribute escaping, so quoted names in `confirm`, `title`, or `aria-label` break the markup.
 - Keep data transformation in controllers, services, or helpers, not templates.
 - Preserve Turbo Frame IDs, Stimulus `data-*` attributes, and test selectors used by existing tests.
 - Reusable grids, autocomplete controls and dialogs need document-unique label/ARIA IDs, including hidden and retained frames. Scope IDs to the grid/control; give repeated form help explicit IDs because BootstrapUI otherwise derives them from the field name.

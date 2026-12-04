@@ -49,7 +49,7 @@ echo $this->KMP->startBlock("recordActions");
             [
                 'confirm' => __('Are you sure you want to delete this expired waiver?'),
                 'class' => 'btn btn-danger btn-sm',
-                'escape' => false
+                'escapeTitle' => false
             ]
         ) ?>
     <?php endif; ?>

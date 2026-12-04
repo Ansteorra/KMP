@@ -141,7 +141,7 @@ $toggleUrl = $this->Url->build(['action' => 'toggleActive', '__id__']);
                                     ['action' => 'archive', $workflow->id],
                                     [
                                         'class' => 'btn btn-warning',
-                                        'escape' => false,
+                                        'escapeTitle' => false,
                                         'title' => __('Archive workflow'),
                                         'aria-label' => __('Archive workflow {0}', $workflow->name),
                                         'confirm' => __(
@@ -157,7 +157,7 @@ $toggleUrl = $this->Url->build(['action' => 'toggleActive', '__id__']);
                                     ['action' => 'delete', $workflow->id],
                                     [
                                         'class' => 'btn btn-danger',
-                                        'escape' => false,
+                                        'escapeTitle' => false,
                                         'title' => __('Delete workflow'),
                                         'aria-label' => __('Delete workflow {0}', $workflow->name),
                                         'confirm' => __(
