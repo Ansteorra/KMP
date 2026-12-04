@@ -57,7 +57,7 @@ $hasManagementActions = $user->checkCan('edit', $gathering)
                 [
                 'confirm' => __('Are you sure you want to restore "{0}"?', $gathering->name),
                 'class' => 'btn btn-outline-success btn-sm',
-                'escape' => false,
+                'escapeTitle' => false,
                 ],
             ) ?>
         <?php endif; ?>
@@ -414,7 +414,7 @@ $hasManagementActions = $user->checkCan('edit', $gathering)
                                     ['action' => 'remove-activity', $gathering->id, $activity->id],
                                     [
                                                 'confirm' => __('Remove "{0}" from this gathering?', $activity->name),
-                                                'escape' => false,
+                                                'escapeTitle' => false,
                                                 'title' => __('Remove'),
                                                 'class' => 'btn btn-sm btn-danger',
                                             ],

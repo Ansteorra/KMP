@@ -16,7 +16,7 @@
                 [
                     'confirm' => __('Are you sure you want to delete this item?'),
                     'class' => 'btn btn-danger',
-                    'escape' => false
+                    'escapeTitle' => false
                 ]
             ) ?>
             <?= $this->Html->link(

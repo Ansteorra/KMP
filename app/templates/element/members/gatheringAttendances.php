@@ -142,7 +142,7 @@ $canManage = $canManageOwn || $canManageOthers;
                                                     'confirm' => 'Are you sure you want to remove this attendance?',
                                                     'class' => 'btn btn-sm btn-danger',
                                                     'aria-label' => __('Remove RSVP'),
-                                                    'escape' => false
+                                                    'escapeTitle' => false
                                                 ]
                                             ) ?>
                             </td>

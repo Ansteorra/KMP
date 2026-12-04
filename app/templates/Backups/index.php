@@ -93,7 +93,7 @@ $formatBytes = static function ($bytes): string {
                             ['action' => 'create'],
                             [
                                 'class' => 'btn btn-primary btn-sm',
-                                'escape' => false,
+                                'escapeTitle' => false,
                                 'confirm' => __('Queue a new managed backup now?'),
                             ],
                         ) ?>
@@ -161,7 +161,7 @@ $formatBytes = static function ($bytes): string {
                                                             ['action' => 'downloadRecoveryKey', (string)$backup['id']],
                                                             [
                                                                 'class' => 'btn btn-outline-warning btn-sm',
-                                                                'escape' => false,
+                                                                'escapeTitle' => false,
                                                                 'confirm' => __('The recovery key can be exported only once. Download and store it securely now?'),
                                                             ],
                                                         ) ?>

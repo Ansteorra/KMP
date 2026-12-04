@@ -194,7 +194,7 @@ echo $this->KMP->startBlock('pageTitle') ?>
                                 ['action' => 'remove-activity', $award->id, $activity->id],
                                 [
                                             'confirm' => __('Remove "{0}" from this award?', $activity->name),
-                                            'escape' => false,
+                                            'escapeTitle' => false,
                                             'title' => __('Remove'),
                                             'class' => 'btn btn-sm btn-danger',
                                         ],
