@@ -946,6 +946,50 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('Save changes');
     }
 
+    /** A rerun shows member-linked staff by name with their stored role and contact, and saving it changes nothing. */
+    public function testWizardRerunShowsMemberStaffAndKeepsThemOnUnchangedSave(): void
+    {
+        [$gathering] = $this->createWizardGathering();
+        $members = $this->getTableLocator()->get('Members');
+        $steward = $members->get(self::TEST_MEMBER_AGATHA_ID);
+        $marshal = $members->get(self::TEST_MEMBER_BRYCE_ID);
+        $staff = $this->getTableLocator()->get('GatheringStaff');
+        $stewardRow = $staff->saveOrFail($staff->newEntity([
+            'gathering_id' => $gathering->id, 'member_id' => $steward->id, 'role' => 'Event Steward',
+            'is_steward' => true, 'email' => 'wizard-steward@example.test', 'phone' => '555-0100',
+            'contact_notes' => 'Text first', 'sort_order' => 0,
+        ]));
+        $marshalRow = $staff->saveOrFail($staff->newEntity([
+            'gathering_id' => $gathering->id, 'member_id' => $marshal->id, 'role' => 'Marshal in Charge',
+            'is_steward' => false, 'sort_order' => 101,
+        ]));
+        $before = $staff->find()->where(['gathering_id' => $gathering->id])->orderBy(['id' => 'ASC'])
+            ->all()->map(fn($row) => $row->toArray())->toList();
+
+        $this->get('/gatherings/wizard/' . $gathering->public_id);
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('data-row-label="Unknown"');
+        $this->assertResponseContains('data-row-label="' . h($steward->sca_name) . '"');
+        $this->assertResponseContains('data-row-label="' . h($marshal->sca_name) . '"');
+        $xpath = $this->wizardXPath();
+        $field = fn(int $id, string $name): string => (string)$xpath->evaluate(
+            sprintf('string(//*[@name="staff[%d][%s]"][not(@type="hidden")]/@value)', $id, $name),
+        );
+        $this->assertSame('Event Steward', $field($stewardRow->id, 'role'));
+        $this->assertSame('wizard-steward@example.test', $field($stewardRow->id, 'email'));
+        $this->assertSame('555-0100', $field($stewardRow->id, 'phone'));
+        $this->assertSame('Marshal in Charge', $field($marshalRow->id, 'role'));
+
+        // Submit the rendered form untouched, as a browser would.
+        $this->post('/gatherings/wizard/' . $gathering->public_id, $this->wizardFormData($xpath));
+
+        $this->assertRedirectContains('/gatherings/view/' . $gathering->public_id);
+        $after = $staff->find()->where(['gathering_id' => $gathering->id])->orderBy(['id' => 'ASC'])
+            ->all()->map(fn($row) => $row->toArray())->toList();
+        $this->assertEquals($before, $after);
+    }
+
     /** Members who cannot edit a gathering cannot rerun its Guided Setup. */
     public function testWizardRerunRequiresEditAccess(): void
     {
@@ -1027,6 +1071,55 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('value="Herald"');
         $this->assertResponseContains('name="schedule[n2][title]"');
         $this->assertFalse($this->getTableLocator()->get('Gatherings')->exists(['name' => 'Wizard Invalid Schedule']));
+    }
+
+    /** Parse the last response's Guided Setup form. */
+    private function wizardXPath(): DOMXPath
+    {
+        $document = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $document->loadHTML((string)$this->_response->getBody());
+        libxml_clear_errors();
+
+        return new DOMXPath($document);
+    }
+
+    /**
+     * Collect the values a browser would submit from the Guided Setup form, skipping row templates.
+     *
+     * @return array<string, mixed>
+     */
+    private function wizardFormData(DOMXPath $xpath): array
+    {
+        $pairs = [];
+        $controls = $xpath->query('//form[contains(@data-controller, "gathering-wizard")]'
+            . '//*[self::input or self::textarea or self::select][@name][not(ancestor::template)]');
+        foreach ($controls as $control) {
+            $name = $control->getAttribute('name');
+            $disabled = $control->hasAttribute('disabled')
+                || $xpath->evaluate('count(ancestor::fieldset[@disabled])', $control) > 0;
+            if ($disabled || str_starts_with($name, '_Token') || $name === '_csrfToken') {
+                continue;
+            }
+            $type = strtolower($control->getAttribute('type'));
+            if (in_array($type, ['submit', 'button', 'file'], true)) {
+                continue;
+            }
+            if (in_array($type, ['checkbox', 'radio'], true) && !$control->hasAttribute('checked')) {
+                continue;
+            }
+            $value = match ($control->nodeName) {
+                'textarea' => $control->textContent,
+                'select' => (string)($xpath->query('.//option[@selected]', $control)->length > 0
+                    ? $xpath->evaluate('string(.//option[@selected][1]/@value)', $control)
+                    : $xpath->evaluate('string(.//option[1]/@value)', $control)),
+                default => $control->getAttribute('value'),
+            };
+            $pairs[] = rawurlencode($name) . '=' . rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $data);
+
+        return $data;
     }
 
     /**

@@ -137,7 +137,8 @@ $rowMessages = $rowErrors[''] ?? [];
         </div>
         <?php if (!$isExisting) : ?>
             <p class="form-text">
-                <?= __('A member steward without contact details uses the contact on their member record.') ?>
+                <?= __('A member steward left without contact details gets the email and phone from their '
+                    . 'member record if you are allowed to see them; otherwise enter an email or phone number.') ?>
             </p>
         <?php endif; ?>
         <div class="text-end mt-2">
