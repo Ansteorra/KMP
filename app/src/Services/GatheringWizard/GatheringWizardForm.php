@@ -32,9 +32,15 @@ class GatheringWizardForm
     {
         $rows = [];
         if ($existing !== null) {
+            // Member-linked rows take their name from the member, so load it for `display_name`.
             $stored = $this->fetchTable('GatheringStaff')->find()
-                ->where(['gathering_id' => $existing->id])
-                ->orderBy(['is_steward' => 'DESC', 'sort_order' => 'ASC', 'id' => 'ASC'])
+                ->contain(['Members' => fn($query) => $query->select(['Members.id', 'Members.sca_name'])])
+                ->where(['GatheringStaff.gathering_id' => $existing->id])
+                ->orderBy([
+                    'GatheringStaff.is_steward' => 'DESC',
+                    'GatheringStaff.sort_order' => 'ASC',
+                    'GatheringStaff.id' => 'ASC',
+                ])
                 ->all();
             foreach ($stored as $staff) {
                 $values = GatheringWizardService::staffValues($staff->toArray());
