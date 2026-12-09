@@ -163,6 +163,67 @@ class GatheringWizardServiceTest extends BaseTestCase
         (new GatheringWizardService())->save($gathering, ['staff' => [(string)$gate->id => $row]], $this->admin);
     }
 
+    /** A stale member-linked row is named after the member, not "Unknown". */
+    public function testStaleMemberRowNamesTheMember(): void
+    {
+        $gathering = $this->gathering();
+        $member = $this->getTableLocator()->get('Members')->get(self::TEST_MEMBER_AGATHA_ID);
+        $staff = $this->getTableLocator()->get('GatheringStaff');
+        $marshal = $staff->saveOrFail($staff->newEntity([
+            'gathering_id' => $gathering->id, 'member_id' => $member->id, 'role' => 'Marshal',
+            'is_steward' => false, 'sort_order' => 100,
+        ]));
+        $row = $this->staffRow($marshal, ['role' => 'Changed here']);
+        $row['modified'] = '2000-01-01 00:00:00';
+
+        $this->expectException(GatheringWizardException::class);
+        $this->expectExceptionMessage('"' . $member->sca_name . '" was changed by someone else');
+        (new GatheringWizardService())->save($gathering, ['staff' => [(string)$marshal->id => $row]], $this->admin);
+    }
+
+    /** A new member steward left without contact gets the member's contact when the actor may see it. */
+    public function testMemberStewardWithoutContactUsesVisibleMemberContact(): void
+    {
+        $gathering = $this->gathering();
+        $member = $this->getTableLocator()->get('Members')->get(self::TEST_MEMBER_BRYCE_ID);
+        $this->assertNotEmpty($member->email_address);
+
+        (new GatheringWizardService())->save($gathering, [
+            'staff' => ['n1' => $this->memberStewardRow($member)],
+        ], $this->admin);
+
+        $saved = $this->getTableLocator()->get('GatheringStaff')->find()
+            ->where(['gathering_id' => $gathering->id, 'member_id' => $member->id])->firstOrFail();
+        $this->assertTrue($saved->is_steward);
+        $this->assertSame($member->email_address, $saved->email);
+    }
+
+    /** Without permission to see the member's contact, the steward needs an entered email or phone. */
+    public function testMemberStewardWithoutContactNeedsContactWhenMemberContactIsHidden(): void
+    {
+        $gathering = $this->gathering();
+        $member = $this->getTableLocator()->get('Members')->get(self::TEST_MEMBER_BRYCE_ID);
+        $actor = $this->getMockBuilder(Member::class)->onlyMethods(['checkCan'])->getMock();
+        $actor->set('id', self::ADMIN_MEMBER_ID);
+        $actor->setAuthorization(new AuthorizationService(new OrmResolver()));
+        $actor->method('checkCan')->willReturnCallback(fn(string $action): bool => $action !== 'viewPii');
+
+        try {
+            (new GatheringWizardService())->save($gathering, [
+                'staff' => ['n1' => $this->memberStewardRow($member)],
+            ], $actor);
+            $this->fail('A steward without visible contact details needs an email or phone number.');
+        } catch (GatheringWizardException $exception) {
+            $error = $exception->getErrors()[0];
+            $this->assertSame(GatheringWizardService::STEP_STAFF, $error['step']);
+            $this->assertSame('n1', $error['row']);
+            $this->assertStringContainsString('email address or phone number', $error['message']);
+        }
+        $this->assertFalse($this->getTableLocator()->get('GatheringStaff')->exists([
+            'gathering_id' => $gathering->id, 'member_id' => $member->id,
+        ]));
+    }
+
     /** Unchanged rows are skipped entirely. */
     public function testUnchangedRowsAreNotWritten(): void
     {
@@ -274,6 +335,16 @@ class GatheringWizardServiceTest extends BaseTestCase
             'pre_register' => false,
             'created_by' => self::ADMIN_MEMBER_ID,
         ]));
+    }
+
+    /** A new member steward row with blank contact details. */
+    private function memberStewardRow(Member $member): array
+    {
+        return [
+            'id' => '', 'removed' => '0', 'member_public_id' => $member->public_id,
+            'member_sca_name' => $member->sca_name, 'role' => 'Event Steward', 'is_steward' => '1',
+            'show_on_public_page' => '1', 'email' => '', 'phone' => '', 'contact_notes' => '',
+        ];
     }
 
     /** Render a stored staff row the way the form posts it back. */

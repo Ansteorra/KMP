@@ -605,7 +605,10 @@ class GatheringWizardService
             if (!is_array($row) || empty($row['id'])) {
                 continue;
             }
-            $existing = $this->ownedRow('GatheringStaff', (int)$row['id'], $gathering, self::STEP_STAFF, (string)$key);
+            // The member name labels conflict messages for member-linked rows.
+            $existing = $this->ownedRow('GatheringStaff', (int)$row['id'], $gathering, self::STEP_STAFF, (string)$key, [
+                'Members' => fn($query) => $query->select(['Members.id', 'Members.sca_name']),
+            ]);
             $values = self::staffValues($row);
             $removed = $this->isRemoved($row);
             if (!$removed && self::fingerprint($values) === (string)($row['fingerprint'] ?? '')) {
@@ -767,12 +770,19 @@ class GatheringWizardService
      * @param \App\Model\Entity\Gathering $gathering Parent gathering.
      * @param int $step Wizard step.
      * @param string $key Row key.
+     * @param array<array-key, mixed> $contain Associations to load.
      * @return \Cake\Datasource\EntityInterface
      */
-    private function ownedRow(string $table, int $id, Gathering $gathering, int $step, string $key): EntityInterface
-    {
+    private function ownedRow(
+        string $table,
+        int $id,
+        Gathering $gathering,
+        int $step,
+        string $key,
+        array $contain = [],
+    ): EntityInterface {
         try {
-            $row = $this->fetchTable($table)->get($id);
+            $row = $this->fetchTable($table)->get($id, contain: $contain);
         } catch (Throwable) {
             $row = null;
         }
