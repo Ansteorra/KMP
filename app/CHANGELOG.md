@@ -3,7 +3,7 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 3488cc36606416350e5b7ed7e8ee24a867e6a001 -->
+<!-- LAST_SYNCED_COMMIT: 7bbe318779d206a4c9455e15c46a544eeae1df91 -->
 <!-- LAST_SYNCED_DATE: 2026-12-09 -->
 
 ## KMP 1.5.17 — December 8, 2026
