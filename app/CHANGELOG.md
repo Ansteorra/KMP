@@ -6,7 +6,7 @@ Stay up to date with the latest features, improvements, and announcements for th
 <!-- LAST_SYNCED_COMMIT: 7a16ae3e6d37065b2312263f0946784c054d8316 -->
 <!-- LAST_SYNCED_DATE: 2026-12-09 -->
 
-## KMP 1.5.17 — December 8, 2026
+## KMP 1.5.17 — December 9, 2026
 
 KMP 1.5.17 adds a training kingdom where new Crowns and officers can practice before they work in the real one, makes choosing an award on recommendation forms faster, and fixes several gathering, warrant roster, and menu issues.
 
