@@ -3437,4 +3437,48 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertRedirectContains('/pages/unauthorized');
         $this->assertSame('35.00000000', (string)$gatherings->get($gathering->id)->latitude);
     }
+
+    /** A role granted the table-level repair policy sees the Config menu link and can open the page. */
+    public function testRepairCoordinatesMenuFollowsTheTablePolicyGrant(): void
+    {
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+        $this->get('/gatherings/calendar');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Gathering Map Repair');
+
+        $permissions = $this->getTableLocator()->get('Permissions');
+        $permission = $permissions->saveOrFail($permissions->newEntity([
+            'name' => 'Repair gathering coordinates fixture', 'scoping_rule' => 'Global',
+        ]));
+        $this->getTableLocator()->get('PermissionPolicies')->saveOrFail(
+            $this->getTableLocator()->get('PermissionPolicies')->newEntity([
+                'permission_id' => $permission->id,
+                'policy_class' => 'App\\Policy\\GatheringsTablePolicy',
+                'policy_method' => 'canRepairCoordinates',
+            ]),
+        );
+        $roles = $this->getTableLocator()->get('Roles');
+        $role = $roles->saveOrFail($roles->newEntity(['name' => 'Coordinate repair fixture']));
+        $roles->getConnection()->insert('roles_permissions', [
+            'role_id' => $role->id, 'permission_id' => $permission->id,
+            'created' => DateTime::now()->toDateTimeString(), 'created_by' => self::ADMIN_MEMBER_ID,
+        ]);
+        $memberRoles = $this->getTableLocator()->get('MemberRoles');
+        $memberRoles->saveOrFail($memberRoles->newEntity([
+            'member_id' => self::TEST_MEMBER_BRYCE_ID, 'role_id' => $role->id,
+            'branch_id' => self::KINGDOM_BRANCH_ID,
+            'start_on' => DateTime::now()->subDays(1), 'expires_on' => DateTime::now()->addDays(1),
+            'approver_id' => self::ADMIN_MEMBER_ID,
+            'created_by' => self::ADMIN_MEMBER_ID, 'modified_by' => self::ADMIN_MEMBER_ID,
+        ]));
+        Cache::clearGroup('security');
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+
+        $this->get('/gatherings/calendar');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Gathering Map Repair');
+
+        $this->get('/gatherings/repair-coordinates');
+        $this->assertResponseOk();
+    }
 }

@@ -5,6 +5,9 @@ namespace App\Test\TestCase\Services;
 
 use App\Services\ImageToPdfConversionService;
 use App\Test\TestCase\BaseTestCase;
+use Cake\Log\Log;
+use Exception;
+use Psr\Log\LoggerInterface;
 use ReflectionClass;
 
 /**
@@ -739,5 +742,36 @@ class ImageToPdfConversionServiceTest extends BaseTestCase
             $this->assertEqualsWithDelta(150, $horizontalDpi, 0.1);
             $this->assertEqualsWithDelta(150, $verticalDpi, 0.1);
         }
+    }
+
+    /** A failed conversion records why, without leaking the uploaded file name. */
+    public function testMixedConversionFailureLogsTheReason(): void
+    {
+        $logged = [];
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->method('log')->willReturnCallback(
+            static function ($level, $message, array $context = []) use (&$logged): void {
+                $logged[] = [$level, (string)$message, $context];
+            },
+        );
+        Log::setConfig('test-pdf-conversion-failure', $logger);
+        try {
+            $result = $this->ImageToPdfConversionService->convertMixedToPdf(
+                [['path' => TMP . 'missing-' . uniqid() . '.jpg', 'original_name' => 'Jane Doe waiver.jpg']],
+                TMP . 'unused-' . uniqid() . '.pdf',
+            );
+        } finally {
+            Log::drop('test-pdf-conversion-failure');
+        }
+
+        $this->assertFalse($result->success);
+        $failures = array_values(array_filter($logged, fn($entry) => $entry[1] === 'pdf.conversion_failed'));
+        $this->assertCount(1, $failures);
+        [$level, , $context] = $failures[0];
+        $this->assertSame('error', $level);
+        $this->assertSame('An uploaded file is unavailable.', $context['reason']);
+        $this->assertSame(Exception::class, $context['exception']);
+        $this->assertSame(1, $context['file_count']);
+        $this->assertStringNotContainsString('Jane Doe', json_encode($context, JSON_THROW_ON_ERROR));
     }
 }

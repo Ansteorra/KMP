@@ -13,6 +13,7 @@ use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Authorization\AuthorizationServiceInterface;
 use Authorization\Exception\ForbiddenException;
 use Authorization\IdentityInterface as AuthorizationIdentity;
+use Authorization\Policy\Exception\MissingMethodException;
 use Authorization\Policy\ResultInterface;
 use Cake\I18n\DateTime;
 use Cake\ORM\Exception\MissingTableClassException;
@@ -368,11 +369,16 @@ class Member extends BaseEntity implements
             }
             if (isset($url[0])) {
                 $entity = $table->get($url[0]);
-            } else {
-                $entity = $table->newEmptyEntity();
+
+                return $this->authorization->checkCan($this, $url['action'], $entity);
             }
 
-            return $this->authorization->checkCan($this, $url['action'], $entity);
+            try {
+                return $this->authorization->checkCan($this, $url['action'], $table->newEmptyEntity());
+            } catch (MissingMethodException) {
+                // Model-level actions (controller authorizeModel) are defined only on the table policy.
+                return $this->authorization->checkCan($this, $url['action'], $table);
+            }
         } catch (MissingTableClassException $ex) {
             // if the above fails, then the url is not to a controller that maps to a table
             // so we will just check if the user can access the controller via the request authorization.
