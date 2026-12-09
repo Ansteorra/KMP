@@ -3,12 +3,12 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 8a84a1a29575157fef0d6c2017a07f568bb4655f -->
-<!-- LAST_SYNCED_DATE: 2026-12-03 -->
+<!-- LAST_SYNCED_COMMIT: 997c0c4a6ce1e6ad96ad02c7bd2d4d2fb0a6f1b8 -->
+<!-- LAST_SYNCED_DATE: 2026-12-08 -->
 
-## KMP 1.5.17 — December 3, 2026
+## KMP 1.5.17 — December 8, 2026
 
-KMP 1.5.17 adds a training kingdom where new Crowns and officers can practice before they work in the real one, and makes choosing an award on recommendation forms faster.
+KMP 1.5.17 adds a training kingdom where new Crowns and officers can practice before they work in the real one, makes choosing an award on recommendation forms faster, and fixes several gathering, warrant roster, and menu issues.
 
 ### Training Kingdom
 
