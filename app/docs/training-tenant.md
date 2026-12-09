@@ -62,6 +62,8 @@ unless:
   **Training tenant** option or `tenant provision --training`), and it may have
   at most one member and no gatherings, documents, officers, warrants, or
   recommendations. Platform Admin config saves cannot add or remove either key.
+  Asking to provision an existing tenant for training is refused before any
+  secret is written, so `--rotate-password` cannot change its password.
   The member and activity counts are taken again once the tenant is suspended,
   so a write made while it was still active cannot slip past them.
 
@@ -75,7 +77,9 @@ the tenant's migration lock are held, and data is replaced through the standard
 logical restore path. A release that reaches the training tenant mid-rebuild
 cannot take the migration lock and records a warning. A rebuild refuses to
 import a production snapshot older than the training schema, comparing each
-migration history table separately. The schema version and reactivation are
+migration history table separately. The production snapshot is read in one
+read-only, repeatable-read transaction, so configuration saved in production
+while it is read cannot leave, for example, a permission grant without its role. The schema version and reactivation are
 recorded before the migration lock is released. A failed rebuild
 leaves the tenant suspended, even if it was reactivated while the rebuild ran.
 A cache that cannot be cleared is reported as a warning. Cache clearing is limited to the training tenant's own keys
@@ -87,7 +91,9 @@ After a restore, the reconciliation step republishes the
 bundled workflow definitions; the rebuild then sets workflows and award processes
 back to production's rows. Every page in a training tenant shows a
 "Training environment" notice, including the public event pages, the mobile
-app, and error pages.
+app, and error pages. Error pages render after the tenant scope has ended, so
+the tenant resolution middleware keeps the failed request's tenant for them
+(`TenantContext::errorPageTenant()`); it is never used to bind a database.
 
 ## Commands
 

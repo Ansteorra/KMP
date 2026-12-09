@@ -114,10 +114,21 @@ class TenantProvisionCommandTest extends TestCase
 
         $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom'));
         $this->assertExitSuccess();
-        $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom') . ' --training');
+        $password = $this->readStoredSecret('tenant.kingdom.db.password');
+        $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom') . ' --training --rotate-password');
         $this->assertExitError();
         $this->assertErrorContains('only a new tenant can be provisioned as a training tenant');
         $this->assertArrayNotHasKey('training', $config('kingdom'));
+        $this->assertSame(
+            $password,
+            $this->readStoredSecret('tenant.kingdom.db.password'),
+            'A refused training request leaves the database password alone.',
+        );
+
+        // Ordinary rotation still works.
+        $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom') . ' --rotate-password');
+        $this->assertExitSuccess();
+        $this->assertNotSame($password, $this->readStoredSecret('tenant.kingdom.db.password'));
     }
 
     public function testShowPasswordExplicitlyPrintsPassword(): void

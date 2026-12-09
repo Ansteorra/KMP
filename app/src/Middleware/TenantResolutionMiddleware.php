@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\KMP\TenantContext;
 use App\Services\Platform\PlatformAdminHost;
 use App\Services\Platform\PlatformHealthCheckerInterface;
 use App\Services\Platform\PlatformHealthService;
@@ -57,6 +58,7 @@ class TenantResolutionMiddleware implements MiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        TenantContext::setErrorPageTenant(null);
         $path = $request->getUri()->getPath();
         $prefix = $request->getAttribute('params')['prefix'] ?? null;
         if (
@@ -131,6 +133,8 @@ class TenantResolutionMiddleware implements MiddlewareInterface
                 $statusCode = 500;
             }
             $this->recordOperationalMetric($tenant->id, $request, $statusCode, $startedAt);
+            // The error page renders after the tenant scope unwinds; keep its notices, not its database.
+            TenantContext::setErrorPageTenant($tenant);
 
             throw $exception;
         }

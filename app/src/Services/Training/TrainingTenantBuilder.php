@@ -337,12 +337,35 @@ class TrainingTenantBuilder
     /**
      * Read schema, migration history, and configuration rows from the source tenant.
      *
+     * The reads share one read-only, repeatable-read transaction, so a role created and granted while
+     * they run cannot leave a grant without its role. The target's migration lock does not cover them.
+     *
      * @return array<string, mixed> Keys: schema, tables (rows by table), fingerprint, row_count
      */
     private function snapshotSource(): array
     {
         /** @var \Cake\Database\Connection $connection */
         $connection = ConnectionManager::get('default');
+        if ($connection->inTransaction()) {
+            // The caller's transaction already fixes what these reads see.
+            return $this->readSource($connection);
+        }
+
+        return $connection->transactional(function (Connection $connection): array {
+            $connection->execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+
+            return $this->readSource($connection);
+        });
+    }
+
+    /**
+     * Read the source snapshot on the given connection.
+     *
+     * @param \Cake\Database\Connection $connection Source tenant connection
+     * @return array<string, mixed>
+     */
+    private function readSource(Connection $connection): array
+    {
         $excluded = BackupService::excludedTables();
         $schemaCollection = $connection->getSchemaCollection();
         $tables = array_values(array_diff($schemaCollection->listTables(), $excluded));

@@ -59,8 +59,9 @@ class ErrorController extends AppController
         parent::beforeRender($event);
 
         $this->viewBuilder()->setTemplatePath('Error');
-        // beforeFilter() skips AppController's, which sets this for every other page.
-        $tenant = TenantContext::tryCurrent();
+        // beforeFilter() skips AppController's, which sets this for every other page. A request's
+        // tenant scope has usually unwound by the time its error page renders.
+        $tenant = TenantContext::tryCurrent() ?? TenantContext::errorPageTenant();
         $this->set('trainingEnvironment', $tenant !== null && TrainingTenantGuard::isTrainingTenant($tenant));
     }
 

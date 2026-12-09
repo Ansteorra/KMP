@@ -9,10 +9,15 @@ use App\Services\Training\TrainingRebuildOptions;
 use App\Services\Training\TrainingSeed;
 use App\Services\Training\TrainingTenantBuilder;
 use App\Services\Training\TrainingTenantGuard;
+use Cake\Datasource\ConnectionManager;
 use Cake\TestSuite\TestCase;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use Psr\Log\AbstractLogger;
+use ReflectionClass;
+use ReflectionMethod;
 use RuntimeException;
+use Stringable;
 
 class TrainingSeedAndGuardTest extends TestCase
 {
@@ -241,6 +246,57 @@ class TrainingSeedAndGuardTest extends TestCase
                 continue;
             }
             $this->fail(sprintf('Rebuild should be refused: %s.', $case));
+        }
+    }
+
+    public function testSourceIsReadInOneReadOnlyRepeatableReadTransaction(): void
+    {
+        /** @var \Cake\Database\Connection $connection */
+        $connection = ConnectionManager::get('default');
+        $this->assertFalse($connection->inTransaction(), 'This test needs the source connection outside a transaction.');
+        $queries = [];
+        $logger = new class ($queries) extends AbstractLogger {
+            /**
+             * @param list<string> $queries Logged statements
+             */
+            public function __construct(private array &$queries)
+            {
+            }
+
+            public function log($level, string|Stringable $message, array $context = []): void
+            {
+                $this->queries[] = (string)$message;
+            }
+        };
+        $driver = $connection->getDriver();
+        $previousLogger = $driver->getLogger();
+        $wasLogging = (fn(): bool => $this->logQueries)->call($driver);
+        $driver->setLogger($logger);
+        $driver->enableQueryLogging();
+        $builder = (new ReflectionClass(TrainingTenantBuilder::class))->newInstanceWithoutConstructor();
+        try {
+            $snapshot = (new ReflectionMethod($builder, 'snapshotSource'))->invoke($builder);
+        } finally {
+            if (!$wasLogging) {
+                $driver->disableQueryLogging();
+            }
+            if ($previousLogger !== null) {
+                $driver->setLogger($previousLogger);
+            }
+        }
+
+        $isolation = array_keys(array_filter(
+            $queries,
+            fn(string $sql): bool => str_contains($sql, 'REPEATABLE READ, READ ONLY'),
+        ));
+        $firstRead = array_keys(array_filter($queries, fn(string $sql): bool => str_contains($sql, '"roles"')));
+        $this->assertCount(1, $isolation, 'The snapshot sets its isolation once.');
+        $this->assertNotSame([], $firstRead);
+        $this->assertLessThan($firstRead[0], $isolation[0], 'The isolation is set before the first read.');
+        $this->assertFalse($connection->inTransaction(), 'The snapshot transaction is closed.');
+        $roles = array_column($snapshot['tables']['roles'], 'id');
+        foreach ($snapshot['tables']['roles_permissions'] as $grant) {
+            $this->assertContains($grant['role_id'], $roles);
         }
     }
 

@@ -128,7 +128,7 @@ class TenantProvisioningService
             throw new RuntimeException('The administrative database role cannot be used as a tenant runtime role.');
         }
         $registered = $platform->execute(
-            'SELECT db_server, db_name, db_role FROM tenants WHERE slug = ?',
+            'SELECT db_server, db_name, db_role, tenant_config FROM tenants WHERE slug = ?',
             [$request->slug],
         )->fetch('assoc');
         if (is_array($registered)) {
@@ -143,6 +143,10 @@ class TenantProvisioningService
                         'Registered tenant database bindings cannot be changed during provisioning.',
                     );
                 }
+            }
+            // Before any secret is written, so a refused request cannot rotate the database password.
+            if ($request->trainingTenant && $this->storedTrainingRecord($registered) === null) {
+                throw $this->notNewForTraining($request);
             }
         }
         $conflict = $platform->execute(
@@ -360,19 +364,39 @@ class TenantProvisioningService
      */
     private function keepStoredTrainingRecord(array $tenant, array $config, TenantProvisioningRequest $request): array
     {
-        $stored = json_decode((string)($tenant['tenant_config'] ?? ''), true);
-        $storedTraining = is_array($stored) ? $stored['training'] ?? null : null;
+        $storedTraining = $this->storedTrainingRecord($tenant);
         unset($config['training']);
         if ($storedTraining !== null) {
             $config['training'] = $storedTraining;
         } elseif ($request->trainingTenant) {
-            throw new RuntimeException(sprintf(
-                'Tenant "%s" already exists; only a new tenant can be provisioned as a training tenant.',
-                $request->slug,
-            ));
+            throw $this->notNewForTraining($request);
         }
 
         return $config;
+    }
+
+    /**
+     * Return a stored tenant row's training record, if it has one.
+     *
+     * @param array<string, mixed> $tenant Stored tenant row
+     * @return mixed
+     */
+    private function storedTrainingRecord(array $tenant): mixed
+    {
+        $stored = json_decode((string)($tenant['tenant_config'] ?? ''), true);
+
+        return is_array($stored) ? $stored['training'] ?? null : null;
+    }
+
+    /**
+     * Refusal for a training request against a tenant that already exists.
+     */
+    private function notNewForTraining(TenantProvisioningRequest $request): RuntimeException
+    {
+        return new RuntimeException(sprintf(
+            'Tenant "%s" already exists; only a new tenant can be provisioned as a training tenant.',
+            $request->slug,
+        ));
     }
 
     /**
