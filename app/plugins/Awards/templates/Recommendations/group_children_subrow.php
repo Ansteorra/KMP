@@ -23,7 +23,7 @@
                     'data' => ['recommendation_id' => $headId],
                     'confirm' => __('Ungroup all children? They will be restored to their previous states.'),
                     'class' => 'btn btn-outline-warning btn-sm',
-                    'escape' => false,
+                    'escapeTitle' => false,
                 ]
             ) ?>
         <?php endif; ?>
@@ -59,7 +59,7 @@
                                             'data' => ['recommendation_id' => $child->id],
                                             'confirm' => __('Remove this recommendation from the group?'),
                                             'class' => 'btn btn-sm btn-outline-danger',
-                                            'escape' => false,
+                                            'escapeTitle' => false,
                                             'title' => __('Remove from group'),
                                         ]
                                     ) ?>

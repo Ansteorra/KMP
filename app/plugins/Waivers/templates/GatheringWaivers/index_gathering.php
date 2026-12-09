@@ -249,7 +249,7 @@ $this->KMP->endBlock();
                                     [
                                         'confirm' => __('Are you sure you want to delete this expired waiver?'),
                                         'class' => 'btn btn-sm btn-outline-danger',
-                                        'escape' => false,
+                                        'escapeTitle' => false,
                                         'title' => __('Delete'),
                                     ],
                                 ) ?>

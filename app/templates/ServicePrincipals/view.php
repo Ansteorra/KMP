@@ -147,7 +147,7 @@ $newToken = $this->request->getSession()->consume('ServicePrincipal.newToken');
                                                 <?= $this->Form->postLink(
                                                     '<kmp-icon name="circle-x"  aria-hidden="true"></kmp-icon>',
                                                     ['action' => 'revokeRole', $servicePrincipal->id, $role->id],
-                                                    ['confirm' => __('Revoke this role?'), 'class' => 'btn btn-sm btn-outline-danger', 'escape' => false]
+                                                    ['confirm' => __('Revoke this role?'), 'class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false]
                                                 ) ?>
                                             <?php endif; ?>
                                         </td>
@@ -209,7 +209,7 @@ $newToken = $this->request->getSession()->consume('ServicePrincipal.newToken');
                                 <?= $this->Form->postLink(
                                     '<kmp-icon name="trash"  aria-hidden="true"></kmp-icon>',
                                     ['action' => 'revokeToken', $servicePrincipal->id, $token->id],
-                                    ['confirm' => __('Revoke this token? Applications using it will no longer be able to authenticate.'), 'class' => 'btn btn-sm btn-outline-danger', 'escape' => false]
+                                    ['confirm' => __('Revoke this token? Applications using it will no longer be able to authenticate.'), 'class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false]
                                 ) ?>
                             <?php endif; ?>
                         </li>

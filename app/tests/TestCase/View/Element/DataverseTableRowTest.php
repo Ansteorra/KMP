@@ -7,6 +7,8 @@ use App\Test\TestCase\BaseTestCase;
 use Cake\Http\ServerRequest;
 use Cake\I18n\DateTime;
 use Cake\ORM\Entity;
+use Cake\Routing\Route\DashedRoute;
+use Cake\Routing\Router;
 use Cake\View\View;
 
 class DataverseTableRowTest extends BaseTestCase
@@ -40,5 +42,32 @@ class DataverseTableRowTest extends BaseTestCase
             $this->assertStringContainsString('A &amp; B', $html);
             $this->assertStringContainsString('Custom range', $html);
         }
+    }
+
+    public function testPostLinkActionEscapesQuotedNamesInConfirmMessage(): void
+    {
+        Router::createRouteBuilder('/')->fallbacks(DashedRoute::class);
+        $view = new View(new ServerRequest());
+        $view->loadHelper('Form');
+        $view->loadHelper('Icon');
+        $html = $view->element('dataverse_table_row_actions', [
+            'actions' => [[
+                'type' => 'postLink',
+                'icon' => 'circle-x',
+                'label' => 'Remove',
+                'title' => 'Remove {{name}}',
+                'url' => ['controller' => 'Awards', 'action' => 'remove', 'idField' => 'id'],
+                'confirmMessage' => 'Remove "{{name}}" from this activity?',
+            ]],
+            'row' => ['id' => 7, 'name' => 'Bob\'s "Golden" Arrow & Co'],
+        ]);
+
+        $this->assertStringContainsString(
+            'data-confirm-message="Remove &quot;Bob&#039;s &quot;Golden&quot; Arrow &amp; Co&quot; from this activity?"',
+            $html,
+        );
+        $this->assertStringContainsString('title="Remove Bob&#039;s &quot;Golden&quot; Arrow &amp; Co"', $html);
+        $this->assertStringContainsString('<kmp-icon', $html);
+        $this->assertStringNotContainsString('Golden"', $html);
     }
 }

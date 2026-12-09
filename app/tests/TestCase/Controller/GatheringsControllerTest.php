@@ -283,6 +283,31 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseNotContains('Created By');
     }
 
+    /** Confirm prompts keep quoted record names intact inside the escaped attribute. */
+    public function testViewConfirmMessagesEscapeQuotedNames(): void
+    {
+        $gathering = $this->createCalendarGathering('Fall "Crown" Tourney', false, [
+            'cancelled_at' => DateTime::now(),
+        ]);
+        $this->linkActivity($gathering, 'Open "Target" Archery');
+
+        $this->get('/gatherings/view/' . $gathering->public_id);
+        $this->assertResponseOk();
+
+        $dom = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML((string)$this->_response->getBody());
+        libxml_clear_errors();
+        $messages = [];
+        foreach ((new DOMXPath($dom))->query('//a[@data-confirm-message]') as $link) {
+            $messages[] = $link->getAttribute('data-confirm-message');
+        }
+        $this->assertContains('Are you sure you want to restore "Fall "Crown" Tourney"?', $messages);
+        $this->assertContains('Remove "Open "Target" Archery" from this gathering?', $messages);
+        $this->assertResponseContains('data-confirm-message="Remove &quot;Open &quot;Target&quot; Archery&quot; from this gathering?"');
+        $this->assertResponseNotContains('Archery"=""');
+    }
+
     /** Members get the native reader and only contacts marked for sharing. */
     public function testMemberReaderKeepsPrivateContactsAndManagementOut(): void
     {
