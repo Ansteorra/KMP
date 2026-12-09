@@ -3,7 +3,7 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: bca4c7f96a46ab5b762c5516cc90436befaf9cf9 -->
+<!-- LAST_SYNCED_COMMIT: 3488cc36606416350e5b7ed7e8ee24a867e6a001 -->
 <!-- LAST_SYNCED_DATE: 2026-12-09 -->
 
 ## KMP 1.5.17 — December 8, 2026
@@ -28,6 +28,8 @@ KMP 1.5.17 adds a training kingdom where new Crowns and officers can practice be
 - Gathering website and pre-registration links must now start with **https://**. The edit form and Guided Setup check this before you save. The kingdom calendar no longer links to an older http:// website; it uses the gathering's public page instead when that page is enabled.
 - The public event page option on the edit form, and the embedded calendar's RSVP button, now use your kingdom's site name instead of "KMP".
 - **View Public Page** now sits with the other gathering links, below the date, location, and RSVP summary, instead of in the buttons at the top of the page.
+- Running **Guided Setup** again on an existing gathering now shows staff linked to a member by the member's name, with their stored role and contact details, instead of "Unknown". Saving without changes leaves them as they were. The steward help text now says a member steward's email and phone are filled in from their member record only if you are allowed to see them.
+- Confirmation messages that name a record, such as removing an activity from a gathering or restoring a gathering, now show the whole message. They previously stopped where the record's name began. The same fix applies to similar confirmations on award, waiver, and administration pages.
 
 ### Officers
 
