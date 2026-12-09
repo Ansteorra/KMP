@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\KMP\GridColumns\GatheringsGridColumns;
+use App\KMP\Telemetry\RequestQueryCounter;
 use App\KMP\TenantContext;
 use App\KMP\TenantMetadata;
-use App\KMP\Telemetry\RequestQueryCounter;
 use App\KMP\TimezoneHelper;
 use App\Model\Entity\ActionItem;
 use App\Model\Entity\GatheringActivity;
@@ -2252,7 +2252,7 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
      * @return void
      * @uses \App\Controller\GatheringsController::publicCalendar()
      */
-    public function testTrainingNoticeShowsOnPublicEventAndMobileLayoutsOnlyInTrainingTenants(): void
+    public function testTrainingNoticeShowsOnPublicEventMobileAndErrorLayoutsOnlyInTrainingTenants(): void
     {
         $training = new TenantMetadata(
             'id-training',
@@ -2266,7 +2266,7 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             ['training' => ['enabled' => true]],
         );
         // Public pages, because a session does not carry into another tenant's context.
-        $pages = ['/events', '/offline?page=calendar'];
+        $pages = ['/events', '/events?embed=1', '/offline?page=calendar'];
         foreach ($pages as $page) {
             TenantContext::with($training, fn() => $this->get($page));
             $this->assertResponseOk($page);
@@ -2275,6 +2275,22 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             $this->get($page);
             $this->assertResponseOk($page);
             $this->assertResponseNotContains('kmp-training-banner', $page . ' has no notice outside training');
+        }
+
+        // The production error layout, which debug mode replaces with the developer error page.
+        $debug = Configure::read('debug');
+        Configure::write('debug', false);
+        try {
+            $missing = '/gatherings/public-landing/no-such-gathering';
+            TenantContext::with($training, fn() => $this->get($missing));
+            $this->assertResponseCode(404);
+            $this->assertResponseContains('kmp-training-banner', 'Error pages show the training notice');
+
+            $this->get($missing);
+            $this->assertResponseCode(404);
+            $this->assertResponseNotContains('kmp-training-banner');
+        } finally {
+            Configure::write('debug', $debug);
         }
     }
 
