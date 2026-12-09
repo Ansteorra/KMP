@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\KMP\GridColumns\GatheringsGridColumns;
+use App\KMP\TenantContext;
+use App\KMP\TenantMetadata;
 use App\KMP\Telemetry\RequestQueryCounter;
 use App\KMP\TimezoneHelper;
 use App\Model\Entity\ActionItem;
@@ -2132,6 +2134,32 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
      * @return void
      * @uses \App\Controller\GatheringsController::publicCalendar()
      */
+    public function testTrainingNoticeShowsOnPublicEventAndMobileLayoutsOnlyInTrainingTenants(): void
+    {
+        $training = new TenantMetadata(
+            'id-training',
+            'training',
+            'Training',
+            'active',
+            'db',
+            'kmp_training',
+            'kmp_training_role',
+            null,
+            ['training' => ['enabled' => true]],
+        );
+        // Public pages, because a session does not carry into another tenant's context.
+        $pages = ['/events', '/offline?page=calendar'];
+        foreach ($pages as $page) {
+            TenantContext::with($training, fn() => $this->get($page));
+            $this->assertResponseOk($page);
+            $this->assertResponseContains('kmp-training-banner', $page . ' shows the training notice');
+
+            $this->get($page);
+            $this->assertResponseOk($page);
+            $this->assertResponseNotContains('kmp-training-banner', $page . ' has no notice outside training');
+        }
+    }
+
     public function testPublicCalendarGroupsActivitiesAndPrioritizesRoyalProgressActivitiesAndOrderCircles(): void
     {
         $published = $this->createCalendarGathering('Grouped filter published fixture', true);

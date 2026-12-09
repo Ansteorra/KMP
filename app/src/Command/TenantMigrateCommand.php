@@ -203,8 +203,9 @@ class TenantMigrateCommand extends Command
                     $completed++;
                 } elseif ($outcome === self::OUTCOME_SKIPPED) {
                     $skipped++;
-                } elseif (TrainingTenantGuard::isTrainingTenant($tenant)) {
-                    // A training tenant is disposable and may be mid-rebuild; it never fails or halts a release.
+                } elseif ((bool)$args->getOption('all') && TrainingTenantGuard::isTrainingTenant($tenant)) {
+                    // In a fleet run a training tenant is disposable and may be mid-rebuild, so it never fails
+                    // or halts the release. An explicit --tenant run still reports the failure.
                     $trainingFailed++;
                     $io->warning(sprintf(
                         'Training tenant %s did not migrate; the release continues. '

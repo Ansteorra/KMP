@@ -505,6 +505,60 @@ describe('AwardsRecommendationAddForm', () => {
             expect(awardEl.focus).toHaveBeenCalled();
         });
 
+        test('clicking Try again twice while it loads sends one request', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+            controller.connect();
+            await controller.allAwardsRequest;
+
+            let respond;
+            global.fetch = jest.fn(() => new Promise(resolve => { respond = resolve; }));
+            const first = controller.retryAwardList();
+            const second = controller.retryAwardList();
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+
+            respond({ ok: true, json: async () => ({ awards }) });
+            await Promise.all([first, second]);
+            expect(awardEl.disabled).toBe(false);
+            expect(controller.awardLoadErrorTarget.hidden).toBe(true);
+        });
+
+        test('an older request that fails after a newer one loads leaves the picker usable', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            let failOld;
+            global.fetch = jest.fn(() => new Promise((resolve, reject) => { failOld = reject; }));
+            controller.connect();
+            const oldRequest = controller.allAwardsRequest;
+
+            controller.allAwardsRequest = null;
+            global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ awards }) });
+            await controller.loadAllAwards();
+
+            failOld(new Error('network'));
+            await oldRequest;
+            expect(awardEl.disabled).toBe(false);
+            expect(awardEl.options).toHaveLength(4);
+            expect(controller.awardLoadErrorTarget.hidden).toBe(true);
+        });
+
+        test('disconnect aborts a pending award request without showing an error', async () => {
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+            let fail;
+            global.fetch = jest.fn(() => new Promise((resolve, reject) => { fail = reject; }));
+            controller.connect();
+            const request = controller.allAwardsRequest;
+            const { signal } = global.fetch.mock.calls[0][1];
+
+            controller.disconnect();
+            expect(signal.aborted).toBe(true);
+
+            console.error.mockClear();
+            fail(new DOMException('Aborted', 'AbortError'));
+            await request;
+            expect(controller.awardLoadErrorTarget.hidden).not.toBe(false);
+            expect(console.error).not.toHaveBeenCalled();
+        });
+
         test('the Award field is filled if it connects after the list loads', async () => {
             await load();
             awardEl.options = [];

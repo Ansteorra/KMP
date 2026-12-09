@@ -6,11 +6,14 @@ namespace App\Services\Cache;
 use APCUIterator;
 use App\KMP\TenantMetadata;
 use Cake\Cache\Cache;
+use Cake\Cache\CacheEngine;
 use Cake\Cache\Engine\ApcuEngine;
 use Cake\Cache\Engine\ArrayEngine;
+use Cake\Cache\Engine\NullEngine;
 use Cake\Cache\Engine\RedisEngine;
 use Cake\Log\Log;
 use Closure;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -36,7 +39,21 @@ final class TenantCacheClearer
      */
     public static function clear(TenantMetadata $tenant): int
     {
+        return self::clearWithReport($tenant)['deleted'];
+    }
+
+    /**
+     * Delete the tenant's scoped keys and report which cache configs could not be cleared.
+     *
+     * A config that fails part-way may keep stale entries, so callers should surface `failed`.
+     *
+     * @param \App\KMP\TenantMetadata $tenant Tenant whose keys are removed
+     * @return array{deleted: int, failed: list<string>}
+     */
+    public static function clearWithReport(TenantMetadata $tenant): array
+    {
         $deleted = 0;
+        $failed = [];
         foreach (Cache::configured() as $config) {
             if (in_array($config, self::SKIPPED, true)) {
                 continue;
@@ -44,11 +61,12 @@ final class TenantCacheClearer
             try {
                 $deleted += self::clearConfig($config, $tenant);
             } catch (Throwable $e) {
+                $failed[] = $config;
                 Log::warning(sprintf('Could not clear tenant cache keys in "%s": %s', $config, $e->getMessage()));
             }
         }
 
-        return $deleted;
+        return ['deleted' => $deleted, 'failed' => $failed];
     }
 
     /**
@@ -61,7 +79,21 @@ final class TenantCacheClearer
     private static function clearConfig(string $config, TenantMetadata $tenant): int
     {
         $engine = Cache::pool($config);
-        $prefix = (string)$engine->getConfig('prefix') . TenantAwareCache::tenantKeyPrefix($tenant);
+        if ($engine instanceof NullEngine) {
+            $className = (string)(Cache::getConfig($config)['className'] ?? '');
+            if (!in_array($className, ['Null', 'null', NullEngine::class], true)) {
+                // CakePHP swaps in a NullEngine when the real cache cannot connect; its keys are still stored.
+                throw new RuntimeException('cache engine unavailable');
+            }
+
+            return 0;
+        }
+        // Build the prefix with the engine's own key function so grouped configs include their group hash.
+        $prefix = Closure::bind(
+            fn(string $key): string => $this->_key($key),
+            $engine,
+            CacheEngine::class,
+        )(TenantAwareCache::tenantKeyPrefix($tenant));
 
         if ($engine instanceof RedisEngine) {
             $pattern = addcslashes($prefix, '*?[]^\\') . '*';

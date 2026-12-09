@@ -167,6 +167,7 @@ class RecommendationsControllerTest extends HttpIntegrationTestCase
             'branch_id' => 27,
             'is_active' => true,
         ]));
+        $this->createdAwardIds[] = (int)$award->id;
 
         $this->get('/awards/recommendations/gatherings-for-award/' . $award->id);
 

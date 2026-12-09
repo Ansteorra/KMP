@@ -192,6 +192,24 @@ class TenantMigrateCommandTest extends TestCase
         $this->assertStringContainsString('Training tenant training did not migrate', implode("\n", $io['err']->messages()));
     }
 
+    public function testExplicitTrainingTenantMigrationFailureReturnsError(): void
+    {
+        $this->insertTenant('training', 'suspended', null, '{"training":{"enabled":true}}');
+        $command = $this->commandWithRunner(new class implements TenantMigrationRunnerInterface {
+            public function migrate(TenantMetadata $tenant, array $options, ConsoleIo $io): TenantMigrationResult
+            {
+                throw new RuntimeException('training migration failed');
+            }
+        });
+        $io = $this->stubIo();
+
+        $result = $command->execute($this->args(['tenant' => 'training', 'include-suspended' => true]), $io['io']);
+
+        $this->assertSame(1, $result, 'An explicit training tenant migration reports its failure.');
+        $this->assertStringNotContainsString('the release continues', implode("\n", $io['err']->messages()));
+        $this->assertStringContainsString('1 failed', implode("\n", $io['out']->messages()));
+    }
+
     public function testFleetMigrationIncludesSuspendedTenantsWhenRequested(): void
     {
         $activeId = $this->insertTenant('active');

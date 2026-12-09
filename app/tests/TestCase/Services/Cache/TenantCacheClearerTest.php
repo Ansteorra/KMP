@@ -39,6 +39,38 @@ class TenantCacheClearerTest extends TestCase
         $this->assertOnlyTargetTenantCleared();
     }
 
+    public function testApcuClearsTenantKeysInAGroupedConfig(): void
+    {
+        $this->assertTrue(function_exists('apcu_enabled') && apcu_enabled(), 'APCu must be enabled for the CLI.');
+        // Like member_permissions and branch_structure: keys are stored behind a group hash.
+        Cache::setConfig(self::CONFIG, [
+            'className' => ApcuEngine::class,
+            'prefix' => 'tcc_test_',
+            'groups' => ['security', 'member_security'],
+        ]);
+
+        $this->assertOnlyTargetTenantCleared();
+    }
+
+    public function testUnreachableCacheIsReportedAsFailed(): void
+    {
+        if (!extension_loaded('redis')) {
+            $this->markTestSkipped('The redis extension is required.');
+        }
+        Cache::setConfig(self::CONFIG, [
+            'className' => RedisEngine::class,
+            'server' => '127.0.0.1',
+            'port' => 1,
+            'timeout' => 1,
+            'prefix' => 'tcc_test_',
+        ]);
+
+        $report = TenantCacheClearer::clearWithReport($this->tenant('1', 'training'));
+
+        $this->assertContains(self::CONFIG, $report['failed']);
+        Cache::drop(self::CONFIG);
+    }
+
     public function testRedisClearsOnlyTheTargetTenantsKeys(): void
     {
         $host = (string)getenv('KMP_TEST_REDIS_HOST');
@@ -50,6 +82,7 @@ class TenantCacheClearerTest extends TestCase
             'server' => $host,
             'port' => (int)(getenv('KMP_TEST_REDIS_PORT') ?: 6379),
             'prefix' => 'tcc_test_',
+            'groups' => ['security'],
         ]);
 
         $this->assertOnlyTargetTenantCleared();

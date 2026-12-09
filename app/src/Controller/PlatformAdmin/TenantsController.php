@@ -22,6 +22,7 @@ use App\Services\Secrets\SensitiveString;
 use App\Services\Secrets\WritableSecretStoreInterface;
 use App\Services\TenantConnectionManager;
 use App\Services\TenantMailConfigGuard;
+use Cake\Database\Driver\Postgres;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\I18n\DateTime;
@@ -1070,6 +1071,8 @@ class TenantsController extends PlatformAdminAppController
             $update,
             $now,
         ): void {
+            $newConfig = $this->keepLockedTrainingMarker((string)$tenant['id'], $newConfig);
+            $update['tenant_config'] = $this->encodeConfig($newConfig);
             $this->platform()->update('tenants', $update, ['id' => $tenant['id']]);
             $this->upsertPrimaryHost((string)$tenant['id'], (string)$tenantData['primary_host'], $now);
             $this->auditTenantRegistryChange('tenant.updated', $tenant, $oldConfig, $tenantData, $newConfig);
@@ -1424,6 +1427,27 @@ class TenantsController extends PlatformAdminAppController
         return $newConfig;
     }
 
+    /**
+     * Lock the tenant row and keep its current training marker, so a rebuild that marked the
+     * tenant after the form was loaded is not overwritten. Call inside the save transaction.
+     *
+     * @param string $tenantId Tenant id
+     * @param array<string, mixed> $newConfig Configuration to save
+     * @return array<string, mixed>
+     */
+    private function keepLockedTrainingMarker(string $tenantId, array $newConfig): array
+    {
+        $connection = $this->platform();
+        $lock = $connection->getDriver() instanceof Postgres ? ' FOR UPDATE' : '';
+        $current = $connection->execute(
+            'SELECT tenant_config FROM tenants WHERE id = :id' . $lock,
+            ['id' => $tenantId],
+        )->fetch('assoc');
+        unset($newConfig['training']);
+
+        return $this->keepTrainingMarker(is_array($current) ? $current : [], $newConfig);
+    }
+
     /** Persist validated config and invalidate cached metadata only after commit.
      *
      * @param array<string, mixed> $tenant Tenant row
@@ -1432,13 +1456,12 @@ class TenantsController extends PlatformAdminAppController
      */
     private function saveTenantConfig(array $tenant, array $oldConfig, array $newConfig): void
     {
-        $json = json_encode($newConfig, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json === false) {
-            throw new InvalidArgumentException('Unable to encode tenant configuration JSON.');
-        }
+        $this->encodeConfig($newConfig);
 
         $connection = $this->platform();
-        $connection->transactional(function () use ($connection, $tenant, $oldConfig, $newConfig, $json): void {
+        $connection->transactional(function () use ($connection, $tenant, $oldConfig, $newConfig): void {
+            $newConfig = $this->keepLockedTrainingMarker((string)$tenant['id'], $newConfig);
+            $json = $this->encodeConfig($newConfig);
             $connection->update('tenants', [
                 'tenant_config' => $json,
                 'modified_at' => (new DateTime('now'))->format('Y-m-d H:i:s'),

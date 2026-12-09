@@ -659,6 +659,7 @@
         <?= __('Skip to main content') ?>
     </a>
     <?php if (empty($calendarEmbed)) : ?>
+        <?= $this->element('training_banner') ?>
         <div id="flash-messages">
             <?= $this->Flash->render() ?>
         </div>

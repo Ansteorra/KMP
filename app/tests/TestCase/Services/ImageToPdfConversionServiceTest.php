@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Services;
 
+use App\Log\LogPrivacy;
 use App\Services\ImageToPdfConversionService;
 use App\Test\TestCase\BaseTestCase;
 use Cake\Log\Log;
@@ -769,9 +770,11 @@ class ImageToPdfConversionServiceTest extends BaseTestCase
         $this->assertCount(1, $failures);
         [$level, , $context] = $failures[0];
         $this->assertSame('error', $level);
-        $this->assertSame('An uploaded file is unavailable.', $context['reason']);
-        $this->assertSame(Exception::class, $context['exception']);
-        $this->assertSame(1, $context['file_count']);
-        $this->assertStringNotContainsString('Jane Doe', json_encode($context, JSON_THROW_ON_ERROR));
+        // Both log engines sanitize context with LogPrivacy, so assert what actually reaches the log.
+        $sanitized = LogPrivacy::context($context);
+        $this->assertSame('An uploaded file is unavailable.', $sanitized['failure_reason']);
+        $this->assertSame(Exception::class, $sanitized['error_class']);
+        $this->assertSame(1, $sanitized['count']);
+        $this->assertStringNotContainsString('Jane Doe', json_encode($sanitized, JSON_THROW_ON_ERROR));
     }
 }

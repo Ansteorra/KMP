@@ -57,6 +57,7 @@ class AwardsRecommendationAddForm extends Controller {
         this.awardsById = new Map();
         this.allAwardsFailed = false;
         this.allAwardsRequest = null;
+        this.allAwardsAbort = null;
         this.activeTypeId = null;
         this.announceTimer = null;
         this.defaultAwardHelp = this.hasAwardHelpTarget ? this.awardHelpTarget.textContent.trim() : "";
@@ -76,18 +77,23 @@ class AwardsRecommendationAddForm extends Controller {
         }
     }
 
-    /** Stop a pending announcement when the form is removed. */
+    /** Stop a pending announcement and award request when the form is removed. */
     disconnect() {
         clearTimeout(this.announceTimer);
         this.announceTimer = null;
+        this.allAwardsAbort?.abort();
+        this.allAwardsAbort = null;
+        this.allAwardsRequest = null;
     }
 
-    /** Load every selectable award once per page for the picker. */
+    /** Load every selectable award once per page; a pending or loaded request is reused. */
     loadAllAwards() {
         if (this.allAwardsRequest) {
             return this.allAwardsRequest;
         }
-        this.allAwardsRequest = fetch(this.allAwardsUrlValue, this.optionsForFetch())
+        const abort = new AbortController();
+        this.allAwardsAbort = abort;
+        const request = fetch(this.allAwardsUrlValue, { ...this.optionsForFetch(), signal: abort.signal })
             .then(response => {
                 if (!response.ok) {
                     throw new Error(`Award list request failed with status ${response.status}`);
@@ -95,6 +101,9 @@ class AwardsRecommendationAddForm extends Controller {
                 return response.json();
             })
             .then(data => {
+                if (this.allAwardsRequest !== request) {
+                    return;
+                }
                 if (!Array.isArray(data?.awards)) {
                     throw new Error('Award list response did not include awards');
                 }
@@ -110,16 +119,21 @@ class AwardsRecommendationAddForm extends Controller {
                 this.showAwardState();
             })
             .catch(error => {
+                // Ignore a request that was aborted or replaced, so it cannot undo a newer load.
+                if (abort.signal.aborted || this.allAwardsRequest !== request) {
+                    return;
+                }
+                this.allAwardsRequest = null;
                 console.error('Error loading awards for search:', error);
                 this.allAwardsFailed = true;
                 this.showAwardLoadError();
             });
-        return this.allAwardsRequest;
+        this.allAwardsRequest = request;
+        return request;
     }
 
-    /** Load the award list again after a failure. */
+    /** Load the award list again after a failure; repeated clicks share one request. */
     retryAwardList() {
-        this.allAwardsRequest = null;
         return this.loadAllAwards().then(() => {
             if (this.allAwards) {
                 this.awardTarget.focus();

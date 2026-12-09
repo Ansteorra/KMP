@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller\PlatformAdmin;
 
+use App\Controller\PlatformAdmin\TenantsController;
 use App\KMP\TenantMetadata;
 use App\Model\Entity\Member;
 use App\Services\Backups\BackupRecoveryKeyService;
@@ -20,7 +21,9 @@ use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Sqlite;
 use Cake\Datasource\ConnectionManager;
+use Cake\Http\ServerRequest;
 use DateTimeImmutable;
+use ReflectionMethod;
 
 class PlatformAdminPortalTest extends HttpIntegrationTestCase
 {
@@ -1175,6 +1178,28 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
             ->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0), true);
         $this->assertSame(['enabled' => true], $config['training']);
         $this->assertSame('tenants/example', $config['documents']['blob_prefix']);
+    }
+
+    public function testTenantConfigSaveKeepsAMarkerWrittenAfterTheFormLoaded(): void
+    {
+        $tenantId = (string)$this->platform()
+            ->execute('SELECT id FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0);
+        // A first training rebuild marks the tenant while an operator has the form open.
+        $this->platform()->update(
+            'tenants',
+            ['tenant_config' => json_encode(['training' => ['enabled' => true]])],
+            ['id' => $tenantId],
+        );
+        $controller = new TenantsController(new ServerRequest());
+        $keep = new ReflectionMethod($controller, 'keepLockedTrainingMarker');
+
+        $saved = $keep->invoke($controller, $tenantId, ['email' => ['mode' => 'smtp']]);
+        $this->assertSame(['enabled' => true], $saved['training']);
+        $this->assertSame(['mode' => 'smtp'], $saved['email']);
+
+        $this->platform()->update('tenants', ['tenant_config' => '{}'], ['id' => $tenantId]);
+        $saved = $keep->invoke($controller, $tenantId, ['training' => ['enabled' => true]]);
+        $this->assertArrayNotHasKey('training', $saved, 'The form never adds a marker the row does not have.');
     }
 
     public function testPlatformLogoutGetDoesNotClearSessionButCsrfProtectedPostDoes(): void
