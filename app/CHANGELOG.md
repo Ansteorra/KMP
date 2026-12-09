@@ -23,9 +23,20 @@ KMP 1.5.17 adds a training kingdom where new Crowns and officers can practice be
 - Use the **Browse by type** buttons below the field to list every award of one type. After you choose an award, a summary shows its type, level, group, and description, and the specialty and gathering choices update as before. To change your choice, select **Clear**.
 - Choosing an award that has no linked activities no longer shows an error while the form loads gatherings.
 
+### Gatherings
+
+- Gathering website and pre-registration links must now start with **https://**. The edit form and Guided Setup check this before you save. The kingdom calendar no longer links to an older http:// website; it uses the gathering's public page instead when that page is enabled.
+- The public event page option on the edit form, and the embedded calendar's RSVP button, now use your kingdom's site name instead of "KMP".
+- **View Public Page** now sits with the other gathering links, below the date, location, and RSVP summary, instead of in the buttons at the top of the page.
+
+### Officers
+
+- On **Create Warrant Roster**, the icon for an officer who cannot be warranted now explains why, for example "Phone number is not set". It previously showed "Array" or always said the membership was not verified. Screen readers announce the same reasons.
+
 ### Administration
 
 - The icon picker offers 322 more icons. A few existing icons, including the calendar, have refreshed drawings. Saved icon choices keep working unchanged.
+- Members granted the gathering map repair permission now see **Gathering Map Repair** in the Config menu. Previously only super users saw it.
 
 ### Upgrade Notes
 
