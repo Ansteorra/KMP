@@ -1061,6 +1061,7 @@ class TrainingTenantBuilder
         TrainingRebuildOptions $options,
     ): void {
         $dispatcher = $this->service(TriggerDispatcher::class);
+        $periods = $this->warrantPeriods($options->asOf->getTimezone());
         $started = 0;
         foreach ($seed->pendingHires() as $hire) {
             $member = $members[$hire['member']] ?? null;
@@ -1070,7 +1071,26 @@ class TrainingTenantBuilder
                 $this->warn(sprintf('Pending hire %s / %s was skipped', $hire['member'], $hire['office']));
                 continue;
             }
-            $start = $options->asOf->modify(sprintf('%+d days', (int)($hire['start_offset_days'] ?? 14)));
+            $wanted = $options->asOf->modify(sprintf('%+d days', (int)($hire['start_offset_days'] ?? 14)));
+            $start = TrainingScenarioPlanner::hireStart($options->asOf, $wanted, $periods);
+            if ($start === null) {
+                $this->warn(sprintf(
+                    'Officer hire for %s was skipped: no warrant period covers any day from %s to %s. '
+                    . 'Add the next warrant period in production.',
+                    $member['sca_name'],
+                    $options->asOf->modify('+1 day')->format('Y-m-d'),
+                    $wanted->format('Y-m-d'),
+                ));
+                continue;
+            }
+            if ($start->format('Y-m-d') !== $wanted->format('Y-m-d')) {
+                $this->report(sprintf(
+                    'Officer hire for %s starts %s instead of %s, the last day a warrant period covers.',
+                    $member['sca_name'],
+                    $start->format('Y-m-d'),
+                    $wanted->format('Y-m-d'),
+                ));
+            }
             $startOn = DateTime::parse($start->format('Y-m-d 00:00:00'))->toDateTimeString();
             $context = [
                 'memberId' => $member['id'], 'member_id' => $member['id'],
@@ -1096,6 +1116,30 @@ class TrainingTenantBuilder
             }
         }
         $this->counts['pending_hires'] = $started;
+    }
+
+    /**
+     * Return the copied warrant periods as start and end dates.
+     *
+     * @param \DateTimeZone $zone Zone the dates are read in
+     * @return list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>
+     */
+    private function warrantPeriods(DateTimeZone $zone): array
+    {
+        /** @var \Cake\Database\Connection $db */
+        $db = ConnectionManager::get('default');
+        $periods = [];
+        foreach ($db->execute('SELECT start_date, end_date FROM warrant_periods')->fetchAll('assoc') as $row) {
+            if ($row['start_date'] === null || $row['end_date'] === null) {
+                continue;
+            }
+            $periods[] = [
+                new DateTimeImmutable(substr((string)$row['start_date'], 0, 10), $zone),
+                new DateTimeImmutable(substr((string)$row['end_date'], 0, 10), $zone),
+            ];
+        }
+
+        return $periods;
     }
 
     /**

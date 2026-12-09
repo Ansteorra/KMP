@@ -92,4 +92,36 @@ class TrainingScenarioPlannerTest extends TestCase
 
         $this->assertSame('2026-12-04 23:00:00', $utc->format('Y-m-d H:i:s'));
     }
+
+    public function testHireStartsInsideAWarrantPeriodOrIsSkipped(): void
+    {
+        $day = fn(string $date): DateTimeImmutable => new DateTimeImmutable($date, new DateTimeZone('America/Chicago'));
+        $start = fn(string $asOf, string $wanted, array $periods): ?string => TrainingScenarioPlanner::hireStart(
+            $day($asOf),
+            $day($wanted),
+            array_map(fn(array $period): array => [$day($period[0]), $day($period[1])], $periods),
+        )?->format('Y-m-d');
+        // The POC rehearsal on 2026-12-09: the last copied period ends 2027-01-08.
+        $periods = [['2026-01-26', '2026-07-10'], ['2026-07-11', '2027-01-08']];
+
+        $this->assertSame('2026-12-23', $start('2026-12-09', '2026-12-23', $periods), 'A covered day is kept.');
+        $this->assertSame(
+            '2027-01-07',
+            $start('2026-12-09', '2027-01-08', $periods),
+            'A period must end after the start, so its end day moves the hire back a day.',
+        );
+        $this->assertSame('2027-01-07', $start('2026-12-30', '2027-01-29', $periods), 'A later day moves back.');
+        $this->assertSame('2027-01-07', $start('2027-01-06', '2027-01-20', $periods), 'Tomorrow still counts.');
+        $this->assertNull($start('2027-01-07', '2027-01-21', $periods), 'Nothing after the as-of day is covered.');
+        $this->assertNull($start('2026-12-09', '2026-12-23', []), 'No periods at all.');
+        $this->assertSame(
+            '2027-01-20',
+            $start('2026-12-30', '2027-01-20', [...$periods, ['2027-01-09', '2027-07-10']]),
+            'The next period, once production adds it, keeps the seeded day.',
+        );
+        $this->assertNull(
+            $start('2026-12-09', '2026-12-23', [['2027-01-09', '2027-07-10']]),
+            'A period that starts after the wanted day cannot cover it.',
+        );
+    }
 }

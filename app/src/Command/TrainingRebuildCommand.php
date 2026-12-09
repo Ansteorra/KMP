@@ -127,7 +127,8 @@ class TrainingRebuildCommand extends Command
             }
             if ($result['warnings'] !== []) {
                 $io->warning(sprintf(
-                    '%d seed reference(s) did not match production; update resources/training/training-seed.json.',
+                    '%d warning(s) above. Update resources/training/training-seed.json or the production data '
+                    . 'they name.',
                     count($result['warnings']),
                 ));
             }

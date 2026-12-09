@@ -114,6 +114,11 @@ The rebuild prints a warning for each seed name that production does not have,
 for example a renamed office. Those personas skip the missing assignment. Update
 the seed file when production renames something.
 
+Seeded officer hires need a warrant period covering their start date. When a
+hire's seeded start is past production's last warrant period, it starts on the
+last day a period covers instead. If no day after the as-of date is covered,
+the hire is skipped with a warning to add the next warrant period in production.
+
 ## Reset automation
 
 `.github/workflows/training-reset.yml` runs `deploy/azure/training-reset.sh`,
