@@ -29,6 +29,7 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertLessThanOrEqual(25, count($seed->events()['names']));
         $this->assertSame(100, $seed->recommendations()['count']);
         $this->assertSame('TRN', $seed->settings()['KMP.ShortSiteTitle'] ?? null);
+        $this->assertSame('Training Management Portal', $seed->settings()['KMP.LongSiteTitle'] ?? null);
         $this->assertSame('no', $seed->settings()['Plugin.GitHubIssueSubmitter.Active'] ?? null);
         foreach ($members as $member) {
             $this->assertMatchesRegularExpression(
@@ -82,18 +83,59 @@ class TrainingSeedAndGuardTest extends TestCase
     public function testSeedRejectsCredentialAndNonStringSettings(): void
     {
         $member = ['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test'];
-        foreach ([['Email.SmtpPassword' => 'x'], ['KMP.ShortSiteTitle' => 5]] as $settings) {
+        $credentialValue = ['Some.Integration' => "---\nRepo: kmp\ntoken: abc\n"];
+        foreach ([['Email.SmtpPassword' => 'x'], ['KMP.ShortSiteTitle' => 5], $credentialValue] as $settings) {
+            // fail() throws a RuntimeException subclass, so it must stay outside the try.
             try {
                 TrainingSeed::fromJson((string)json_encode([
                     'version' => 1,
                     'members' => [$member],
                     'settings' => $settings,
                 ]));
-                $this->fail('Invalid training seed settings should be rejected.');
             } catch (RuntimeException $e) {
                 $this->assertStringContainsString('setting', $e->getMessage());
+                continue;
             }
+            $this->fail('Invalid training seed settings should be rejected: ' . json_encode($settings));
         }
+    }
+
+    public function testSeedRejectsShapesTheRebuildWouldFailOnAfterReplacingData(): void
+    {
+        $member = ['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test'];
+        $cases = [
+            'events.names as text' => ['events' => ['names' => 'Spring Coronation']],
+            'recommendation reasons as text' => ['recommendations' => ['reasons' => 'Service']],
+            'recommendation count above the limit' => ['recommendations' => ['count' => 501]],
+            'recommendation count as text' => ['recommendations' => ['count' => '50']],
+            'member branch as a list' => ['members' => [$member + ['branch' => ['Ansteorra']]]],
+            'office without a name' => ['members' => [$member + ['offices' => [['branch' => 'Ansteorra']]]]],
+            'role branch as a number' => ['members' => [$member + ['roles' => [['role' => 'Admin', 'branch' => 3]]]]],
+            'pending hire office as a list' => [
+                'pending_hires' => [['member' => 'a', 'office' => ['Local Seneschal']]],
+            ],
+            'shared membership number' => ['members' => [
+                $member + ['membership_number' => '11111'],
+                ['key' => 'b', 'sca_name' => 'B', 'email_address' => 'b@example.test', 'membership_number' => '11111'],
+            ]],
+        ];
+        foreach ($cases as $case => $override) {
+            try {
+                TrainingSeed::fromJson((string)json_encode(array_merge(['version' => 1, 'members' => [$member]], $override)));
+            } catch (RuntimeException) {
+                $this->addToAssertionCount(1);
+                continue;
+            }
+            $this->fail(sprintf('The seed should be rejected: %s.', $case));
+        }
+
+        $seed = TrainingSeed::fromJson((string)json_encode([
+            'version' => 1,
+            'members' => [$member],
+            'recommendations' => ['count' => 0],
+        ]));
+        $this->assertSame(0, $seed->recommendations()['count'], 'Omitted sections keep their defaults.');
+        $this->assertSame([], $seed->events()['names']);
     }
 
     public function testMemberDefaultsUseFictionalPhoneRange(): void
@@ -140,6 +182,19 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertNull($activities[0]['icon_document_id']);
         $this->assertSame(3, $activities[0]['modified_by'], 'Required columns are left intact.');
 
+        $steps = TrainingConfigCatalog::scrub('awards_approval_process_steps', [
+            ['id' => 1, 'approver_type' => 'member', 'approver_source_id' => 4821],
+            ['id' => 2, 'approver_type' => 'role', 'approver_source_id' => 12],
+        ], []);
+        $this->assertSame(TrainingConfigCatalog::SYSTEM_MEMBER_ID, $steps[0]['approver_source_id']);
+        $this->assertSame(12, $steps[1]['approver_source_id'], 'Role, permission and office targets are kept.');
+        $items = TrainingConfigCatalog::scrub('awards_bestowal_todo_template_items', [
+            ['id' => 1, 'assignee_type' => 'member', 'assignee_source_id' => 4821],
+            ['id' => 2, 'assignee_type' => 'office', 'assignee_source_id' => 7],
+        ], []);
+        $this->assertSame(TrainingConfigCatalog::SYSTEM_MEMBER_ID, $items[0]['assignee_source_id']);
+        $this->assertSame(7, $items[1]['assignee_source_id']);
+
         $this->assertTrue(TrainingConfigCatalog::isCopied('roles_permissions'));
         $this->assertTrue(TrainingConfigCatalog::isCopied('officers_phinxlog'));
         $this->assertFalse(TrainingConfigCatalog::isCopied('members'));
@@ -170,14 +225,16 @@ class TrainingSeedAndGuardTest extends TestCase
                 'same database, different case' => [$prod, $upperHost, 0, false],
                 'training source' => [$training, $this->tenant('training2', ['training' => ['enabled' => true]]), 0, false],
                 'archived target' => [$prod, $archived, 0, false],
-            ] as $case => [$source, $target, $members, $confirmed]
+                'new tenant with gatherings or officers' => [$prod, $fresh, 1, true, 3],
+            ] as $case => $arguments
         ) {
             try {
-                TrainingTenantGuard::assertRebuildAllowed($source, $target, $members, $confirmed);
-                $this->fail(sprintf('Rebuild should be refused: %s.', $case));
+                TrainingTenantGuard::assertRebuildAllowed(...$arguments);
             } catch (RuntimeException) {
                 $this->addToAssertionCount(1);
+                continue;
             }
+            $this->fail(sprintf('Rebuild should be refused: %s.', $case));
         }
     }
 
@@ -186,6 +243,15 @@ class TrainingSeedAndGuardTest extends TestCase
         $asOf = new DateTimeImmutable('2026-12-02');
         $this->assertSame(4, (new TrainingRebuildOptions($asOf))->horizonMonths);
         $this->assertSame('TestPassword', TrainingRebuildOptions::PASSWORD);
+
+        $rejected = false;
+        try {
+            new TrainingRebuildOptions($asOf, recommendationCount: TrainingSeed::MAX_RECOMMENDATIONS + 1);
+        } catch (InvalidArgumentException) {
+            $rejected = true;
+        }
+        $this->assertTrue($rejected, 'A recommendation count above the limit should be rejected.');
+        $this->assertSame(0, (new TrainingRebuildOptions($asOf, recommendationCount: 0))->recommendationCount);
 
         $this->expectException(InvalidArgumentException::class);
         new TrainingRebuildOptions($asOf, eventCount: 26);

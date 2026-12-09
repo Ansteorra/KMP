@@ -59,6 +59,21 @@ final class TrainingConfigCatalog
     ];
 
     /**
+     * Training's system administrator persona, the first member every rebuild creates.
+     */
+    public const SYSTEM_MEMBER_ID = 1;
+
+    /**
+     * Copied tables whose rows can name one production member: [type column, member id column].
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const MEMBER_TARGET_COLUMNS = [
+        'awards_approval_process_steps' => ['approver_type', 'approver_source_id'],
+        'awards_bestowal_todo_template_items' => ['assignee_type', 'assignee_source_id'],
+    ];
+
+    /**
      * Columns cleared because they point at production people or tenant files.
      *
      * @var list<string>
@@ -157,10 +172,15 @@ final class TrainingConfigCatalog
         if (self::isMigrationHistory($table)) {
             return $rows;
         }
+        $memberTarget = self::MEMBER_TARGET_COLUMNS[$table] ?? null;
         $scrubbed = [];
         foreach ($rows as $row) {
             if ($table === 'app_settings' && self::isSecretSettingRow($row)) {
                 continue;
+            }
+            if ($memberTarget !== null && ($row[$memberTarget[0]] ?? null) === 'member') {
+                // Production member IDs mean nothing in training; point the target at the system persona.
+                $row[$memberTarget[1]] = self::SYSTEM_MEMBER_ID;
             }
             foreach (self::CLEARED_COLUMNS as $column) {
                 if (array_key_exists($column, $row) && ($nullable[$column] ?? false)) {

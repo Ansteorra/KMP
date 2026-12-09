@@ -25,14 +25,13 @@ use Cake\Datasource\ConnectionManager;
  * Personas are the demo, staff, and administrator accounts plus a deterministic
  * sample of regular fictional members. Roles, offices, branches, and activities
  * are written by name so `bin/cake training rebuild` can bind them to the
- * production catalogue. Dates are stored as day offsets from the export date.
+ * production catalogue. Dates are stored as day offsets from `exported_on`, which
+ * --check reuses so the comparison does not change from day to day.
  * Hand-tuned sections (`pending_hires`, `events`, `recommendations`) are kept.
- *
- * Usage from app/ inside the development container:
- *   php scripts/seed/export-training-personas.php [--regular=25] [--check]
+ * Usage and options: app/docs/training-tenant.md, "Tuning the seed".
  */
 
-$options = getopt('', ['regular::', 'check']);
+$options = getopt('', ['regular::', 'check', 'as-of::']);
 $regularCount = max(0, (int)($options['regular'] ?? 25));
 $check = array_key_exists('check', $options);
 $applicationRoot = dirname(__DIR__, 2);
@@ -48,7 +47,12 @@ if (!$connection instanceof Connection) {
 }
 assertLocalDatabase($connection);
 
-$today = new DateTimeImmutable('today', new DateTimeZone('UTC'));
+$existing = is_file($seedPath) ? json_decode((string)file_get_contents($seedPath), true, 512, JSON_THROW_ON_ERROR) : [];
+$existing = is_array($existing) ? $existing : [];
+// One reference date for offsets, the age cutoff, and active-record filters.
+$asOf = $options['as-of'] ?? ($check ? ($existing['exported_on'] ?? null) : null) ?? 'today';
+$today = new DateTimeImmutable((string)$asOf, new DateTimeZone('UTC'));
+$today = $today->setTime(0, 0);
 $personaIds = array_map('intval', array_column($connection->execute(
     "SELECT id FROM members
      WHERE deleted IS NULL
@@ -75,8 +79,7 @@ foreach (array_merge($personaIds, $regularIds) as $memberId) {
     $members[] = exportMember($connection, $memberId, in_array($memberId, $regularIds, true), $today);
 }
 
-$existing = is_file($seedPath) ? json_decode((string)file_get_contents($seedPath), true, 512, JSON_THROW_ON_ERROR) : [];
-$seed = array_merge(['version' => 1], is_array($existing) ? $existing : [], ['members' => $members]);
+$seed = array_merge(['version' => 1], $existing, ['exported_on' => $today->format('Y-m-d'), 'members' => $members]);
 $json = json_encode($seed, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
 
 if ($check) {
@@ -192,9 +195,9 @@ function exportMember(Connection $connection, int $memberId, bool $regular, Date
             "SELECT r.name AS role, b.name AS branch FROM member_roles mr
              JOIN roles r ON r.id = mr.role_id LEFT JOIN branches b ON b.id = mr.branch_id
              WHERE mr.member_id = ? AND mr.entity_type = 'Direct Grant'
-               AND (mr.expires_on IS NULL OR mr.expires_on > NOW()) AND mr.revoker_id IS NULL
+               AND (mr.expires_on IS NULL OR mr.expires_on > ?) AND mr.revoker_id IS NULL
              ORDER BY r.name",
-            [$memberId],
+            [$memberId, $today->format('Y-m-d')],
         )->fetchAll('assoc') as $row
     ) {
         $roles[] = ['role' => $row['role'], 'branch' => $row['branch']];
@@ -225,9 +228,9 @@ function exportMember(Connection $connection, int $memberId, bool $regular, Date
         $connection->execute(
             "SELECT a.name AS activity, au.start_on, au.expires_on
              FROM activities_authorizations au JOIN activities_activities a ON a.id = au.activity_id
-             WHERE au.member_id = ? AND au.status = 'Approved' AND au.expires_on > NOW()
+             WHERE au.member_id = ? AND au.status = 'Approved' AND au.expires_on > ?
              ORDER BY a.name",
-            [$memberId],
+            [$memberId, $today->format('Y-m-d')],
         )->fetchAll('assoc') as $row
     ) {
         $authorizations[] = [

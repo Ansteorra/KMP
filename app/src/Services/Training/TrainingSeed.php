@@ -15,6 +15,11 @@ use RuntimeException;
 final class TrainingSeed
 {
     /**
+     * Largest number of practice recommendations a rebuild creates, from a seed or --recommendations.
+     */
+    public const MAX_RECOMMENDATIONS = 500;
+
+    /**
      * @param array<string, mixed> $data Decoded seed
      */
     private function __construct(private readonly array $data)
@@ -54,6 +59,10 @@ final class TrainingSeed
         }
         $keys = [];
         $emails = [];
+        $numbers = [];
+        if (!is_array($data['members'] ?? [])) {
+            throw new RuntimeException('Training seed members must be a list.');
+        }
         foreach ($data['members'] ?? [] as $member) {
             foreach (['key', 'sca_name', 'email_address'] as $field) {
                 if (!is_array($member) || !is_string($member[$field] ?? null) || trim($member[$field]) === '') {
@@ -64,6 +73,19 @@ final class TrainingSeed
             if (isset($keys[$member['key']]) || isset($emails[$email])) {
                 throw new RuntimeException(sprintf('Training member %s is duplicated.', $member['key']));
             }
+            $number = $member['membership_number'] ?? null;
+            if ($number !== null && $number !== '') {
+                if (isset($numbers[(string)$number])) {
+                    throw new RuntimeException(sprintf(
+                        'Training members %s and %s share membership number %s.',
+                        $numbers[(string)$number],
+                        $member['key'],
+                        $number,
+                    ));
+                }
+                $numbers[(string)$number] = $member['key'];
+            }
+            self::assertMemberShape($member);
             $keys[$member['key']] = true;
             $emails[$email] = true;
         }
@@ -77,17 +99,130 @@ final class TrainingSeed
             if (!is_string($name) || trim($name) === '' || !is_string($value)) {
                 throw new RuntimeException('Training seed settings must map setting names to string values.');
             }
-            if (TrainingConfigCatalog::isSecretSetting($name)) {
+            // Same name and value checks as copied production settings.
+            if (TrainingConfigCatalog::isSecretSettingRow(['name' => $name, 'value' => $value])) {
                 throw new RuntimeException(sprintf('Training seed cannot set credential setting %s.', $name));
             }
         }
-        foreach ($data['pending_hires'] ?? [] as $hire) {
-            if (!isset($keys[$hire['member'] ?? ''])) {
-                throw new RuntimeException(sprintf('Pending hire refers to unknown member %s.', $hire['member'] ?? ''));
-            }
+        if (!is_array($data['pending_hires'] ?? [])) {
+            throw new RuntimeException('Training seed pending_hires must be a list.');
         }
+        foreach ($data['pending_hires'] ?? [] as $hire) {
+            if (!is_array($hire) || !isset($keys[$hire['member'] ?? ''])) {
+                $member = is_array($hire) && is_string($hire['member'] ?? null) ? $hire['member'] : '';
+                throw new RuntimeException(sprintf('Pending hire refers to unknown member %s.', $member));
+            }
+            self::assertString($hire, 'office', 'Pending hire');
+            self::assertOptionalString($hire, 'branch', 'Pending hire');
+        }
+        self::assertSections($data);
 
         return new self($data);
+    }
+
+    /**
+     * Check a persona's branch and its role, office, and authorization grants, which the rebuild
+     * uses only after replacing the target's data.
+     *
+     * @param array<string, mixed> $member Seed member
+     * @return void
+     */
+    private static function assertMemberShape(array $member): void
+    {
+        $label = sprintf('Training member %s', $member['key']);
+        self::assertOptionalString($member, 'branch', $label);
+        foreach (['roles' => 'role', 'offices' => 'office', 'authorizations' => 'activity'] as $list => $nameField) {
+            if (!is_array($member[$list] ?? [])) {
+                throw new RuntimeException(sprintf('%s %s must be a list.', $label, $list));
+            }
+            foreach ($member[$list] ?? [] as $grant) {
+                if (!is_array($grant)) {
+                    throw new RuntimeException(sprintf('%s %s entries must be objects.', $label, $list));
+                }
+                self::assertString($grant, $nameField, $label . ' ' . $list);
+                self::assertOptionalString($grant, 'branch', $label . ' ' . $list);
+            }
+        }
+    }
+
+    /**
+     * Check the optional events, recommendations, and member_defaults sections.
+     *
+     * @param array<string, mixed> $data Decoded seed
+     * @return void
+     */
+    private static function assertSections(array $data): void
+    {
+        $events = $data['events'] ?? [];
+        $recommendations = $data['recommendations'] ?? [];
+        $defaults = $data['member_defaults'] ?? [];
+        if (!is_array($events) || !is_array($recommendations) || !is_array($defaults)) {
+            throw new RuntimeException('Training seed events, recommendations and member_defaults must be objects.');
+        }
+        self::assertStringList($events, 'gathering_types', 'Training seed events');
+        self::assertStringList($events, 'names', 'Training seed events');
+        self::assertOptionalString($events, 'location', 'Training seed events');
+        self::assertStringList($recommendations, 'outsiders', 'Training seed recommendations');
+        self::assertStringList($recommendations, 'reasons', 'Training seed recommendations');
+        $count = $recommendations['count'] ?? 100;
+        if (!is_int($count) || $count < 0 || $count > self::MAX_RECOMMENDATIONS) {
+            throw new RuntimeException(sprintf(
+                'Training seed recommendations.count must be a whole number from 0 to %d.',
+                self::MAX_RECOMMENDATIONS,
+            ));
+        }
+        foreach ($defaults as $name => $value) {
+            if (!is_string($name) || !is_string($value)) {
+                throw new RuntimeException('Training seed member_defaults must map names to string values.');
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $data Object to check
+     * @param string $field Required string field
+     * @param string $label Error label
+     * @return void
+     */
+    private static function assertString(array $data, string $field, string $label): void
+    {
+        if (!is_string($data[$field] ?? null) || trim($data[$field]) === '') {
+            throw new RuntimeException(sprintf('%s needs a non-empty %s.', $label, $field));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $data Object to check
+     * @param string $field Optional string field; null means unscoped
+     * @param string $label Error label
+     * @return void
+     */
+    private static function assertOptionalString(array $data, string $field, string $label): void
+    {
+        if (isset($data[$field]) && !is_string($data[$field])) {
+            throw new RuntimeException(sprintf('%s %s must be text or null.', $label, $field));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $data Object to check
+     * @param string $field Optional list-of-strings field
+     * @param string $label Error label
+     * @return void
+     */
+    private static function assertStringList(array $data, string $field, string $label): void
+    {
+        if (!array_key_exists($field, $data)) {
+            return;
+        }
+        if (!is_array($data[$field]) || !array_is_list($data[$field])) {
+            throw new RuntimeException(sprintf('%s %s must be a list of text.', $label, $field));
+        }
+        foreach ($data[$field] as $value) {
+            if (!is_string($value)) {
+                throw new RuntimeException(sprintf('%s %s must be a list of text.', $label, $field));
+            }
+        }
     }
 
     /**

@@ -32,13 +32,16 @@ final class TrainingTenantGuard
      *
      * The target must already be a training tenant. The first rebuild of a new
      * tenant needs the explicit $newTrainingTenant confirmation, and the tenant may
-     * have at most one member. A successful rebuild marks the target as a training
-     * tenant, so routine resets can only ever replace training tenants.
+     * have at most one member and no gatherings, documents, warrants, officers or
+     * recommendations. The first rebuild marks the target as a training tenant
+     * before replacing it, so routine resets can only ever replace training tenants
+     * and a failed first rebuild can be retried.
      *
      * @param \App\KMP\TenantMetadata $source Tenant supplying configuration
      * @param \App\KMP\TenantMetadata $target Tenant to replace
      * @param int $targetMembers Members currently in the target tenant
      * @param bool $newTrainingTenant Operator confirmed a new tenant becomes a training tenant
+     * @param int $targetRecords Rows in the target's activity tables (see TrainingTenantBuilder)
      * @return void
      */
     public static function assertRebuildAllowed(
@@ -46,6 +49,7 @@ final class TrainingTenantGuard
         TenantMetadata $target,
         int $targetMembers,
         bool $newTrainingTenant = false,
+        int $targetRecords = 0,
     ): void {
         $sameDatabase = strcasecmp($source->dbName, $target->dbName) === 0
             && strcasecmp($source->dbServer, $target->dbServer) === 0;
@@ -77,6 +81,13 @@ final class TrainingTenantGuard
                 'Tenant "%s" has %d members and is not a training tenant. Only a new tenant can become one.',
                 $target->slug,
                 $targetMembers,
+            ));
+        }
+        if ($targetRecords > 0) {
+            throw new RuntimeException(sprintf(
+                'Tenant "%s" already has gatherings, documents, officers, warrants or recommendations and is '
+                . 'not a training tenant. Only a new tenant can become one.',
+                $target->slug,
             ));
         }
     }

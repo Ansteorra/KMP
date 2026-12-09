@@ -55,8 +55,12 @@ final class TrainingRebuildOptions
                 TrainingScenarioPlanner::MAX_EVENTS,
             ));
         }
-        if ($recommendationCount !== null && ($recommendationCount < 0 || $recommendationCount > 500)) {
-            throw new InvalidArgumentException('Recommendation count must be between 0 and 500.');
+        $maxRecommendations = TrainingSeed::MAX_RECOMMENDATIONS;
+        if ($recommendationCount !== null && ($recommendationCount < 0 || $recommendationCount > $maxRecommendations)) {
+            throw new InvalidArgumentException(sprintf(
+                'Recommendation count must be between 0 and %d.',
+                $maxRecommendations,
+            ));
         }
     }
 }

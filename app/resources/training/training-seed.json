@@ -3,6 +3,7 @@
     "description": "Training tenant seed. Members are fictional personas exported by scripts/seed/export-training-personas.php; roles, offices, branches, activities, and awards are bound by name to the production catalogue at rebuild time. Dates are day offsets from the rebuild date.",
     "settings": {
         "KMP.ShortSiteTitle": "TRN",
+        "KMP.LongSiteTitle": "Training Management Portal",
         "Plugin.GitHubIssueSubmitter.Active": "no"
     },
     "member_defaults": {
@@ -439,7 +440,7 @@
             "email_address": "pam@ampdemo.com",
             "status": "verified",
             "branch": "Barony of Stargate",
-            "membership_number": "11111",
+            "membership_number": "11112",
             "membership_expires_offset_days": 1050,
             "birth_month": 1,
             "birth_year": 2003,
