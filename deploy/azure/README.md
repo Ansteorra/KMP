@@ -562,9 +562,11 @@ fills in these steps with production's names.
 
 One-time setup:
 
-1. Provision the tenant on production (Platform Admin → Tenants, or the
-   provision job with `bin/cake tenant provision <slug> ...`) without an
-   initial super user. Check two prerequisites first:
+1. Provision the tenant on production for training: Platform Admin → Tenants
+   with **Training tenant** checked, or the provision job with
+   `bin/cake tenant provision <slug> --training ...`. The first reset refuses a
+   tenant that was not created this way, or that has more than one member.
+   Check two prerequisites first:
    - **Pool slots.** The training database is one more pool route. If the web
      app's `KMP_DB_POOL_DATABASE_SLOTS` is already full, every request to the new
      host fails with "PostgreSQL pool route or credentials are awaiting

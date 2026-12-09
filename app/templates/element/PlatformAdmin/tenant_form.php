@@ -72,6 +72,14 @@ declare(strict_types=1);
                         'help' => __('Provisioning creates this active tenant super-user account. The user sets their password through Forgot Password.'),
                     ]) ?>
                 </div>
+                <div class="col-12">
+                    <?= $this->Form->control('training_tenant', [
+                        'type' => 'checkbox',
+                        'label' => __('Training tenant'),
+                        'checked' => in_array((string)($tenantForm['training_tenant'] ?? '0'), ['1', 'on', 'true'], true),
+                        'help' => __('Create this tenant for training. Its first training rebuild replaces everything in it with production configuration and fictional members. This cannot be added later.'),
+                    ]) ?>
+                </div>
             <?php endif; ?>
             <div class="col-12 col-lg-3">
                 <?= $this->Form->control('db_server', [

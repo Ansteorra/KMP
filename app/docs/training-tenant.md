@@ -56,9 +56,14 @@ unless:
   not itself a training tenant;
 - the target is active or suspended; and
 - the target is already a training tenant (`tenant_config.training.enabled`).
-  The first rebuild of a new tenant must pass `--new-training-tenant`, and that
-  tenant may have at most one member and no gatherings, documents, officers,
-  warrants, or recommendations.
+  The first rebuild of a new tenant must pass `--new-training-tenant`, the
+  tenant must have been created for training (`tenant_config.training.provisioned`,
+  written only when provisioning creates the tenant: Platform Admin's
+  **Training tenant** option or `tenant provision --training`), and it may have
+  at most one member and no gatherings, documents, officers, warrants, or
+  recommendations. Platform Admin config saves cannot add or remove either key.
+  The member and activity counts are taken again once the tenant is suspended,
+  so a write made while it was still active cannot slip past them.
 
 The first rebuild marks the target as a training tenant before replacing
 anything, so a first rebuild that fails part-way can be retried as an ordinary
@@ -69,7 +74,9 @@ training tenant. During a rebuild the target is suspended, the restore lock and
 the tenant's migration lock are held, and data is replaced through the standard
 logical restore path. A release that reaches the training tenant mid-rebuild
 cannot take the migration lock and records a warning. A rebuild refuses to
-import a production snapshot older than the training schema. A failed rebuild
+import a production snapshot older than the training schema, comparing each
+migration history table separately. The schema version and reactivation are
+recorded before the migration lock is released. A failed rebuild
 leaves the tenant suspended, even if it was reactivated while the rebuild ran.
 A cache that cannot be cleared is reported as a warning. Cache clearing is limited to the training tenant's own keys
 (`TenantCacheClearer`): production's shared Redis also holds every other tenant's

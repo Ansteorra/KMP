@@ -208,19 +208,22 @@ class TrainingSeedAndGuardTest extends TestCase
     {
         $prod = $this->tenant('prod', []);
         $training = $this->tenant('training', ['training' => ['enabled' => true]]);
-        $fresh = $this->tenant('fresh', []);
+        $fresh = $this->tenant('fresh', ['training' => ['provisioned' => true]]);
 
         TrainingTenantGuard::assertRebuildAllowed($prod, $training, 57);
         TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 0, true);
         TrainingTenantGuard::assertRebuildAllowed($prod, $fresh, 1, true);
         $this->assertTrue(TrainingTenantGuard::isTrainingTenant($training));
         $this->assertFalse(TrainingTenantGuard::isTrainingTenant($fresh));
+        $this->assertTrue(TrainingTenantGuard::isProvisionedForTraining($fresh));
 
         $upperHost = new TenantMetadata('id-x', 'other', 'Other', 'active', 'DB', 'KMP_PROD', 'r', null, ['training' => ['enabled' => true]]);
         $archived = new TenantMetadata('id-a', 'old', 'Old', 'archived', 'db', 'kmp_old', 'r', null, ['training' => ['enabled' => true]]);
         foreach (
             [
                 'real tenant' => [$prod, $this->tenant('kingdom', []), 2, true],
+                'small tenant not created for training' => [$prod, $this->tenant('kingdom', []), 1, true],
+                'empty tenant not created for training' => [$prod, $this->tenant('kingdom', []), 0, true],
                 'new tenant without confirmation' => [$prod, $fresh, 0, false],
                 'configured tenant without confirmation' => [$prod, $fresh, 1, false],
                 'same tenant' => [$training, $training, 57, false],

@@ -56,8 +56,10 @@ In the production Platform Admin portal (the web app's default hostname), open
 - Slug: `training`
 - Display name: `Ansteorra Training`
 - Host: `training.amp.ansteorra.org`
-- **No** initial super user. The first reset replaces all members, and it
-  refuses a new tenant that has more than one member.
+- Tenant super user email: your own address. The form requires one, and it is
+  the tenant's only member until the first reset replaces all members.
+- Check **Training tenant**. The first reset refuses a tenant that was not
+  created with this option, and it cannot be added afterwards.
 
 Provisioning creates the database, its role, the `tenant-training` document
 container, and that container's access grants, then runs migrations. Wait for

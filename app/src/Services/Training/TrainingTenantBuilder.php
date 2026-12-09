@@ -99,18 +99,7 @@ class TrainingTenantBuilder
         $this->counts = [];
         $source = $this->tenant($sourceSlug);
         $target = $this->tenant($targetSlug);
-        [$targetMembers, $targetRecords] = $this->tenants->withTenant($target, function (): array {
-            /** @var \Cake\Database\Connection $connection */
-            $connection = ConnectionManager::get('default');
-            $tables = $connection->getSchemaCollection()->listTables();
-            $records = 0;
-            foreach (array_intersect(self::REAL_ACTIVITY_TABLES, $tables) as $table) {
-                $quoted = $connection->getDriver()->quoteIdentifier($table);
-                $records += (int)$connection->execute("SELECT COUNT(*) FROM {$quoted}")->fetchColumn(0);
-            }
-
-            return [(int)$connection->execute('SELECT COUNT(*) FROM members')->fetchColumn(0), $records];
-        });
+        [$targetMembers, $targetRecords] = $this->tenants->withTenant($target, fn(): array => $this->targetSize());
         TrainingTenantGuard::assertRebuildAllowed(
             $source,
             $target,
@@ -148,7 +137,16 @@ class TrainingTenantBuilder
         }
 
         try {
-            $this->tenants->withTenant($suspended, function () use ($snapshot, $seed, $options, $suspended): void {
+            $this->tenants->withTenant($suspended, function () use (
+                $snapshot,
+                $seed,
+                $options,
+                $suspended,
+                $source,
+                $target,
+                $lifecycle,
+                $reason,
+            ): void {
                 $status = new RestoreStatusService();
                 if (!$status->acquireLock(['message' => 'Training tenant rebuild in progress.'], 1800)) {
                     throw new RuntimeException('Another restore or rebuild holds the training tenant lock.');
@@ -165,6 +163,18 @@ class TrainingTenantBuilder
                         throw new RuntimeException('A tenant migration is running for the training tenant; try again.');
                     }
                     $this->assertSnapshotIsCurrent($snapshot);
+                    if (!TrainingTenantGuard::isTrainingTenant($suspended)) {
+                        // Count again now that the tenant is suspended, so a write made while it was still
+                        // active cannot slip past the first-conversion check.
+                        [$members, $records] = $this->targetSize();
+                        TrainingTenantGuard::assertRebuildAllowed(
+                            $source,
+                            $suspended,
+                            $members,
+                            $options->newTrainingTenant,
+                            $records,
+                        );
+                    }
                     // Mark it before replacing anything, so a failed first rebuild can be retried as a reset.
                     $this->markTrainingTenant($suspended->id);
                     $this->report('Replacing training data with production configuration.');
@@ -182,6 +192,13 @@ class TrainingTenantBuilder
                             implode(', ', $cache['failed']),
                         ));
                     }
+                    // Still under the migration lock, so a release cannot migrate the tenant in between.
+                    $this->platform->update('tenants', [
+                        'schema_version' => $source->schemaVersion,
+                        'modified_at' => gmdate('Y-m-d H:i:s'),
+                    ], ['id' => $target->id]);
+                    TenantHostResolver::clearCache();
+                    $lifecycle->transition($target->id, 'active', null, $reason, ['tenantId' => $target->id]);
                     $status->markCompleted('Training tenant rebuilt.');
                 } catch (Throwable $e) {
                     $status->markFailed('Training tenant rebuild failed: ' . $e->getMessage());
@@ -195,21 +212,34 @@ class TrainingTenantBuilder
             throw $e;
         }
 
-        $this->platform->update('tenants', [
-            'schema_version' => $source->schemaVersion,
-            'modified_at' => gmdate('Y-m-d H:i:s'),
-        ], ['id' => $target->id]);
-        TenantHostResolver::clearCache();
         if ($this->tenant($sourceSlug)->schemaVersion !== $source->schemaVersion) {
             $this->warn(sprintf(
                 '%s was migrated during the rebuild, so training has the older schema; run the reset again',
                 $source->slug,
             ));
         }
-        $lifecycle->transition($target->id, 'active', null, $reason, ['tenantId' => $target->id]);
         $this->report(sprintf('Training tenant %s is active again.', $target->slug));
 
         return ['counts' => $this->counts, 'warnings' => $this->warnings];
+    }
+
+    /**
+     * Count the current tenant's members and rows in its activity tables.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function targetSize(): array
+    {
+        /** @var \Cake\Database\Connection $connection */
+        $connection = ConnectionManager::get('default');
+        $tables = $connection->getSchemaCollection()->listTables();
+        $records = 0;
+        foreach (array_intersect(self::REAL_ACTIVITY_TABLES, $tables) as $table) {
+            $quoted = $connection->getDriver()->quoteIdentifier($table);
+            $records += (int)$connection->execute("SELECT COUNT(*) FROM {$quoted}")->fetchColumn(0);
+        }
+
+        return [(int)$connection->execute('SELECT COUNT(*) FROM members')->fetchColumn(0), $records];
     }
 
     /**
@@ -255,11 +285,12 @@ class TrainingTenantBuilder
      */
     private function assertSnapshotIsCurrent(array $snapshot): void
     {
+        // Keyed by history table too: core and plugins can share a version number.
         $versions = static function (array $fingerprint): array {
             $all = [];
-            foreach ($fingerprint as $rows) {
+            foreach ($fingerprint as $table => $rows) {
                 foreach ((array)$rows as $row) {
-                    $all[(string)($row['version'] ?? '')] = true;
+                    $all[$table . ':' . (string)($row['version'] ?? '')] = true;
                 }
             }
 

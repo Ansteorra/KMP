@@ -332,6 +332,41 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $this->assertResponseNotContains('object://secret-path');
     }
 
+    public function testTrainingTenantOptionRecordsThatTheTenantWasCreatedForTraining(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $this->get('http://platform.kmp.localhost/platform-admin/tenants/add');
+        $this->assertResponseContains('Training tenant');
+
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/add', [
+            'slug' => 'drillkingdom',
+            'display_name' => 'Drill Kingdom',
+            'status' => 'provisioning',
+            'region' => 'us',
+            'primary_host' => 'drill.test',
+            'initial_super_user_email' => 'superuser@drill.test',
+            'training_tenant' => '1',
+            'db_server' => 'db.internal',
+            'db_name' => '',
+            'db_role' => '',
+            'documents_blob_container' => 'documents-drill',
+            'documents_blob_prefix' => 'tenants/drill',
+            'email_mode' => 'default',
+            'totp' => $this->totpCode(),
+            'nonce' => 'drill-provision',
+        ]);
+
+        $this->assertRedirectContains('/platform-admin/tenants/drillkingdom');
+        $row = $this->platform()->execute('SELECT * FROM tenants WHERE slug = ?', ['drillkingdom'])->fetch('assoc');
+        $this->assertSame(['provisioned' => true], json_decode((string)$row['tenant_config'], true)['training']);
+        $job = $this->platform()->execute(
+            'SELECT parameters FROM platform_jobs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 1',
+            [$row['id']],
+        )->fetchColumn(0);
+        $this->assertSame(['provisioned' => true], json_decode((string)$job, true)['tenantConfig']['training']);
+    }
+
     public function testPlatformAdminCanCreateTenantWithSafeConfiguration(): void
     {
         $this->enablePortal();
@@ -377,6 +412,7 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $config = json_decode((string)$row['tenant_config'], true);
         $this->assertSame('resend', $config['email']['mode']);
         $this->assertSame('tenant.newkingdom.email-api-key', $config['email']['api_secret_ref']);
+        $this->assertArrayNotHasKey('training', $config, 'Only the Training tenant option records training.');
         $this->assertTrue(SecretStoreFactory::fromConfig()->exists('tenant.newkingdom.db.password'));
         $this->assertTrue(SecretStoreFactory::fromConfig()->exists('tenant.newkingdom.kek'));
 

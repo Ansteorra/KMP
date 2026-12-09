@@ -77,6 +77,11 @@ class TenantsController extends PlatformAdminAppController
                 $tenantData = $this->tenantDataFromRequest($this->request->getData());
                 $initialSuperUserEmail = $this->initialSuperUserEmailFromRequest($this->request->getData(), true);
                 $newConfig = $schema->buildFromFormData($this->configFormData($this->request->getData()));
+                unset($newConfig['training']);
+                if (filter_var($this->request->getData('training_tenant'), FILTER_VALIDATE_BOOL)) {
+                    // Recorded only when the tenant is created; a first training rebuild requires it.
+                    $newConfig['training'] = ['provisioned' => true];
+                }
                 if (($newConfig['email']['mode'] ?? 'default') === 'disabled') {
                     throw new InvalidArgumentException(
                         'Email delivery cannot be disabled while onboarding the initial tenant super user.',
@@ -818,6 +823,7 @@ class TenantsController extends PlatformAdminAppController
             'region' => 'us',
             'primary_host' => '',
             'initial_super_user_email' => '',
+            'training_tenant' => '0',
             'db_server' => (string)($this->platform()->config()['host'] ?? 'localhost'),
             'db_name' => '',
             'db_role' => '',

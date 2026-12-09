@@ -28,14 +28,26 @@ final class TrainingTenantGuard
     }
 
     /**
+     * Whether the tenant was created for training (Platform Admin's Training tenant option, or
+     * `tenant provision --training`). Provisioning writes this only when it creates the tenant.
+     *
+     * @param \App\KMP\TenantMetadata $tenant Tenant metadata
+     * @return bool
+     */
+    public static function isProvisionedForTraining(TenantMetadata $tenant): bool
+    {
+        return ($tenant->tenantConfig['training']['provisioned'] ?? false) === true;
+    }
+
+    /**
      * Refuse a rebuild that could overwrite real data.
      *
      * The target must already be a training tenant. The first rebuild of a new
-     * tenant needs the explicit $newTrainingTenant confirmation, and the tenant may
-     * have at most one member and no gatherings, documents, warrants, officers or
-     * recommendations. The first rebuild marks the target as a training tenant
-     * before replacing it, so routine resets can only ever replace training tenants
-     * and a failed first rebuild can be retried.
+     * tenant needs a record that it was created for training, the explicit
+     * $newTrainingTenant confirmation, at most one member, and no gatherings,
+     * documents, warrants, officers or recommendations. The first rebuild marks the
+     * target as a training tenant before replacing it, so routine resets can only
+     * ever replace training tenants and a failed first rebuild can be retried.
      *
      * @param \App\KMP\TenantMetadata $source Tenant supplying configuration
      * @param \App\KMP\TenantMetadata $target Tenant to replace
@@ -73,6 +85,13 @@ final class TrainingTenantGuard
             throw new RuntimeException(sprintf(
                 'Tenant "%s" is not a training tenant. For the first rebuild of a new, empty tenant, '
                 . 'pass --new-training-tenant.',
+                $target->slug,
+            ));
+        }
+        if (!self::isProvisionedForTraining($target)) {
+            throw new RuntimeException(sprintf(
+                'Tenant "%s" was not created for training. Only a tenant provisioned with the Training tenant '
+                . 'option (or `tenant provision --training`) can become one.',
                 $target->slug,
             ));
         }

@@ -286,6 +286,15 @@ class TenantProvisioningService
         $config = $request->tenantConfig !== []
             ? $request->tenantConfig
             : ['documents' => ['blob_container' => $request->blobContainer]];
+        if ($tenant === null) {
+            unset($config['training']);
+            if ($request->trainingTenant) {
+                // The record a first training rebuild requires: this run created the tenant for training.
+                $config['training'] = ['provisioned' => true];
+            }
+        } else {
+            $config = $this->keepStoredTrainingRecord($tenant, $config, $request);
+        }
         $tenantConfig = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         if ($tenantConfig === false) {
             throw new RuntimeException('Unable to encode tenant configuration JSON.');
@@ -338,6 +347,32 @@ class TenantProvisioningService
         ], ['id' => $tenant['id']]);
 
         return $connection->execute('SELECT * FROM tenants WHERE slug = ?', [$request->slug])->fetch('assoc');
+    }
+
+    /**
+     * Keep an existing tenant's stored training record, and refuse to add one: only a tenant created
+     * for training may become a training tenant.
+     *
+     * @param array<string, mixed> $tenant Stored tenant row
+     * @param array<string, mixed> $config Configuration to save
+     * @param \App\Services\Platform\TenantProvisioningRequest $request Provisioning request
+     * @return array<string, mixed>
+     */
+    private function keepStoredTrainingRecord(array $tenant, array $config, TenantProvisioningRequest $request): array
+    {
+        $stored = json_decode((string)($tenant['tenant_config'] ?? ''), true);
+        $storedTraining = is_array($stored) ? $stored['training'] ?? null : null;
+        unset($config['training']);
+        if ($storedTraining !== null) {
+            $config['training'] = $storedTraining;
+        } elseif ($request->trainingTenant) {
+            throw new RuntimeException(sprintf(
+                'Tenant "%s" already exists; only a new tenant can be provisioned as a training tenant.',
+                $request->slug,
+            ));
+        }
+
+        return $config;
     }
 
     /**
