@@ -54,9 +54,7 @@ class TenantCacheClearerTest extends TestCase
 
     public function testUnreachableCacheIsReportedAsFailed(): void
     {
-        if (!extension_loaded('redis')) {
-            $this->markTestSkipped('The redis extension is required.');
-        }
+        // An unreachable server (or a missing redis extension) makes CakePHP fall back to a NullEngine.
         Cache::setConfig(self::CONFIG, [
             'className' => RedisEngine::class,
             'server' => '127.0.0.1',
