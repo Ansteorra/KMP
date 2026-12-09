@@ -97,10 +97,10 @@ class Gathering extends BaseEntity
         return $this->public_page_enabled ? $landingUrl : null;
     }
 
-    /** Validate external web links before including them in public URLs or calendar files. */
+    /** Accept only secure (https) external links for public URLs, calendar files and gathering editors. */
     public static function isEventWebsite(string $url): bool
     {
-        return (bool)preg_match('~^https?://~i', $url)
+        return (bool)preg_match('~^https://~i', $url)
             && !preg_match('/[\x00-\x20\x7f]/', $url)
             && Validation::url($url, true);
     }

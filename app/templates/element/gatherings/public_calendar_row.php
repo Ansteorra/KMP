@@ -137,7 +137,9 @@ $panelId = 'event-details-' . $row['key'];
                     ?>
                     <a class="kc-button" href="<?= h($rsvpLink) ?>"<?= $newTab ?>>
                         <?= $this->Icon->render('login') ?>
-                        <?= $calendarEmbed ? __('RSVP in KMP') : __('Log in to RSVP') ?>
+                        <?= $calendarEmbed
+                            ? h(__('RSVP in {0}', $this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP')))
+                            : __('Log in to RSVP') ?>
                         <?php if ($calendarEmbed) : ?>
                             <span class="visually-hidden"><?= __('(opens in new tab)') ?></span>
                         <?php endif; ?>

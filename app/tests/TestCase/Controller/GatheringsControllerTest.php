@@ -17,6 +17,7 @@ use Awards\Model\Entity\BestowalTodoTemplateItem;
 use Awards\Model\Entity\CourtAgendaItem;
 use Awards\Model\Entity\CourtAgendaSegment;
 use Cake\Cache\Cache;
+use Cake\Core\Configure;
 use Cake\I18n\DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -331,6 +332,10 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertSame(1, substr_count($body, 'id="qrCodeModal"'));
         $this->assertSame('upcoming', $this->viewVariable('readerStatus'));
         $this->assertTrue($this->viewVariable('readerCanRsvp'));
+        // The public page link sits with the event links below the summaries, not in the header tools.
+        $this->assertSame(1, substr_count($body, 'View Public Page'));
+        $this->assertGreaterThan(strpos($body, 'gathering-reader-links'), strpos($body, 'View Public Page'));
+        $this->assertLessThan(strpos($body, 'id="nav-tabButtons"'), strpos($body, 'View Public Page'));
     }
 
     /** Cancellation prevents new RSVPs; owners can still update an existing RSVP. */
@@ -1104,6 +1109,28 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             (string)$this->_response->getBody(),
         );
         $this->assertResponseNotContains('type="datetime-local"');
+    }
+
+    /** The edit form names the public page after the site and accepts only https links. */
+    public function testEditPublicDetailsUseSiteTitleAndRequireHttps(): void
+    {
+        $original = Configure::read('KMP.ShortSiteTitle');
+        Configure::write('KMP.ShortSiteTitle', 'Guild & <Friends>');
+        try {
+            $this->get('/gatherings/edit/1');
+        } finally {
+            Configure::write('KMP.ShortSiteTitle', $original);
+        }
+        $this->assertResponseOk();
+        $this->assertResponseContains('Enable Guild &amp; &lt;Friends&gt; public event page');
+        $this->assertResponseContains('enabled Guild &amp; &lt;Friends&gt; public event page');
+        $this->assertResponseNotContains('KMP public event page');
+        $this->assertResponseNotContains('Guild & <Friends>');
+        $this->assertResponseNotContains('https:// or http://');
+        $this->assertSame(2, substr_count(
+            (string)$this->_response->getBody(),
+            'pattern="[Hh][Tt][Tt][Pp][Ss]://.+"',
+        ));
     }
 
     /**
@@ -2823,7 +2850,13 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('Standalone calendar introduction');
         $this->assertResponseContains('id="calendar-rsvp-' . $gathering->id . '"');
 
-        $this->get('/events?embed=1&q=Embedded+RSVP+fixture');
+        $originalSiteTitle = Configure::read('KMP.ShortSiteTitle');
+        Configure::write('KMP.ShortSiteTitle', 'Guild & <Friends>');
+        try {
+            $this->get('/events?embed=1&q=Embedded+RSVP+fixture');
+        } finally {
+            Configure::write('KMP.ShortSiteTitle', $originalSiteTitle);
+        }
         $this->assertResponseOk();
         $this->assertFalse($this->_response->hasHeader('X-Frame-Options'));
         $this->assertFalse($this->_response->hasHeader(PublicCalendarSettings::FRAME_ORIGINS_HEADER));
@@ -2844,7 +2877,8 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             '/href="\/events\?q=Embedded(?:%20|\+)RSVP(?:%20|\+)fixture#event-details-/',
             (string)$this->_response->getBody(),
         );
-        $this->assertResponseContains('RSVP in KMP');
+        $this->assertResponseContains('RSVP in Guild &amp; &lt;Friends&gt;');
+        $this->assertResponseNotContains('RSVP in KMP');
 
         $this->get('/gatherings/public-landing/' . $gathering->public_id . '?embed=1');
         $this->assertResponseOk();

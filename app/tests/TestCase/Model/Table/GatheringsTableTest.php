@@ -7,6 +7,7 @@ use App\Model\Table\GatheringsTable;
 use App\Test\TestCase\BaseTestCase;
 use Cake\I18n\Date;
 use Cake\I18n\DateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Tests Gathering template activity sync behavior.
@@ -213,5 +214,58 @@ class GatheringsTableTest extends BaseTestCase
         $cancelled = $make(['preregister_url' => 'https://ex.test/p']);
         $cancelled->cancelled_at = DateTime::now();
         $this->assertFalse($cancelled->is_preregistration_open);
+    }
+
+    /**
+     * Gathering website and pre-registration links accept only https URLs.
+     *
+     * @return array<string, array{string, string, bool}>
+     */
+    public static function gatheringLinkCases(): array
+    {
+        return [
+            'website https' => ['website_url', 'https://example.test/event', true],
+            'website upper-case scheme' => ['website_url', 'HTTPS://example.test/event', true],
+            'website http' => ['website_url', 'http://example.test/event', false],
+            'website no scheme' => ['website_url', 'example.test/event', false],
+            'preregistration https' => ['preregister_url', 'https://example.test/register', true],
+            'preregistration http' => ['preregister_url', 'http://example.test/register', false],
+            'preregistration ftp' => ['preregister_url', 'ftp://example.test/register', false],
+        ];
+    }
+
+    #[DataProvider('gatheringLinkCases')]
+    public function testGatheringLinksRequireHttps(string $field, string $url, bool $valid): void
+    {
+        $gathering = $this->Gatherings->newEntity([
+            'branch_id' => 2,
+            'gathering_type_id' => 1,
+            'name' => 'Link validation',
+            'start_date' => '2099-01-01 10:00:00',
+            'end_date' => '2099-01-01 12:00:00',
+            $field => $url,
+        ]);
+
+        $errors = $gathering->getError($field);
+        if ($valid) {
+            $this->assertSame([], $errors);
+
+            return;
+        }
+        $this->assertArrayHasKey('httpsUrl', $errors);
+        $this->assertStringContainsString('https://', $errors['httpsUrl']);
+        $this->assertStringNotContainsString('http://', $errors['httpsUrl']);
+    }
+
+    /** An older http website is not used as the public calendar link. */
+    public function testPublicEventUrlIgnoresHttpWebsite(): void
+    {
+        $gathering = $this->Gatherings->newEmptyEntity();
+        $gathering->website_url = 'http://example.test/event';
+        $gathering->public_page_enabled = true;
+        $this->assertSame('/landing', $gathering->publicEventUrl('/landing'));
+
+        $gathering->website_url = 'https://example.test/event';
+        $this->assertSame('https://example.test/event', $gathering->publicEventUrl('/landing'));
     }
 }

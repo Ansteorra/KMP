@@ -143,24 +143,23 @@ $pluginOptions = [
                 ) ?>
             <?php endif; ?>
             <?php if ($gathering->public_page_enabled) : ?>
+                <?= $this->Html->link(
+                    __('View Public Page') . '<span class="visually-hidden"> ' . __('(opens in new tab)') . '</span>',
+                    $publicLandingUrl,
+                    [
+                        'class' => 'btn btn-outline-secondary btn-sm',
+                        'icon' => 'external-link',
+                        'target' => '_blank',
+                        'rel' => 'noopener noreferrer',
+                        'escapeTitle' => false,
+                    ],
+                ) ?>
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle"
                         data-bs-toggle="dropdown" aria-expanded="false">
                         <?= $this->Icon->render('share') ?> <?= __('Share Event') ?>
                     </button>
                     <ul class="dropdown-menu">
-                        <li>
-                            <?= $this->Html->link(
-                                __('View Public Page'),
-                                $publicLandingUrl,
-                                [
-                                'class' => 'dropdown-item',
-                                'target' => '_blank',
-                                'rel' => 'noopener noreferrer',
-                                'icon' => 'external-link',
-                                ],
-                            ) ?>
-                        </li>
                         <li><button type="button" class="dropdown-item"
                             data-controller="clipboard" data-action="clipboard#copy"
                             data-clipboard-text-value="<?= h($publicLandingUrl) ?>"

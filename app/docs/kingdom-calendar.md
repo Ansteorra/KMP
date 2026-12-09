@@ -68,8 +68,10 @@ Publishing requires `GatheringPolicy::canPublish` and the “Can Publish Gatheri
 Calendar” permission; ordinary branch event management does not imply that ability. The
 endpoint is `POST /gatherings/publish/<id>?publish=true|false`.
 
-The calendar and iCalendar entries use a valid HTTP or HTTPS `website_url` when present.
-With a blank website field, the calendar links to the enabled KMP public event page.
+Gathering editors accept only HTTPS links for `website_url` and `preregister_url`.
+The calendar and iCalendar entries use `website_url` when it is a valid HTTPS link. An older
+HTTP link is ignored there, so the calendar falls back to the public event page if it is enabled.
+With a blank website field, the calendar links to the enabled public event page.
 A published event without either option has a plain-text title. This rule also applies
 to existing gatherings that have both destinations configured.
 The calendar shows `preregister_url` while `Gathering::is_preregistration_open` is true.
@@ -130,7 +132,7 @@ plus ones already attached. The schedule step uses the gathering's dates and tim
 - Stored entries that no longer fit keep their values and are flagged so the organizer can fix them.
 
 To change public details without the wizard, use **Public event details** in **Edit Gathering**.
-Use **View Public Page** after saving to see what attendees can see.
+Use **View Public Page**, below the gathering's date, location and RSVP summary, after saving to see what attendees can see.
 
 ## `/events`
 

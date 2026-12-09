@@ -12,7 +12,6 @@ use Cake\I18n\Date;
 <?php
 $this->extend('reader');
 
-$publicLandingUrl = $this->Url->build(['action' => 'publicLanding', $gathering->public_id], ['fullBase' => true]);
 $eventWebsite = $gathering->publicEventUrl();
 $hasManagementActions = $user->checkCan('edit', $gathering)
     || $user->checkCan('publish', $gathering)
@@ -30,14 +29,6 @@ $hasManagementActions = $user->checkCan('edit', $gathering)
         ) ?>
     <?php endif; ?>
 <?php endif; ?>
-<?php if ($gathering->public_page_enabled) : ?>
-    <?= $this->Html->link(
-        __('View Public Page (opens in new tab)'),
-        $publicLandingUrl,
-        ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank', 'rel' => 'noopener'],
-    ) ?>
-<?php endif; ?>
-
 <?php if ($hasManagementActions) : ?>
 <div class="dropdown d-inline-block">
     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown"
@@ -203,7 +194,7 @@ $hasManagementActions = $user->checkCan('edit', $gathering)
         <?php if ($eventWebsite !== null) : ?>
             <?= $this->Html->link($eventWebsite, $eventWebsite) ?>
         <?php elseif ($gathering->public_page_enabled) : ?>
-            <?= __('KMP public event page') ?>
+            <?= h(__('{0} public event page', $this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP'))) ?>
         <?php else : ?>
             <?= __('No event website link') ?>
         <?php endif; ?>
