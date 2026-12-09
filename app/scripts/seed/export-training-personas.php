@@ -14,6 +14,7 @@ declare(strict_types=1);
  * @link     https://github.com/Ansteorra/KMP
  */
 
+use App\Services\Training\TrainingSeed;
 use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
 
@@ -46,6 +47,7 @@ if (!$connection instanceof Connection) {
     exit(1);
 }
 assertLocalDatabase($connection);
+assertDevelopmentFixture($connection);
 
 $existing = is_file($seedPath) ? json_decode((string)file_get_contents($seedPath), true, 512, JSON_THROW_ON_ERROR) : [];
 $existing = is_array($existing) ? $existing : [];
@@ -81,6 +83,14 @@ foreach (array_merge($personaIds, $regularIds) as $memberId) {
 
 $seed = array_merge(['version' => 1], $existing, ['exported_on' => $today->format('Y-m-d'), 'members' => $members]);
 $json = json_encode($seed, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+// Validate before writing, e.g. a pending hire whose member was left out by --regular, so a bad
+// export never replaces the committed seed.
+try {
+    TrainingSeed::fromJson($json);
+} catch (RuntimeException $exception) {
+    fwrite(STDERR, 'The exported seed is invalid, so nothing was written: ' . $exception->getMessage() . "\n");
+    exit(1);
+}
 
 if ($check) {
     $current = is_file($seedPath) ? (string)file_get_contents($seedPath) : '';
@@ -122,6 +132,31 @@ function assertLocalDatabase(Connection $connection): void
     }
     if (!in_array(strtolower($host), ['127.0.0.1', 'db', 'localhost', 'postgres'], true)) {
         throw new RuntimeException("Refusing to export personas from database host '{$host}'.");
+    }
+}
+
+/**
+ * Refuse a database that is not the development fixture, even behind a local port forward. Member 1
+ * is exported by id, so it must be the fixture administrator, and the fixture's demo personas must exist.
+ *
+ * @param \Cake\Database\Connection $connection Database connection
+ * @return void
+ */
+function assertDevelopmentFixture(Connection $connection): void
+{
+    $admin = $connection->execute(
+        'SELECT email_address, membership_number FROM members WHERE id = 1',
+    )->fetch('assoc');
+    $demoPersonas = (int)$connection->execute(
+        "SELECT COUNT(*) FROM members WHERE email_address ILIKE '%@ampdemo.com'",
+    )->fetchColumn(0);
+    $isFixtureAdmin = is_array($admin)
+        && strtolower((string)$admin['email_address']) === 'admin@amp.ansteorra.org'
+        && (string)$admin['membership_number'] === 'AdminAccount';
+    if (!$isFixtureAdmin || $demoPersonas < 10) {
+        throw new RuntimeException(
+            'Refusing to export personas: this database does not look like the development fixture.',
+        );
     }
 }
 

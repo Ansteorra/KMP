@@ -95,11 +95,12 @@ final class TrainingConfigCatalog
         . '|signing|webhook|oauth|client[._ -]?id|\\bkey$|[._ -]key$|^backup\\.|github$|[._]gate$)/i';
 
     /**
-     * Keys inside structured (YAML/JSON) values that hold credentials.
+     * Keys inside structured (YAML/JSON) values that hold credentials, including prefixed ones such
+     * as `access_token` or `smtp-password`. A bare `key` counts only on its own, not in `sort_key`.
      */
     private const SECRET_VALUE_KEY_PATTERN =
-        '/(^|[\\s{,"\'])(api[_-]?key|apikey|token|secret|passw\\w*|private[_-]?key|client[_-]?secret|key)'
-        . '["\']?\\s*[:=]/im';
+        '/(^|[\\s{,"\'])((?:[\\w.-]*[_.-])?(api[_-]?key|apikey|token|secret|passw\\w*|private[_-]?key'
+        . '|client[_-]?secret)|key)["\']?\\s*[:=]/im';
 
     /**
      * A long unbroken run of key-like characters: a random token or key.

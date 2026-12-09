@@ -122,7 +122,10 @@ POC before it reaches `main`. Production setup is in
 2. From `app/` in the development container, run
    `php scripts/seed/export-training-personas.php`. This rewrites `members`,
    records the reference date as `exported_on`, and keeps the hand-tuned sections
-   (`member_defaults`, `pending_hires`, `events`, `recommendations`). Options:
+   (`member_defaults`, `pending_hires`, `events`, `recommendations`). It refuses
+   any database that is not the development fixture, and validates the whole seed
+   before writing, so a bad export (for example a pending hire whose member was
+   left out) leaves the committed file unchanged. Options:
    - `--regular=N` samples N regular fictional members (default 25).
    - `--check` compares the database with the committed personas without writing,
      using the seed's `exported_on` date so the result does not change from day

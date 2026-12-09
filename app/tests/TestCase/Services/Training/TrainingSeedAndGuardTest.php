@@ -167,9 +167,12 @@ class TrainingSeedAndGuardTest extends TestCase
             ['name' => 'Custom.Login', 'value' => 'hunter2', 'type' => 'password'],
             ['name' => 'Activities.api_access.gw_gate', 'value' => 'short'],
             ['name' => 'Other.Value', 'value' => 'giE36JsEazhckMdFCbYfE9pgdTNLE9hdp8T2ZMgw'],
+            ['name' => 'Some.Service', 'value' => '{"endpoint": "https://example.test", "access_token": "abc"}'],
+            ['name' => 'Mail.Relay', 'value' => "---\nhost: relay\nsmtp-password: abc\n", 'type' => 'yaml'],
+            ['name' => 'Grid.Columns', 'value' => '{"sort_key": "name", "monkey": "business"}', 'type' => 'json'],
         ], []);
         $this->assertSame(
-            ['Activity.SecretaryEmail', 'Awards.ViewConfig.Default'],
+            ['Activity.SecretaryEmail', 'Awards.ViewConfig.Default', 'Grid.Columns'],
             array_column($kept, 'name'),
             'Credentials are dropped by name, type, or value.',
         );

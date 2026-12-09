@@ -8,8 +8,8 @@ use App\KMP\TenantMetadata;
 use App\Services\BackupSchemaManifestService;
 use App\Services\BackupService;
 use App\Services\Cache\TenantCacheClearer;
-use App\Services\Platform\TenantHostResolver;
 use App\Services\Platform\PostgresTenantMigrationLockManager;
+use App\Services\Platform\TenantHostResolver;
 use App\Services\Platform\TenantLifecycleService;
 use App\Services\RestoreStatusService;
 use App\Services\TenantConnectionManager;
@@ -155,9 +155,12 @@ class TrainingTenantBuilder
                 }
                 /** @var \Cake\Database\Connection $connection */
                 $connection = ConnectionManager::get('default');
-                // The same advisory lock as `tenant migrate`, so a release cannot migrate this tenant mid-rebuild.
-                $migrationLock = (new PostgresTenantMigrationLockManager())->acquire($connection, $suspended);
+                $migrationLock = null;
+                // markCompleted() and markFailed() delete the restore lock. Nothing deletes it again, since by
+                // then it could belong to another rebuild.
                 try {
+                    // The same advisory lock as `tenant migrate`, so a release cannot migrate this tenant mid-rebuild.
+                    $migrationLock = (new PostgresTenantMigrationLockManager())->acquire($connection, $suspended);
                     if (!$migrationLock->acquired) {
                         throw new RuntimeException('A tenant migration is running for the training tenant; try again.');
                     }
@@ -184,8 +187,7 @@ class TrainingTenantBuilder
                     $status->markFailed('Training tenant rebuild failed: ' . $e->getMessage());
                     throw $e;
                 } finally {
-                    $migrationLock->release();
-                    $status->releaseLock();
+                    $migrationLock?->release();
                 }
             });
         } catch (Throwable $e) {
