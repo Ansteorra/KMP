@@ -201,6 +201,43 @@ class TrainingScenarioPlanner
     }
 
     /**
+     * Choose the start date for a seeded officer hire.
+     *
+     * A warrant request needs a warrant period that starts on or before the hire and ends after it.
+     * When the wanted day is past the last period, the hire starts on the last covered day instead,
+     * provided that day is still after the as-of day. Null means no later day is covered.
+     *
+     * @param \DateTimeImmutable $asOf Day the rebuild runs as of
+     * @param \DateTimeImmutable $wanted Day the seed asks the hire to start
+     * @param list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}> $periods Warrant period start and end dates
+     * @return \DateTimeImmutable|null
+     */
+    public static function hireStart(
+        DateTimeImmutable $asOf,
+        DateTimeImmutable $wanted,
+        array $periods,
+    ): ?DateTimeImmutable {
+        $today = $asOf->setTime(0, 0);
+        $wanted = $wanted->setTime(0, 0);
+        $best = null;
+        foreach ($periods as [$start, $end]) {
+            $start = $start->setTime(0, 0);
+            if ($start > $wanted) {
+                continue;
+            }
+            $latest = min($wanted, $end->setTime(0, 0)->modify('-1 day'));
+            if ($latest < $start || $latest <= $today) {
+                continue;
+            }
+            if ($best === null || $latest > $best) {
+                $best = $latest;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
      * Convert a local date plan to UTC.
      *
      * @param \DateTimeImmutable $local Local wall-clock time
