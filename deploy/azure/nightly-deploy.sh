@@ -120,7 +120,7 @@ wait_job() {
             Succeeded)
                 ok "$label succeeded"
                 return 0 ;;
-            Failed|Cancelled|Degraded)
+            Failed|Stopped|Cancelled|Degraded)
                 warn "$label finished with $status — log tail:"
                 az containerapp job execution show -g "$RG" -n "$job" --job-execution-name "$exec_name" -o yaml 2>&1 | tail -40 || true
                 return 1 ;;

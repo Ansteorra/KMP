@@ -189,7 +189,7 @@ wait_for_execution() {
         echo "[$attempt/$attempts] $label status: $status"
         case "$status" in
             Succeeded) return ;;
-            Failed|Cancelled|Degraded)
+            Failed|Stopped|Cancelled|Degraded)
                 az containerapp job execution show \
                     --resource-group "$resource_group" \
                     --name "$job" \

@@ -85,7 +85,7 @@ while :; do
     echo "  $(date -u +%H:%M:%S) $status"
     case "$status" in
         Succeeded) echo "Training rebuild succeeded."; exit 0 ;;
-        Failed|Cancelled|Degraded)
+        Failed|Stopped|Cancelled|Degraded)
             echo "Training rebuild finished with $status. Check the job execution logs in Log Analytics." >&2
             exit 1 ;;
     esac
