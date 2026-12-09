@@ -3,7 +3,15 @@ set -eu
 
 php /usr/local/bin/verify-kmp-php-version.php
 
-# Refresh all inherited native libraries before compiling extensions against them.
+# Extensions are compiled by build-php-extensions.sh in the php-extensions stage
+# and copied in before this script runs, together with their package manifest.
+extension_manifest=/opt/kmp-php-extensions
+if [ ! -s "$extension_manifest/runtime-packages.txt" ] || [ ! -s "$extension_manifest/modules.txt" ]; then
+    echo 'Compiled PHP extension manifest is missing; copy the php-extensions stage first.' >&2
+    exit 1
+fi
+
+# Refresh all inherited native libraries on every runtime build.
 # Preserve Docker's existing Apache configuration when a security update changes conffiles.
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -14,19 +22,8 @@ case "${VERSION_CODENAME:-}" in
     *) echo 'Unsupported Debian runtime release' >&2; exit 1 ;;
 esac
 
-install-php-extensions \
-        bcmath \
-        bz2 \
-        gd \
-        grpc-1.82.0 \
-        intl \
-        opcache \
-        pdo_pgsql \
-        protobuf-5.36.1 \
-        redis-6.3.0 \
-        zip \
-        apcu-5.1.28 \
-        yaml-2.3.0
+# Install (and mark as manually required) the shared libraries the extensions load.
+xargs -r apt-get install -y --no-install-recommends < "$extension_manifest/runtime-packages.txt"
 
 apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
@@ -98,4 +95,17 @@ dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' \
     | xargs -r apt-get purge -y --auto-remove
 rm -rf /var/lib/apt/lists/*
 php /usr/local/bin/verify-kmp-php-version.php
-php -r 'if (!extension_loaded("gd")) { exit(1); }'
+
+# Fail the build if an extension lost a shared library or does not load.
+extension_dir="$(php -r 'echo ini_get("extension_dir");')"
+for module in "$extension_dir"/*.so; do
+    if ldd "$module" | grep -q 'not found'; then
+        echo "Unresolved shared library for $module:" >&2
+        ldd "$module" >&2
+        exit 1
+    fi
+done
+while IFS= read -r module_name; do
+    php -r 'exit(extension_loaded($argv[1]) ? 0 : 1);' "$module_name" \
+        || { echo "PHP extension did not load: $module_name" >&2; exit 1; }
+done < "$extension_manifest/modules.txt"

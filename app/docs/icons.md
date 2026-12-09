@@ -1,6 +1,6 @@
 # KMP icons
 
-KMP combines **Tabler Outline 3.50.0**, **Hugeicons Free Stroke Rounded 4.3.5**,
+KMP combines **Tabler Outline 3.54.0**, **Hugeicons Free Stroke Rounded 4.4.0**,
 and an original **KMP Rounded Outline 1.4.0** activity collection.
 Both exact npm packages are MIT licensed and locked with archive integrity hashes in
 `package-lock.json`. Only `@tabler/icons/tabler-nodes-outline.json` and the drawing

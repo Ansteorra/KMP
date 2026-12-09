@@ -358,7 +358,7 @@ class MembersGridColumns extends BaseGridColumns
          *                'action' => 'delete',
          *                $row['id']
          *            ], [
-         *                'escape' => false,
+         *                'escapeTitle' => false,
          *                'class' => 'btn btn-sm btn-outline-danger',
          *                'confirm' => 'Are you sure you want to delete this member?',
          *                'data-turbo-frame' => '_top',

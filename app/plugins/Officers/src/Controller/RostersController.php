@@ -98,6 +98,7 @@ class RostersController extends AppController
                             'state',
                             'zip',
                             'warrantable',
+                            'status',
                             'birth_month',
                             'birth_year',
                         ]);

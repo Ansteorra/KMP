@@ -60,8 +60,17 @@ param platformAdminHosts = ''
 param platformDataConsoleEnabled = false
 param containerAppCustomDomains = [
   {
+    name: 'amp.ansteorra.org-kmpprod--260719203446'
+    hostName: 'amp.ansteorra.org'
+    validation: 'HTTP'
+  }
+  {
     name: 'poc-production.kmpdev.ansteo-kmpprod--260715230107'
     hostName: 'poc-production.kmpdev.ansteorra.org'
+  }
+  {
+    name: 'mc-kmpprod-acaenv-training-amp-ans-7054'
+    hostName: 'training.amp.ansteorra.org'
   }
 ]
 

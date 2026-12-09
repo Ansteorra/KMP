@@ -1,0 +1,102 @@
+name: Training / Reset tenant
+
+# Rebuilds the training tenant from production's live security and catalogue
+# configuration plus the committed persona seed. The training tenant runs on the
+# production deployment, so releases already keep its code current; this
+# workflow only refreshes its data. It has no schedule: run it from the Actions
+# tab when the training data needs a reset.
+
+on:
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: Training calendar start date (YYYY-MM-DD). Blank means today.
+        required: false
+        default: ''
+      horizon_months:
+        description: Months of kingdom events (1-6)
+        required: false
+        default: '4'
+      events:
+        description: Kingdom events to create (max 25)
+        required: false
+        default: '16'
+      recommendations:
+        description: Award recommendations to submit. Blank uses the seed file.
+        required: false
+        default: ''
+      dry_run:
+        description: Only validate tenants and read production configuration
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  # Its own group: sharing the production deploy group would let a queued reset
+  # cancel a pending production deploy. Release migrations treat a training
+  # tenant that fails mid-rebuild as a warning, so overlapping is safe.
+  group: training-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Rebuild training tenant
+    runs-on: ubuntu-latest
+    environment:
+      name: training
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_PROVISION_JOB_NAME: ${{ vars.AZURE_PROVISION_JOB_NAME }}
+      SOURCE_TENANT: ${{ vars.KMP_TRAINING_SOURCE_TENANT }}
+      TRAINING_TENANT: ${{ vars.KMP_TRAINING_TENANT }}
+      AS_OF: ${{ inputs.as_of }}
+      HORIZON_MONTHS: ${{ inputs.horizon_months }}
+      EVENTS: ${{ inputs.events }}
+      RECOMMENDATIONS: ${{ inputs.recommendations }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Check out trusted deployment tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - name: Validate training configuration
+        run: |
+          set -euo pipefail
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID AZURE_RESOURCE_GROUP \
+            AZURE_PROVISION_JOB_NAME SOURCE_TENANT TRAINING_TENANT; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing training environment variable: $name" >&2
+              exit 64
+            fi
+          done
+
+      - name: Azure login with GitHub OIDC
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Rebuild training tenant
+        run: |
+          set -euo pipefail
+          args=(
+            --resource-group "$AZURE_RESOURCE_GROUP"
+            --job "$AZURE_PROVISION_JOB_NAME"
+            --source "$SOURCE_TENANT"
+            --target "$TRAINING_TENANT"
+            --horizon-months "$HORIZON_MONTHS"
+            --events "$EVENTS"
+          )
+          [[ -n "$AS_OF" ]] && args+=(--as-of "$AS_OF")
+          [[ -n "$RECOMMENDATIONS" ]] && args+=(--recommendations "$RECOMMENDATIONS")
+          [[ "$DRY_RUN" == "true" ]] && args+=(--dry-run)
+          bash deploy/azure/training-reset.sh "${args[@]}"

@@ -5,6 +5,9 @@ declare(strict_types=1);
 $guided = $guided ?? false;
 $descriptionHasError = $this->Form->isFieldError('description');
 $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
+// Browsers check this before submit; GatheringsTable enforces the same https-only rule on save.
+$httpsPattern = '[Hh][Tt][Tt][Pp][Ss]://.+';
+$httpsTitle = __('Enter a full URL starting with https://');
 ?>
 <?php if ($guided) : ?>
     <?php
@@ -64,16 +67,21 @@ $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
         'type' => 'url',
         'label' => $guided ? __('Gathering webpage or local group website') : __('External event website (optional)'),
         'placeholder' => 'https://…',
-        'help' => $guided ? __('Enter the full URL, starting with https:// or http://.')
-            : __('The kingdom calendar opens this website when you provide a URL. '
-                . 'Leave it blank to link to the enabled KMP public event page.'),
+        'pattern' => $httpsPattern,
+        'title' => $httpsTitle,
+        'help' => $guided ? __('Enter the full URL, starting with https://.')
+            : __(
+                'The kingdom calendar opens this website when you provide a URL. It must start with https://. '
+                . 'Leave it blank to link to the enabled {0} public event page.',
+                h($siteTitle),
+            ),
     ]) ?>
     <?php if ($guided) : ?>
     </div>
     <?php else : ?>
         <?= $this->Form->control('public_page_enabled', [
             'type' => 'checkbox',
-            'label' => __('Enable KMP public event page'),
+            'label' => __('Enable {0} public event page', $siteTitle),
             'help' => __(
                 'You can preview the page after saving. Publishing to the kingdom calendar is a separate step. '
                 . 'If both website options are blank or off, a published event appears without a website link.',
@@ -107,7 +115,13 @@ $siteTitle = (string)$this->KMP->getAppSetting('KMP.ShortSiteTitle', 'KMP');
                 'type' => 'url',
                 'label' => __('Pre-Registration Link'),
                 'placeholder' => 'https://…',
-                'help' => __('Link to an external registration or payment page from the calendar and KMP event page.'),
+                'pattern' => $httpsPattern,
+                'title' => $httpsTitle,
+                'help' => __(
+                    'Link to an external registration or payment page from the calendar and {0} event page. '
+                    . 'It must start with https://.',
+                    h($siteTitle),
+                ),
             ]) ?>
         </div>
         <div class="col-md-5">

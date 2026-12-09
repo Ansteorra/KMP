@@ -5,6 +5,8 @@ namespace App\Test\TestCase\Controller;
 
 use App\KMP\GridColumns\GatheringsGridColumns;
 use App\KMP\Telemetry\RequestQueryCounter;
+use App\KMP\TenantContext;
+use App\KMP\TenantMetadata;
 use App\KMP\TimezoneHelper;
 use App\Model\Entity\ActionItem;
 use App\Model\Entity\GatheringActivity;
@@ -17,6 +19,7 @@ use Awards\Model\Entity\BestowalTodoTemplateItem;
 use Awards\Model\Entity\CourtAgendaItem;
 use Awards\Model\Entity\CourtAgendaSegment;
 use Cake\Cache\Cache;
+use Cake\Core\Configure;
 use Cake\I18n\DateTime;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -280,6 +283,31 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseNotContains('Created By');
     }
 
+    /** Confirm prompts keep quoted record names intact inside the escaped attribute. */
+    public function testViewConfirmMessagesEscapeQuotedNames(): void
+    {
+        $gathering = $this->createCalendarGathering('Fall "Crown" Tourney', false, [
+            'cancelled_at' => DateTime::now(),
+        ]);
+        $this->linkActivity($gathering, 'Open "Target" Archery');
+
+        $this->get('/gatherings/view/' . $gathering->public_id);
+        $this->assertResponseOk();
+
+        $dom = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML((string)$this->_response->getBody());
+        libxml_clear_errors();
+        $messages = [];
+        foreach ((new DOMXPath($dom))->query('//a[@data-confirm-message]') as $link) {
+            $messages[] = $link->getAttribute('data-confirm-message');
+        }
+        $this->assertContains('Are you sure you want to restore "Fall "Crown" Tourney"?', $messages);
+        $this->assertContains('Remove "Open "Target" Archery" from this gathering?', $messages);
+        $this->assertResponseContains('data-confirm-message="Remove &quot;Open &quot;Target&quot; Archery&quot; from this gathering?"');
+        $this->assertResponseNotContains('Archery"=""');
+    }
+
     /** Members get the native reader and only contacts marked for sharing. */
     public function testMemberReaderKeepsPrivateContactsAndManagementOut(): void
     {
@@ -331,6 +359,10 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertSame(1, substr_count($body, 'id="qrCodeModal"'));
         $this->assertSame('upcoming', $this->viewVariable('readerStatus'));
         $this->assertTrue($this->viewVariable('readerCanRsvp'));
+        // The public page link sits with the event links below the summaries, not in the header tools.
+        $this->assertSame(1, substr_count($body, 'View Public Page'));
+        $this->assertGreaterThan(strpos($body, 'gathering-reader-links'), strpos($body, 'View Public Page'));
+        $this->assertLessThan(strpos($body, 'id="nav-tabButtons"'), strpos($body, 'View Public Page'));
     }
 
     /** Cancellation prevents new RSVPs; owners can still update an existing RSVP. */
@@ -946,6 +978,50 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('Save changes');
     }
 
+    /** A rerun shows member-linked staff by name with their stored role and contact, and saving it changes nothing. */
+    public function testWizardRerunShowsMemberStaffAndKeepsThemOnUnchangedSave(): void
+    {
+        [$gathering] = $this->createWizardGathering();
+        $members = $this->getTableLocator()->get('Members');
+        $steward = $members->get(self::TEST_MEMBER_AGATHA_ID);
+        $marshal = $members->get(self::TEST_MEMBER_BRYCE_ID);
+        $staff = $this->getTableLocator()->get('GatheringStaff');
+        $stewardRow = $staff->saveOrFail($staff->newEntity([
+            'gathering_id' => $gathering->id, 'member_id' => $steward->id, 'role' => 'Event Steward',
+            'is_steward' => true, 'email' => 'wizard-steward@example.test', 'phone' => '555-0100',
+            'contact_notes' => 'Text first', 'sort_order' => 0,
+        ]));
+        $marshalRow = $staff->saveOrFail($staff->newEntity([
+            'gathering_id' => $gathering->id, 'member_id' => $marshal->id, 'role' => 'Marshal in Charge',
+            'is_steward' => false, 'sort_order' => 101,
+        ]));
+        $before = $staff->find()->where(['gathering_id' => $gathering->id])->orderBy(['id' => 'ASC'])
+            ->all()->map(fn($row) => $row->toArray())->toList();
+
+        $this->get('/gatherings/wizard/' . $gathering->public_id);
+
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('data-row-label="Unknown"');
+        $this->assertResponseContains('data-row-label="' . h($steward->sca_name) . '"');
+        $this->assertResponseContains('data-row-label="' . h($marshal->sca_name) . '"');
+        $xpath = $this->wizardXPath();
+        $field = fn(int $id, string $name): string => (string)$xpath->evaluate(
+            sprintf('string(//*[@name="staff[%d][%s]"][not(@type="hidden")]/@value)', $id, $name),
+        );
+        $this->assertSame('Event Steward', $field($stewardRow->id, 'role'));
+        $this->assertSame('wizard-steward@example.test', $field($stewardRow->id, 'email'));
+        $this->assertSame('555-0100', $field($stewardRow->id, 'phone'));
+        $this->assertSame('Marshal in Charge', $field($marshalRow->id, 'role'));
+
+        // Submit the rendered form untouched, as a browser would.
+        $this->post('/gatherings/wizard/' . $gathering->public_id, $this->wizardFormData($xpath));
+
+        $this->assertRedirectContains('/gatherings/view/' . $gathering->public_id);
+        $after = $staff->find()->where(['gathering_id' => $gathering->id])->orderBy(['id' => 'ASC'])
+            ->all()->map(fn($row) => $row->toArray())->toList();
+        $this->assertEquals($before, $after);
+    }
+
     /** Members who cannot edit a gathering cannot rerun its Guided Setup. */
     public function testWizardRerunRequiresEditAccess(): void
     {
@@ -1029,6 +1105,55 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertFalse($this->getTableLocator()->get('Gatherings')->exists(['name' => 'Wizard Invalid Schedule']));
     }
 
+    /** Parse the last response's Guided Setup form. */
+    private function wizardXPath(): DOMXPath
+    {
+        $document = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $document->loadHTML((string)$this->_response->getBody());
+        libxml_clear_errors();
+
+        return new DOMXPath($document);
+    }
+
+    /**
+     * Collect the values a browser would submit from the Guided Setup form, skipping row templates.
+     *
+     * @return array<string, mixed>
+     */
+    private function wizardFormData(DOMXPath $xpath): array
+    {
+        $pairs = [];
+        $controls = $xpath->query('//form[contains(@data-controller, "gathering-wizard")]'
+            . '//*[self::input or self::textarea or self::select][@name][not(ancestor::template)]');
+        foreach ($controls as $control) {
+            $name = $control->getAttribute('name');
+            $disabled = $control->hasAttribute('disabled')
+                || $xpath->evaluate('count(ancestor::fieldset[@disabled])', $control) > 0;
+            if ($disabled || str_starts_with($name, '_Token') || $name === '_csrfToken') {
+                continue;
+            }
+            $type = strtolower($control->getAttribute('type'));
+            if (in_array($type, ['submit', 'button', 'file'], true)) {
+                continue;
+            }
+            if (in_array($type, ['checkbox', 'radio'], true) && !$control->hasAttribute('checked')) {
+                continue;
+            }
+            $value = match ($control->nodeName) {
+                'textarea' => $control->textContent,
+                'select' => (string)($xpath->query('.//option[@selected]', $control)->length > 0
+                    ? $xpath->evaluate('string(.//option[@selected][1]/@value)', $control)
+                    : $xpath->evaluate('string(.//option[1]/@value)', $control)),
+                default => $control->getAttribute('value'),
+            };
+            $pairs[] = rawurlencode($name) . '=' . rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $data);
+
+        return $data;
+    }
+
     /**
      * @return array{0: \App\Model\Entity\Gathering}
      */
@@ -1104,6 +1229,28 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             (string)$this->_response->getBody(),
         );
         $this->assertResponseNotContains('type="datetime-local"');
+    }
+
+    /** The edit form names the public page after the site and accepts only https links. */
+    public function testEditPublicDetailsUseSiteTitleAndRequireHttps(): void
+    {
+        $original = Configure::read('KMP.ShortSiteTitle');
+        Configure::write('KMP.ShortSiteTitle', 'Guild & <Friends>');
+        try {
+            $this->get('/gatherings/edit/1');
+        } finally {
+            Configure::write('KMP.ShortSiteTitle', $original);
+        }
+        $this->assertResponseOk();
+        $this->assertResponseContains('Enable Guild &amp; &lt;Friends&gt; public event page');
+        $this->assertResponseContains('enabled Guild &amp; &lt;Friends&gt; public event page');
+        $this->assertResponseNotContains('KMP public event page');
+        $this->assertResponseNotContains('Guild & <Friends>');
+        $this->assertResponseNotContains('https:// or http://');
+        $this->assertSame(2, substr_count(
+            (string)$this->_response->getBody(),
+            'pattern="[Hh][Tt][Tt][Pp][Ss]://.+"',
+        ));
     }
 
     /**
@@ -2105,6 +2252,48 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
      * @return void
      * @uses \App\Controller\GatheringsController::publicCalendar()
      */
+    public function testTrainingNoticeShowsOnPublicEventMobileAndErrorLayoutsOnlyInTrainingTenants(): void
+    {
+        $training = new TenantMetadata(
+            'id-training',
+            'training',
+            'Training',
+            'active',
+            'db',
+            'kmp_training',
+            'kmp_training_role',
+            null,
+            ['training' => ['enabled' => true]],
+        );
+        // Public pages, because a session does not carry into another tenant's context.
+        $pages = ['/events', '/events?embed=1', '/offline?page=calendar'];
+        foreach ($pages as $page) {
+            TenantContext::with($training, fn() => $this->get($page));
+            $this->assertResponseOk($page);
+            $this->assertResponseContains('kmp-training-banner', $page . ' shows the training notice');
+
+            $this->get($page);
+            $this->assertResponseOk($page);
+            $this->assertResponseNotContains('kmp-training-banner', $page . ' has no notice outside training');
+        }
+
+        // The production error layout, which debug mode replaces with the developer error page.
+        $debug = Configure::read('debug');
+        Configure::write('debug', false);
+        try {
+            $missing = '/gatherings/public-landing/no-such-gathering';
+            TenantContext::with($training, fn() => $this->get($missing));
+            $this->assertResponseCode(404);
+            $this->assertResponseContains('kmp-training-banner', 'Error pages show the training notice');
+
+            $this->get($missing);
+            $this->assertResponseCode(404);
+            $this->assertResponseNotContains('kmp-training-banner');
+        } finally {
+            Configure::write('debug', $debug);
+        }
+    }
+
     public function testPublicCalendarGroupsActivitiesAndPrioritizesRoyalProgressActivitiesAndOrderCircles(): void
     {
         $published = $this->createCalendarGathering('Grouped filter published fixture', true);
@@ -2823,7 +3012,13 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains('Standalone calendar introduction');
         $this->assertResponseContains('id="calendar-rsvp-' . $gathering->id . '"');
 
-        $this->get('/events?embed=1&q=Embedded+RSVP+fixture');
+        $originalSiteTitle = Configure::read('KMP.ShortSiteTitle');
+        Configure::write('KMP.ShortSiteTitle', 'Guild & <Friends>');
+        try {
+            $this->get('/events?embed=1&q=Embedded+RSVP+fixture');
+        } finally {
+            Configure::write('KMP.ShortSiteTitle', $originalSiteTitle);
+        }
         $this->assertResponseOk();
         $this->assertFalse($this->_response->hasHeader('X-Frame-Options'));
         $this->assertFalse($this->_response->hasHeader(PublicCalendarSettings::FRAME_ORIGINS_HEADER));
@@ -2844,7 +3039,8 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
             '/href="\/events\?q=Embedded(?:%20|\+)RSVP(?:%20|\+)fixture#event-details-/',
             (string)$this->_response->getBody(),
         );
-        $this->assertResponseContains('RSVP in KMP');
+        $this->assertResponseContains('RSVP in Guild &amp; &lt;Friends&gt;');
+        $this->assertResponseNotContains('RSVP in KMP');
 
         $this->get('/gatherings/public-landing/' . $gathering->public_id . '?embed=1');
         $this->assertResponseOk();
@@ -3402,5 +3598,49 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         ]]);
         $this->assertRedirectContains('/pages/unauthorized');
         $this->assertSame('35.00000000', (string)$gatherings->get($gathering->id)->latitude);
+    }
+
+    /** A role granted the table-level repair policy sees the Config menu link and can open the page. */
+    public function testRepairCoordinatesMenuFollowsTheTablePolicyGrant(): void
+    {
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+        $this->get('/gatherings/calendar');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Gathering Map Repair');
+
+        $permissions = $this->getTableLocator()->get('Permissions');
+        $permission = $permissions->saveOrFail($permissions->newEntity([
+            'name' => 'Repair gathering coordinates fixture', 'scoping_rule' => 'Global',
+        ]));
+        $this->getTableLocator()->get('PermissionPolicies')->saveOrFail(
+            $this->getTableLocator()->get('PermissionPolicies')->newEntity([
+                'permission_id' => $permission->id,
+                'policy_class' => 'App\\Policy\\GatheringsTablePolicy',
+                'policy_method' => 'canRepairCoordinates',
+            ]),
+        );
+        $roles = $this->getTableLocator()->get('Roles');
+        $role = $roles->saveOrFail($roles->newEntity(['name' => 'Coordinate repair fixture']));
+        $roles->getConnection()->insert('roles_permissions', [
+            'role_id' => $role->id, 'permission_id' => $permission->id,
+            'created' => DateTime::now()->toDateTimeString(), 'created_by' => self::ADMIN_MEMBER_ID,
+        ]);
+        $memberRoles = $this->getTableLocator()->get('MemberRoles');
+        $memberRoles->saveOrFail($memberRoles->newEntity([
+            'member_id' => self::TEST_MEMBER_BRYCE_ID, 'role_id' => $role->id,
+            'branch_id' => self::KINGDOM_BRANCH_ID,
+            'start_on' => DateTime::now()->subDays(1), 'expires_on' => DateTime::now()->addDays(1),
+            'approver_id' => self::ADMIN_MEMBER_ID,
+            'created_by' => self::ADMIN_MEMBER_ID, 'modified_by' => self::ADMIN_MEMBER_ID,
+        ]));
+        Cache::clearGroup('security');
+        $this->authenticateAsMember(self::TEST_MEMBER_BRYCE_ID);
+
+        $this->get('/gatherings/calendar');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Gathering Map Repair');
+
+        $this->get('/gatherings/repair-coordinates');
+        $this->assertResponseOk();
     }
 }

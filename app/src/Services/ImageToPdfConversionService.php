@@ -1029,7 +1029,13 @@ class ImageToPdfConversionService
                 'skipped_files' => $mergeResult->data['skipped_files'] ?? [],
             ]);
         } catch (Exception $e) {
-            Log::error('pdf.conversion_failed', ['event' => 'pdf.conversion_failed']);
+            // Reasons are fixed service messages (no client filenames). These keys pass LogPrivacy.
+            Log::error('pdf.conversion_failed', [
+                'event' => 'pdf.conversion_failed',
+                'error_class' => $e::class,
+                'failure_reason' => $e->getMessage(),
+                'count' => count($fileInfos),
+            ]);
             if (is_file($outputPath)) {
                 unlink($outputPath);
             }

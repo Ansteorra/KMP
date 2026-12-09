@@ -658,6 +658,7 @@
         style="z-index: 21;" href="<?= isset($calendarSettings) ? '#calendar-events' : '#main-content' ?>">
         <?= __('Skip to main content') ?>
     </a>
+    <?= $this->element('training_banner') ?>
     <?php if (empty($calendarEmbed)) : ?>
         <div id="flash-messages">
             <?= $this->Flash->render() ?>

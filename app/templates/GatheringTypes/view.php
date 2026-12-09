@@ -120,7 +120,7 @@ echo $this->KMP->startBlock("pageTitle") ?>
                                         ['action' => 'removeActivity', $gatheringType->id, $activity->id],
                                         [
                                             'confirm' => __('Are you sure you want to remove "{0}" from this gathering type?', $activity->name),
-                                            'escape' => false,
+                                            'escapeTitle' => false,
                                             'title' => __('Remove'),
                                             'class' => 'btn btn-sm btn-outline-danger'
                                         ]

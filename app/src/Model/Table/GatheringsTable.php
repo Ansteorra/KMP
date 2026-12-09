@@ -173,19 +173,19 @@ class GatheringsTable extends Table
             ->scalar('website_url')
             ->maxLength('website_url', 512)
             ->allowEmptyString('website_url')
-            ->add('website_url', 'httpUrl', [
+            ->add('website_url', 'httpsUrl', [
                 'rule' => static fn($value): bool => is_string($value) && Gathering::isEventWebsite(trim($value)),
-                'message' => __('Website must be a full URL including http:// or https://'),
+                'message' => __('Website must be a full URL starting with https://'),
             ]);
 
         $validator
             ->scalar('preregister_url')
             ->maxLength('preregister_url', 512)
             ->allowEmptyString('preregister_url')
-            ->urlWithProtocol(
-                'preregister_url',
-                __('Pre-registration link must be a full URL including http:// or https://'),
-            );
+            ->add('preregister_url', 'httpsUrl', [
+                'rule' => static fn($value): bool => is_string($value) && Gathering::isEventWebsite(trim($value)),
+                'message' => __('Pre-registration link must be a full URL starting with https://'),
+            ]);
 
         $validator
             ->date('preregister_closes_on')

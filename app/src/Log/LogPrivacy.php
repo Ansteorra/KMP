@@ -17,6 +17,8 @@ final class LogPrivacy
         'gathering_waiver_id', 'waiver_type_id', 'tenant_id', 'member_id', 'job_id',
         'request_query_number', 'query_number', 'turbo_frame', 'is_ajax', 'success',
         'connection', 'role', 'took', 'numRows',
+        // Diagnostics: an exception class name and a fixed service failure message (still message-redacted).
+        'error_class', 'failure_reason',
     ];
 
     /** @return array<string, mixed> */

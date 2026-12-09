@@ -36,6 +36,7 @@ use Cake\Core\Configure;
 
 <body>
     <div class="error-container">
+        <?= $this->element('training_banner') ?>
         <div id="flash-messages">
             <?= $this->Flash->render() ?>
         </div>

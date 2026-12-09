@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\KMP\TenantContext;
+use App\Services\Training\TrainingTenantGuard;
 use Cake\Event\EventInterface;
 
 /**
@@ -57,6 +59,10 @@ class ErrorController extends AppController
         parent::beforeRender($event);
 
         $this->viewBuilder()->setTemplatePath('Error');
+        // beforeFilter() skips AppController's, which sets this for every other page. A request's
+        // tenant scope has usually unwound by the time its error page renders.
+        $tenant = TenantContext::tryCurrent() ?? TenantContext::errorPageTenant();
+        $this->set('trainingEnvironment', $tenant !== null && TrainingTenantGuard::isTrainingTenant($tenant));
     }
 
     /**

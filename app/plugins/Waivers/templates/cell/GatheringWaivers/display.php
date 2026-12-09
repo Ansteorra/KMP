@@ -81,7 +81,7 @@ $isCancelled = $gathering->cancelled_at !== null;
                         ],
                         [
                         'class' => 'btn btn-sm btn-outline-success me-2',
-                        'escape' => false,
+                        'escapeTitle' => false,
                         'confirm' => __('Reopen waiver collection for this gathering?'),
                         ],
                     ) ?>
@@ -96,7 +96,7 @@ $isCancelled = $gathering->cancelled_at !== null;
                         ],
                         [
                         'class' => 'btn btn-sm btn-outline-danger me-2',
-                        'escape' => false,
+                        'escapeTitle' => false,
                         'confirm' => __('Closing waivers will prevent new uploads or attestations. Continue?'),
                         ],
                     ) ?>
@@ -114,7 +114,7 @@ $isCancelled = $gathering->cancelled_at !== null;
                         ],
                         [
                         'class' => 'btn btn-sm btn-outline-secondary me-2',
-                        'escape' => false,
+                        'escapeTitle' => false,
                         'confirm' => __('Remove the ready-to-close status from this gathering?'),
                         ],
                     ) ?>
@@ -129,7 +129,7 @@ $isCancelled = $gathering->cancelled_at !== null;
                         ],
                         [
                         'class' => 'btn btn-sm btn-outline-primary me-2',
-                        'escape' => false,
+                        'escapeTitle' => false,
                         'confirm' => __('Mark this gathering as ready for the waiver secretary to review and close?'),
                         ],
                     ) ?>

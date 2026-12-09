@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Middleware;
 
+use App\Application;
+use App\KMP\TenantContext;
+use App\KMP\TenantMetadata;
 use App\Middleware\TenantResolutionMiddleware;
 use App\Services\Platform\PlatformHealthCheckerInterface;
 use App\Services\Platform\PlatformHealthStatus;
@@ -14,6 +17,8 @@ use App\Services\TenantConnectionManager;
 use Cake\Core\Configure;
 use Cake\Database\Driver\Sqlite;
 use Cake\Datasource\ConnectionManager;
+use Cake\Error\Middleware\ErrorHandlerMiddleware;
+use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\Http\ServerRequestFactory;
 use Cake\TestSuite\TestCase;
@@ -233,6 +238,79 @@ class TenantResolutionMiddlewareTest extends TestCase
         $this->assertStringNotContainsString('42', $metric['route_name']);
     }
 
+    public function testErrorPageInATrainingTenantShowsTheTrainingNotice(): void
+    {
+        $this->configureHealthyPlatformDatabase();
+        $middleware = new TenantResolutionMiddleware(
+            true,
+            new TenantConnectionManager($this->secretStore(new SensitiveString('tenant-db-password'))),
+            '20260516000000',
+            $this->platformHealth(PlatformHealthStatus::healthy('platform')),
+        );
+        // The application's order: errors render outside the tenant scope, which has unwound by then.
+        $errors = new ErrorHandlerMiddleware(Configure::read('Error'), new Application(CONFIG));
+        $missing = new class implements RequestHandlerInterface {
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                throw new NotFoundException('No such gathering.');
+            }
+        };
+        $tenantStage = new class ($middleware, $missing) implements RequestHandlerInterface {
+            public function __construct(
+                private readonly TenantResolutionMiddleware $middleware,
+                private readonly RequestHandlerInterface $next,
+            ) {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->middleware->process($request, $this->next);
+            }
+        };
+        $request = fn(): ServerRequestInterface => ServerRequestFactory::fromGlobals([
+            'REQUEST_URI' => '/gatherings/public-landing/no-such-gathering',
+            'HTTP_HOST' => 'demo.localhost',
+        ]);
+        $debug = Configure::read('debug');
+        // The production error layout; debug mode replaces it with the developer error page.
+        Configure::write('debug', false);
+        try {
+            $plain = $errors->process($request(), $tenantStage);
+            $this->assertSame(404, $plain->getStatusCode());
+            $this->assertStringNotContainsString('kmp-training-banner', (string)$plain->getBody());
+
+            ConnectionManager::get('platform')->execute(
+                'UPDATE tenants SET tenant_config = ? WHERE id = ?',
+                ['{"training":{"enabled":true}}', 'tenant-1'],
+            );
+            TenantHostResolver::clearCache();
+            $training = $errors->process($request(), $tenantStage);
+            $this->assertSame(404, $training->getStatusCode());
+            $this->assertNull(TenantContext::tryCurrent(), 'The tenant scope has unwound before the error renders.');
+            $this->assertStringContainsString('kmp-training-banner', (string)$training->getBody());
+        } finally {
+            Configure::write('debug', $debug);
+            TenantContext::setErrorPageTenant(null);
+        }
+    }
+
+    public function testEachRequestStartsWithoutAnErrorPageTenant(): void
+    {
+        $tenant = new TenantMetadata('id', 'demo', 'Demo', 'active', 'db', 'kmp_demo', 'kmp_demo_role');
+        TenantContext::setErrorPageTenant($tenant);
+        $middleware = new TenantResolutionMiddleware(
+            false,
+            new TenantConnectionManager($this->secretStore(null)),
+        );
+
+        $middleware->process(
+            ServerRequestFactory::fromGlobals(['REQUEST_URI' => '/', 'HTTP_HOST' => 'localhost']),
+            $this->handler(new Response(['status' => 204])),
+        );
+
+        $this->assertNull(TenantContext::errorPageTenant());
+    }
+
     private function configureHealthyPlatformDatabase(): void
     {
         ConnectionManager::drop('platform');
@@ -253,7 +331,8 @@ class TenantResolutionMiddlewareTest extends TestCase
                 db_server TEXT,
                 db_name TEXT,
                 db_role TEXT,
-                schema_version TEXT
+                schema_version TEXT,
+                tenant_config TEXT
             )',
         );
         $connection->execute(

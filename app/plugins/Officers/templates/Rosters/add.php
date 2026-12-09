@@ -103,10 +103,15 @@ $this->KMP->endBlock();
                             </td>
                             <td>
                                 <?php if (!$officer->member->warrantable) : ?>
+                                    <?php $warrantReasons = implode(', ', (array)$officer->warrant_message); ?>
                                     <?= $this->Kmp->bool(
                                         $officer->member->warrantable,
                                         $this->Html,
-                                        ['data-bs-toggle' => "tooltip", 'data-bs-title' => $officer->warrant_message],
+                                        [
+                                            'data-bs-toggle' => 'tooltip',
+                                            'data-bs-title' => $warrantReasons,
+                                            'label' => __('Not warrantable: {0}', $warrantReasons),
+                                        ],
                                     ) ?>
                                 <?php else : ?>
                                     <?= $this->Kmp->bool(

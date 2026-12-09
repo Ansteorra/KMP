@@ -2,6 +2,7 @@
 @import './hotwire.css';
 @import './gathering-reader.css';
 @import '../../plugins/Awards/Assets/css/court-agenda.css';
+@import '../../plugins/Awards/Assets/css/award-picker.css';
 @import 'bootstrap.css';
 @import 'modal.css';
 @import './icons.css';
@@ -265,6 +266,52 @@ button.grid-view-filter-badge-control:focus {
 .auto-complete-list {
     max-height: 250px;
     overflow-y: auto;
+}
+
+/* Grouped combobox options (auto-complete-controller datalist groups). */
+.auto-complete-list .ac-group {
+    border-left: 0;
+    border-right: 0;
+}
+
+.auto-complete-list .ac-group-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.auto-complete-list .ac-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.auto-complete-list .ac-option-secondary {
+    flex: none;
+    color: var(--bs-secondary-color);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
+.auto-complete-list .ac-option.active .ac-option-secondary,
+.auto-complete-list .ac-option.active .text-primary {
+    color: inherit !important;
+}
+
+.auto-complete-list .ac-option.active .text-primary {
+    text-decoration: underline;
 }
 
 .form-group.required label::after {

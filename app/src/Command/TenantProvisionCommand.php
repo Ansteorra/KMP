@@ -97,6 +97,12 @@ class TenantProvisionCommand extends Command
                 'help' => 'Generate and store a new database password before provisioning.',
                 'boolean' => true,
                 'default' => false,
+            ])
+            ->addOption('training', [
+                'help' => 'Create the tenant for training, so its first `training rebuild` may replace it. '
+                    . 'Only a tenant this command creates can be provisioned for training.',
+                'boolean' => true,
+                'default' => false,
             ]);
     }
 
@@ -122,6 +128,7 @@ class TenantProvisionCommand extends Command
             smokeTable: (string)$args->getOption('smoke-table'),
             rotatePassword: (bool)$args->getOption('rotate-password'),
             initialSuperUserEmail: $this->nullableOption($args, 'initial-super-user-email'),
+            trainingTenant: (bool)$args->getOption('training'),
         );
 
         try {

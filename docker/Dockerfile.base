@@ -1,11 +1,25 @@
 # Reviewed, reproducible PHP/native runtime. Dependency pins are updated through PRs.
+# Keep both stages identical to the matching stages in Dockerfile.prod.
+FROM php:8.5.13-apache-trixie@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1 AS php-extensions
+COPY docker/verify-php-version.php /usr/local/bin/verify-kmp-php-version.php
+COPY --from=mlocati/php-extension-installer:latest@sha256:b6d3fa381b9ba5cf051117c1c601d6a523b590e534bf3d56eb4fbe352949c138 /usr/bin/install-php-extensions /usr/local/bin/
+COPY docker/build-php-extensions.sh /usr/local/bin/build-kmp-php-extensions
+ARG PHP_BUILD_JOBS=4
+RUN IPE_PROCESSOR_COUNT="${PHP_BUILD_JOBS}" sh /usr/local/bin/build-kmp-php-extensions
+
 FROM php:8.5.13-apache-trixie@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1 AS runtime-base
 COPY docker/verify-php-version.php /usr/local/bin/verify-kmp-php-version.php
 RUN php /usr/local/bin/verify-kmp-php-version.php
-COPY --from=mlocati/php-extension-installer:latest@sha256:b6d3fa381b9ba5cf051117c1c601d6a523b590e534bf3d56eb4fbe352949c138 /usr/bin/install-php-extensions /usr/local/bin/
+COPY --from=php-extensions /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=php-extensions /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+COPY --from=php-extensions /opt/kmp-php-extensions/ /opt/kmp-php-extensions/
 COPY docker/install-runtime.sh /usr/local/bin/install-kmp-runtime
-ARG PHP_BUILD_JOBS=4
-RUN IPE_PROCESSOR_COUNT="${PHP_BUILD_JOBS}" sh /usr/local/bin/install-kmp-runtime
+# CI passes a unique KMP_RUNTIME_REFRESH so OS packages refresh on every build.
+# Do not use --no-cache-filter on this stage: it shares the pinned PHP image layer
+# with php-extensions, so BuildKit would discard the cached extension compile too.
+ARG KMP_RUNTIME_REFRESH=local
+RUN echo "Runtime package refresh: ${KMP_RUNTIME_REFRESH}" \
+    && sh /usr/local/bin/install-kmp-runtime
 
 LABEL org.opencontainers.image.source="https://github.com/Ansteorra/KMP"
 EXPOSE 80

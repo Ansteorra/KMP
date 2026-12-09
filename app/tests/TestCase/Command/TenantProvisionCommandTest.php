@@ -97,6 +97,40 @@ class TenantProvisionCommandTest extends TestCase
         $this->assertSame($firstSecret, $this->readStoredSecret('tenant.acme.db.password'));
     }
 
+    public function testTrainingRecordIsWrittenOnlyWhenTheCommandCreatesTheTenant(): void
+    {
+        $base = '--host %s.example.test --skip-create-database --skip-migrations --status provisioning';
+        $config = fn(string $slug): array => json_decode((string)ConnectionManager::get('platform')
+            ->execute('SELECT tenant_config FROM tenants WHERE slug = ?', [$slug])->fetchColumn(0), true);
+
+        $this->exec('tenant provision drill ' . sprintf($base, 'drill') . ' --training');
+        $this->assertExitSuccess();
+        $this->assertSame(['provisioned' => true], $config('drill')['training']);
+
+        // Rerunning (for example after a failed migration) keeps the record.
+        $this->exec('tenant provision drill ' . sprintf($base, 'drill'));
+        $this->assertExitSuccess();
+        $this->assertSame(['provisioned' => true], $config('drill')['training']);
+
+        $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom'));
+        $this->assertExitSuccess();
+        $password = $this->readStoredSecret('tenant.kingdom.db.password');
+        $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom') . ' --training --rotate-password');
+        $this->assertExitError();
+        $this->assertErrorContains('only a new tenant can be provisioned as a training tenant');
+        $this->assertArrayNotHasKey('training', $config('kingdom'));
+        $this->assertSame(
+            $password,
+            $this->readStoredSecret('tenant.kingdom.db.password'),
+            'A refused training request leaves the database password alone.',
+        );
+
+        // Ordinary rotation still works.
+        $this->exec('tenant provision kingdom ' . sprintf($base, 'kingdom') . ' --rotate-password');
+        $this->assertExitSuccess();
+        $this->assertNotSame($password, $this->readStoredSecret('tenant.kingdom.db.password'));
+    }
+
     public function testShowPasswordExplicitlyPrintsPassword(): void
     {
         $this->exec(

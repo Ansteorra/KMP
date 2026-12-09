@@ -16,6 +16,8 @@ Own authorization decisions and row-level scopes for core resources through Cake
 - `canGridData()` should usually delegate to `canIndex()`.
 - Put branch filtering in `scopeIndex()` and table `addBranchScopeQuery()` implementations.
 - Let `BasePolicy::before()` handle super-user bypass.
+- Model-level actions that a controller authorizes with `authorizeModel()` belong on the table policy only.
+  Navigation checks (`Member::canAccessUrl`) fall back to the table policy when the entity policy lacks the method.
 - Preserve flexible signatures on base and overridable policy methods.
 - Return explicit authorization failures consistently with nearby policy code.
 - Record visibility does not imply PII visibility. Apply `viewPii` per member to serializers, contact lookups and exports; private-field searches require the matching scope.

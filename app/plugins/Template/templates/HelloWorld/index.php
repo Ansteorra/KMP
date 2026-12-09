@@ -70,7 +70,7 @@
                                             [
                                                 'confirm' => __('Are you sure you want to delete # {0}?', $item['id']),
                                                 'class' => 'btn btn-sm btn-outline-danger',
-                                                'escape' => false,
+                                                'escapeTitle' => false,
                                                 'title' => __('Delete')
                                             ]
                                         ) ?>

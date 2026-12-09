@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\KMP\TenantMetadata;
 use App\Services\Backup\BackupPayloadUpgradeService;
+use App\Services\Cache\TenantCacheClearer;
 use Cake\Cache\Cache;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Postgres;
@@ -12,6 +14,7 @@ use Cake\Datasource\ConnectionManager;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
 use Exception;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -23,7 +26,7 @@ use Throwable;
  */
 class BackupService
 {
-    private const FORMAT_VERSION = 2;
+    public const FORMAT_VERSION = 2;
     private const CIPHER = 'aes-256-gcm';
     private const PBKDF2_ITERATIONS = 100000;
     private const PBKDF2_ALGO = 'sha256';
@@ -73,6 +76,16 @@ class BackupService
     private static function isExcludedTable(string $tableName): bool
     {
         return in_array($tableName, self::EXCLUDED_TABLES, true);
+    }
+
+    /**
+     * Transient tables whose rows never appear in a logical archive.
+     *
+     * @return list<string>
+     */
+    public static function excludedTables(): array
+    {
+        return self::EXCLUDED_TABLES;
     }
 
     /**
@@ -335,7 +348,8 @@ class BackupService
      * @param string $encryptedData Raw encrypted backup bytes
      * @param string $encryptionKey User-provided encryption key
      * @param callable(array<string, mixed>):void|null $progressReporter Restore progress callback
-     * @param callable|array{ignoreSchemaMismatch?: bool}|null $options Restore options, or migration runner for BC
+     * @param callable|array{ignoreSchemaMismatch?: bool, cacheTenant?: \App\KMP\TenantMetadata}|null $options
+     *   Restore options, or migration runner for BC. `cacheTenant` limits cache clearing to that tenant's keys.
      * @param callable():void|null $migrationRunner Post-import migration callback
      * @return array{table_count: int, row_count: int, constraints_not_valid?: int,
      *   payload_upgrade?: array<string, mixed>, post_restore?: array<string, int>} Import statistics
@@ -363,7 +377,8 @@ class BackupService
      *
      * @param string $compressedData Gzip-compressed versioned JSON payload
      * @param callable(array<string, mixed>):void|null $progressReporter Restore progress callback
-     * @param callable|array{ignoreSchemaMismatch?: bool}|null $options Restore options, or migration runner for BC
+     * @param callable|array{ignoreSchemaMismatch?: bool, cacheTenant?: \App\KMP\TenantMetadata}|null $options
+     *   Restore options, or migration runner for BC. `cacheTenant` limits cache clearing to that tenant's keys.
      * @param callable():void|null $migrationRunner Post-import migration callback
      * @return array{table_count: int, row_count: int, constraints_not_valid?: int,
      *   payload_upgrade?: array<string, mixed>, post_restore?: array<string, int>}
@@ -379,6 +394,10 @@ class BackupService
             $options = [];
         }
         $ignoreSchemaMismatch = (bool)(is_array($options) ? ($options['ignoreSchemaMismatch'] ?? false) : false);
+        $cacheTenant = is_array($options) ? ($options['cacheTenant'] ?? null) : null;
+        if ($cacheTenant !== null && !$cacheTenant instanceof TenantMetadata) {
+            throw new InvalidArgumentException('cacheTenant must be a TenantMetadata instance.');
+        }
 
         $payload = $this->decodeLogicalPayload($compressedData, $progressReporter);
         $upgrade = (new BackupPayloadUpgradeService())->upgrade($payload, $progressReporter);
@@ -394,9 +413,9 @@ class BackupService
 
         if ($migrationRunner !== null) {
             $this->reportProgress($progressReporter, 'migrating', 'Applying application migrations.');
-            $this->clearApplicationCachesForRestore();
+            $this->clearApplicationCachesForRestore($cacheTenant);
             $migrationRunner();
-            $this->clearApplicationCachesForRestore();
+            $this->clearApplicationCachesForRestore($cacheTenant);
             $this->reportProgress($progressReporter, 'migrated', 'Application migrations completed.', [
                 'table_count' => $stats['table_count'],
                 'tables_processed' => $stats['table_count'],
@@ -410,7 +429,7 @@ class BackupService
             $compatibilityPayload,
             $progressReporter,
         );
-        $this->clearApplicationCachesForRestore();
+        $this->clearApplicationCachesForRestore($cacheTenant);
         $this->reportProgress($progressReporter, 'completed', 'Restore transaction committed.', [
             'table_count' => $stats['table_count'],
             'tables_processed' => $stats['table_count'],
@@ -1078,9 +1097,20 @@ SQL;
 
     /**
      * Clear Cake cache pools around restore so schema and runtime state match DB.
+     *
+     * With a tenant, only that tenant's scoped keys are removed, so shared caches
+     * and sessions of other tenants stay intact.
+     *
+     * @param \App\KMP\TenantMetadata|null $tenant Limit clearing to this tenant
+     * @return void
      */
-    private function clearApplicationCachesForRestore(): void
+    private function clearApplicationCachesForRestore(?TenantMetadata $tenant = null): void
     {
+        if ($tenant !== null) {
+            TenantCacheClearer::clear($tenant);
+
+            return;
+        }
         foreach (Cache::configured() as $cacheConfig) {
             if (in_array($cacheConfig, ['restore_status', '_cake_core_', '_cake_routes_'], true)) {
                 continue;

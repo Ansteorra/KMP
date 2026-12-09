@@ -109,6 +109,7 @@ $cardUrlForManifest = $currentUser ? $this->Url->build([
         href="#main-content">
         <?= __('Skip to main content') ?>
     </a>
+    <?= $this->element('training_banner') ?>
     <div id="flash-messages">
         <?= $publicOfflineShell ? '' : $this->Flash->render() ?>
     </div>

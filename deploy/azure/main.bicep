@@ -206,7 +206,7 @@ param platformAdminPortalEnabled bool = false
 @description('Comma-separated platform administration hosts. When empty, the Container App default hostname is used.')
 param platformAdminHosts string = ''
 
-@description('Optional Container App custom domains. Each item must be { name: string, hostName: string } and have valid CNAME/asuid DNS records.')
+@description('Optional Container App custom domains. Each item is { name: string, hostName: string, validation?: \'CNAME\' | \'HTTP\' | \'TXT\' } and needs valid DNS and asuid records. name is the managed certificate name; validation defaults to CNAME and must match an existing certificate.')
 param containerAppCustomDomains array = []
 
 @description('Provision a workspace-based Application Insights component and wire it to the application.')
@@ -897,7 +897,7 @@ resource containerAppManagedCertificate 'Microsoft.App/managedEnvironments/manag
   location: location
   properties: {
     subjectName: domain.hostName
-    domainControlValidation: 'CNAME'
+    domainControlValidation: domain.?validation ?? 'CNAME'
   }
 }]
 

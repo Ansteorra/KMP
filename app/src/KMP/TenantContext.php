@@ -14,6 +14,11 @@ final class TenantContext
     private static array $stack = [];
 
     /**
+     * Tenant whose web request ended in an exception, kept for the error page only.
+     */
+    private static ?TenantMetadata $errorPageTenant = null;
+
+    /**
      * Static utility class.
      */
     private function __construct()
@@ -85,5 +90,29 @@ final class TenantContext
         } finally {
             array_pop(self::$stack);
         }
+    }
+
+    /**
+     * Record the tenant whose request failed, or clear it at the start of a request.
+     *
+     * The error page renders after the tenant scope has unwound, so it reads this to show
+     * tenant notices. It never binds a tenant database.
+     *
+     * @param \App\KMP\TenantMetadata|null $tenant Tenant whose request failed, or null to clear
+     * @return void
+     */
+    public static function setErrorPageTenant(?TenantMetadata $tenant): void
+    {
+        self::$errorPageTenant = $tenant;
+    }
+
+    /**
+     * Return the tenant whose request failed, for rendering its error page.
+     *
+     * @return \App\KMP\TenantMetadata|null
+     */
+    public static function errorPageTenant(): ?TenantMetadata
+    {
+        return self::$errorPageTenant;
     }
 }

@@ -322,5 +322,10 @@ if [[ "$extension_output" != *'PGCRYPTO,uuid-ossp,CITEXT'* ]]; then
     exit 1
 fi
 
+# A stopped job execution is terminal; pollers must fail fast instead of waiting out their timeout.
+for poller in training-reset.sh nightly-deploy.sh cutover-unified-worker.sh; do
+    assert_contains "$here/$poller" 'Failed|Stopped|Cancelled|Degraded)'
+done
+
 python3 "$here/test-live-update-contract.py"
 echo 'Azure runtime contract checks passed.'

@@ -109,8 +109,21 @@ print(os.environ['WORKFLOW_RESPONSE'])
         security = (ROOT / '.github/workflows/security.yml').read_text()
         image_build = (ROOT / '.github/workflows/nightly.yml').read_text()
         for workflow in (security, image_build):
-            self.assertRegex(workflow, r'(?m)^          no-cache-filters: runtime-base,runtime$')
+            # runtime-base refreshes through a per-run build argument; filtering it would also
+            # discard the cached php-extensions stage that shares its pinned PHP image layer.
+            self.assertRegex(workflow, r'(?m)^          no-cache-filters: runtime$')
+            self.assertRegex(
+                workflow,
+                r'(?m)^ +(build-args: )?KMP_RUNTIME_REFRESH=\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}$',
+            )
         self.assertIn('cache-from: type=gha,scope=kmp-security', security)
+        for dockerfile in ('Dockerfile.prod', 'Dockerfile.base'):
+            stage = (ROOT / 'docker' / dockerfile).read_text().split(' AS runtime-base\n', 1)[1]
+            self.assertRegex(
+                stage,
+                r'ARG KMP_RUNTIME_REFRESH=local\nRUN echo "Runtime package refresh: \$\{KMP_RUNTIME_REFRESH\}" \\\n'
+                r' +&& sh /usr/local/bin/install-kmp-runtime\n',
+            )
 
     def gateway_pull_command(self):
         workflow = (ROOT / '.github/workflows/live-updates.yml').read_text()

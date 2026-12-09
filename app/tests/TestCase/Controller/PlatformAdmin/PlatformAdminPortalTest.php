@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller\PlatformAdmin;
 
+use App\Controller\PlatformAdmin\TenantsController;
 use App\KMP\TenantMetadata;
 use App\Model\Entity\Member;
 use App\Services\Backups\BackupRecoveryKeyService;
@@ -20,7 +21,9 @@ use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Sqlite;
 use Cake\Datasource\ConnectionManager;
+use Cake\Http\ServerRequest;
 use DateTimeImmutable;
+use ReflectionMethod;
 
 class PlatformAdminPortalTest extends HttpIntegrationTestCase
 {
@@ -329,6 +332,41 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $this->assertResponseNotContains('object://secret-path');
     }
 
+    public function testTrainingTenantOptionRecordsThatTheTenantWasCreatedForTraining(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $this->get('http://platform.kmp.localhost/platform-admin/tenants/add');
+        $this->assertResponseContains('Training tenant');
+
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/add', [
+            'slug' => 'drillkingdom',
+            'display_name' => 'Drill Kingdom',
+            'status' => 'provisioning',
+            'region' => 'us',
+            'primary_host' => 'drill.test',
+            'initial_super_user_email' => 'superuser@drill.test',
+            'training_tenant' => '1',
+            'db_server' => 'db.internal',
+            'db_name' => '',
+            'db_role' => '',
+            'documents_blob_container' => 'documents-drill',
+            'documents_blob_prefix' => 'tenants/drill',
+            'email_mode' => 'default',
+            'totp' => $this->totpCode(),
+            'nonce' => 'drill-provision',
+        ]);
+
+        $this->assertRedirectContains('/platform-admin/tenants/drillkingdom');
+        $row = $this->platform()->execute('SELECT * FROM tenants WHERE slug = ?', ['drillkingdom'])->fetch('assoc');
+        $this->assertSame(['provisioned' => true], json_decode((string)$row['tenant_config'], true)['training']);
+        $job = $this->platform()->execute(
+            'SELECT parameters FROM platform_jobs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 1',
+            [$row['id']],
+        )->fetchColumn(0);
+        $this->assertSame(['provisioned' => true], json_decode((string)$job, true)['tenantConfig']['training']);
+    }
+
     public function testPlatformAdminCanCreateTenantWithSafeConfiguration(): void
     {
         $this->enablePortal();
@@ -374,6 +412,7 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $config = json_decode((string)$row['tenant_config'], true);
         $this->assertSame('resend', $config['email']['mode']);
         $this->assertSame('tenant.newkingdom.email-api-key', $config['email']['api_secret_ref']);
+        $this->assertArrayNotHasKey('training', $config, 'Only the Training tenant option records training.');
         $this->assertTrue(SecretStoreFactory::fromConfig()->exists('tenant.newkingdom.db.password'));
         $this->assertTrue(SecretStoreFactory::fromConfig()->exists('tenant.newkingdom.kek'));
 
@@ -1156,6 +1195,47 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $config = json_decode((string)$this->platform()->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0), true);
         $this->assertSame('tenants/example', $config['documents']['blob_prefix']);
         $this->assertArrayNotHasKey('email', $config);
+    }
+
+    public function testTenantConfigSaveKeepsTrainingMarker(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $this->platform()->update(
+            'tenants',
+            ['tenant_config' => json_encode(['training' => ['enabled' => true]])],
+            ['slug' => 'example'],
+        );
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/example/config', [
+            'email_mode' => 'default', 'documents_blob_prefix' => 'tenants/example',
+        ]);
+        $this->assertRedirect();
+        $config = json_decode((string)$this->platform()
+            ->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0), true);
+        $this->assertSame(['enabled' => true], $config['training']);
+        $this->assertSame('tenants/example', $config['documents']['blob_prefix']);
+    }
+
+    public function testTenantConfigSaveKeepsAMarkerWrittenAfterTheFormLoaded(): void
+    {
+        $tenantId = (string)$this->platform()
+            ->execute('SELECT id FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0);
+        // A first training rebuild marks the tenant while an operator has the form open.
+        $this->platform()->update(
+            'tenants',
+            ['tenant_config' => json_encode(['training' => ['enabled' => true]])],
+            ['id' => $tenantId],
+        );
+        $controller = new TenantsController(new ServerRequest());
+        $keep = new ReflectionMethod($controller, 'keepLockedTrainingMarker');
+
+        $saved = $keep->invoke($controller, $tenantId, ['email' => ['mode' => 'smtp']]);
+        $this->assertSame(['enabled' => true], $saved['training']);
+        $this->assertSame(['mode' => 'smtp'], $saved['email']);
+
+        $this->platform()->update('tenants', ['tenant_config' => '{}'], ['id' => $tenantId]);
+        $saved = $keep->invoke($controller, $tenantId, ['training' => ['enabled' => true]]);
+        $this->assertArrayNotHasKey('training', $saved, 'The form never adds a marker the row does not have.');
     }
 
     public function testPlatformLogoutGetDoesNotClearSessionButCsrfProtectedPostDoes(): void

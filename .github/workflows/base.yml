@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'docker/Dockerfile.base'
+      - 'docker/build-php-extensions.sh'
       - 'docker/install-runtime.sh'
       - 'docker/verify-php-version.php'
   workflow_dispatch:
@@ -48,6 +49,7 @@ jobs:
           context: .
           file: docker/Dockerfile.base
           no-cache: ${{ github.event_name == 'schedule' }}
+          build-args: KMP_RUNTIME_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
           platforms: linux/amd64
           push: true
           tags: |

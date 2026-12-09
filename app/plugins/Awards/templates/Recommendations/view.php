@@ -44,7 +44,7 @@ echo $this->KMP->startBlock("pageTitle") ?>
         [
             'class' => 'btn btn-outline-success btn-sm',
             'confirm' => __('Start a new approval workflow for this recommendation?'),
-            'escape' => false,
+            'escapeTitle' => false,
         ],
     ) ?>
 <?php endif; ?>
@@ -299,7 +299,7 @@ $runStatusClass = static function (?string $status): string {
                         'data' => ['recommendation_id' => $recommendation->id],
                         'confirm' => __('Ungroup all children? They will be restored to their previous states.'),
                         'class' => 'btn btn-outline-warning btn-sm',
-                        'escape' => false,
+                        'escapeTitle' => false,
                     ]
                 ) ?>
         <?php endif; ?>
@@ -345,7 +345,7 @@ $runStatusClass = static function (?string $status): string {
                                     'data' => ['recommendation_id' => $child->id],
                                     'confirm' => __('Remove this recommendation from the group?'),
                                     'class' => 'btn btn-sm btn-outline-danger',
-                                    'escape' => false,
+                                    'escapeTitle' => false,
                                     'aria-label' => __('Remove from group'),
                                     'title' => __('Remove from group'),
                                 ],
@@ -413,7 +413,7 @@ $runStatusClass = static function (?string $status): string {
                 [
                     'class' => 'btn btn-outline-success btn-sm',
                     'confirm' => __('Start a new approval workflow for this recommendation?'),
-                    'escape' => false,
+                    'escapeTitle' => false,
                 ],
             ) ?>
         <?php endif; ?>
@@ -782,7 +782,7 @@ $runStatusClass = static function (?string $status): string {
                                 'data' => ['feedback_request_id' => $feedbackRequest->id],
                                 'class' => 'btn btn-sm btn-outline-danger',
                                 'confirm' => __('Retract this pending feedback request?'),
-                                'escape' => false,
+                                'escapeTitle' => false,
                             ]
                         ) ?>
             <?php endif; ?>

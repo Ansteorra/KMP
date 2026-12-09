@@ -113,13 +113,16 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile.prod
-          # Rebuild the final runtime as well so cache imports cannot restore superseded OS packages.
-          no-cache-filters: runtime-base,runtime
+          # A unique KMP_RUNTIME_REFRESH refreshes runtime-base OS packages on every build while
+          # keeping the cached php-extensions compile; the final runtime is rebuilt as well so
+          # cache imports cannot restore superseded OS packages.
+          no-cache-filters: runtime
           # Azure deployments use AMD64; local development builds its own image.
           platforms: linux/amd64
           push: true
           tags: ${{ steps.tags.outputs.tags }}
           build-args: |
+            KMP_RUNTIME_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
             APP_VERSION=${{ steps.app-version.outputs.app_version }}
             RELEASE_CHANNEL=${{ steps.tags.outputs.channel }}
             APP_REVISION=${{ github.sha }}

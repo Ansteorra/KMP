@@ -22,6 +22,7 @@ use App\Services\Secrets\SensitiveString;
 use App\Services\Secrets\WritableSecretStoreInterface;
 use App\Services\TenantConnectionManager;
 use App\Services\TenantMailConfigGuard;
+use Cake\Database\Driver\Postgres;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\I18n\DateTime;
@@ -76,6 +77,11 @@ class TenantsController extends PlatformAdminAppController
                 $tenantData = $this->tenantDataFromRequest($this->request->getData());
                 $initialSuperUserEmail = $this->initialSuperUserEmailFromRequest($this->request->getData(), true);
                 $newConfig = $schema->buildFromFormData($this->configFormData($this->request->getData()));
+                unset($newConfig['training']);
+                if (filter_var($this->request->getData('training_tenant'), FILTER_VALIDATE_BOOL)) {
+                    // Recorded only when the tenant is created; a first training rebuild requires it.
+                    $newConfig['training'] = ['provisioned' => true];
+                }
                 if (($newConfig['email']['mode'] ?? 'default') === 'disabled') {
                     throw new InvalidArgumentException(
                         'Email delivery cannot be disabled while onboarding the initial tenant super user.',
@@ -142,7 +148,10 @@ class TenantsController extends PlatformAdminAppController
                 $tenantData['db_server'] = (string)$tenant['db_server'];
                 $tenantData['db_name'] = (string)$tenant['db_name'];
                 $tenantData['db_role'] = (string)$tenant['db_role'];
-                $newConfig = $schema->buildFromFormData($this->configFormData($this->request->getData()));
+                $newConfig = $this->keepTrainingMarker(
+                    $tenant,
+                    $schema->buildFromFormData($this->configFormData($this->request->getData())),
+                );
                 $this->authorizeEmailConfigChange((string)$tenant['slug'], $safeConfig, $newConfig);
                 $this->updateTenant($tenant, $tenantData, $safeConfig, $newConfig);
                 $this->Flash->success(__('Tenant has been updated.'));
@@ -661,7 +670,7 @@ class TenantsController extends PlatformAdminAppController
 
         if ($this->request->is(['post', 'put', 'patch'])) {
             try {
-                $newConfig = $schema->buildFromFormData($this->request->getData());
+                $newConfig = $this->keepTrainingMarker($tenant, $schema->buildFromFormData($this->request->getData()));
                 $this->authorizeEmailConfigChange((string)$tenant['slug'], $safeConfig, $newConfig);
                 $this->saveTenantConfig($tenant, $safeConfig, $newConfig);
                 $this->Flash->success(__('Tenant configuration has been saved.'));
@@ -814,6 +823,7 @@ class TenantsController extends PlatformAdminAppController
             'region' => 'us',
             'primary_host' => '',
             'initial_super_user_email' => '',
+            'training_tenant' => '0',
             'db_server' => (string)($this->platform()->config()['host'] ?? 'localhost'),
             'db_name' => '',
             'db_role' => '',
@@ -1067,6 +1077,8 @@ class TenantsController extends PlatformAdminAppController
             $update,
             $now,
         ): void {
+            $newConfig = $this->keepLockedTrainingMarker((string)$tenant['id'], $newConfig);
+            $update['tenant_config'] = $this->encodeConfig($newConfig);
             $this->platform()->update('tenants', $update, ['id' => $tenant['id']]);
             $this->upsertPrimaryHost((string)$tenant['id'], (string)$tenantData['primary_host'], $now);
             $this->auditTenantRegistryChange('tenant.updated', $tenant, $oldConfig, $tenantData, $newConfig);
@@ -1404,6 +1416,44 @@ class TenantsController extends PlatformAdminAppController
         }
     }
 
+    /**
+     * Keep the training-tenant marker, which the configuration form does not edit.
+     *
+     * @param array<string, mixed> $tenant Tenant row
+     * @param array<string, mixed> $newConfig Configuration built from the form
+     * @return array<string, mixed>
+     */
+    private function keepTrainingMarker(array $tenant, array $newConfig): array
+    {
+        $stored = json_decode((string)($tenant['tenant_config'] ?? ''), true);
+        if (is_array($stored) && isset($stored['training'])) {
+            $newConfig['training'] = $stored['training'];
+        }
+
+        return $newConfig;
+    }
+
+    /**
+     * Lock the tenant row and keep its current training marker, so a rebuild that marked the
+     * tenant after the form was loaded is not overwritten. Call inside the save transaction.
+     *
+     * @param string $tenantId Tenant id
+     * @param array<string, mixed> $newConfig Configuration to save
+     * @return array<string, mixed>
+     */
+    private function keepLockedTrainingMarker(string $tenantId, array $newConfig): array
+    {
+        $connection = $this->platform();
+        $lock = $connection->getDriver() instanceof Postgres ? ' FOR UPDATE' : '';
+        $current = $connection->execute(
+            'SELECT tenant_config FROM tenants WHERE id = :id' . $lock,
+            ['id' => $tenantId],
+        )->fetch('assoc');
+        unset($newConfig['training']);
+
+        return $this->keepTrainingMarker(is_array($current) ? $current : [], $newConfig);
+    }
+
     /** Persist validated config and invalidate cached metadata only after commit.
      *
      * @param array<string, mixed> $tenant Tenant row
@@ -1412,13 +1462,12 @@ class TenantsController extends PlatformAdminAppController
      */
     private function saveTenantConfig(array $tenant, array $oldConfig, array $newConfig): void
     {
-        $json = json_encode($newConfig, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json === false) {
-            throw new InvalidArgumentException('Unable to encode tenant configuration JSON.');
-        }
+        $this->encodeConfig($newConfig);
 
         $connection = $this->platform();
-        $connection->transactional(function () use ($connection, $tenant, $oldConfig, $newConfig, $json): void {
+        $connection->transactional(function () use ($connection, $tenant, $oldConfig, $newConfig): void {
+            $newConfig = $this->keepLockedTrainingMarker((string)$tenant['id'], $newConfig);
+            $json = $this->encodeConfig($newConfig);
             $connection->update('tenants', [
                 'tenant_config' => $json,
                 'modified_at' => (new DateTime('now'))->format('Y-m-d H:i:s'),

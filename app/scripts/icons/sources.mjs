@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const sources = {
-    tabler: { package: '@tabler/icons', version: '3.50.0', repository: 'https://github.com/tabler/tabler-icons', style: 'Outline', license: 'MIT', notice: 'licenses/tabler-MIT.txt' },
+    tabler: { package: '@tabler/icons', version: '3.54.0', repository: 'https://github.com/tabler/tabler-icons', style: 'Outline', license: 'MIT', notice: 'licenses/tabler-MIT.txt' },
     hugeicons: { package: '@hugeicons/core-free-icons', version: '4.4.0', repository: 'https://github.com/hugeicons/hugeicons', style: 'Free Stroke Rounded', license: 'MIT', notice: 'licenses/hugeicons-MIT.txt' },
     kmp: { version: '1.4.0', repository: 'local:resources/icons/custom.json', style: 'Original Rounded Outline', license: 'LicenseRef-KMP', notice: 'licenses/kmp.txt' },
 };

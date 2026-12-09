@@ -33,6 +33,7 @@ final class TenantProvisioningRequest
         public readonly string $smokeTable = 'members',
         public readonly bool $rotatePassword = false,
         public readonly ?string $initialSuperUserEmail = null,
+        public readonly bool $trainingTenant = false,
     ) {
     }
 
@@ -60,6 +61,7 @@ final class TenantProvisioningRequest
             initialSuperUserEmail: self::nullableString(
                 $data['initialSuperUserEmail'] ?? $data['initial_super_user_email'] ?? null,
             ),
+            trainingTenant: self::boolValue($data['trainingTenant'] ?? $data['training_tenant'] ?? false),
         );
     }
 
@@ -93,6 +95,7 @@ final class TenantProvisioningRequest
             initialSuperUserEmail: $this->initialSuperUserEmail !== null
                 ? strtolower(trim($this->initialSuperUserEmail))
                 : null,
+            trainingTenant: $this->trainingTenant,
         );
     }
 
