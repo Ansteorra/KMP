@@ -32,6 +32,7 @@ Own cloud deployment templates, environment examples, bootstrap scripts, CI/CD d
   app/plugin migration state. Reruns must resume by reinspecting tenant histories.
 
 - The training tenant is an ordinary production tenant (marked `training.enabled` by its first reset, which needs `--new-training-tenant`) whose email uses normal tenant SMTP settings pointed at Mailpit. Its resets run `bin/cake training rebuild` through a single provision-job execution (`azure/training-reset.sh`) under the `training` GitHub environment's separate OIDC identity. Resets use their own concurrency group (sharing the production deploy group would let a queued reset cancel a pending deploy), and release migrations treat a training tenant failure as a warning. Resets never change the job definition, image, or production tenants. Production setup follows `azure/training-production-runbook.md`; never give a training tenant the environment's `email-smtp-password` (production's real SMTP password).
+- Rehearse a production operation that POC's own data cannot prove (first conversions, restores, data repairs, tenant-building changes) on a production-shaped POC copy, on the exact image to be released, before running it in production: `azure/production-shaped-rehearsal.md` and `azure/rehearsal/`. Never fix forward in production repeatedly. Rehearsal tenants take POC web database pool slots; keep them within `KMP_DB_POOL_DATABASE_SLOTS` or archived.
 
 ## Work Guidance
 
