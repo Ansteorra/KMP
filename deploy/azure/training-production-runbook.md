@@ -1,8 +1,10 @@
 # Training kingdom: production setup runbook
 
-Follow this once, after KMP 1.5.18 reaches production. The training tenant
+Follow this once, after KMP 1.5.19 reaches production. The training tenant
 shipped in 1.5.17, but its first reset needs 1.5.18 to accept a tenant created
-in Platform Admin and a production tenant without seed history. It creates the
+in Platform Admin and a production tenant without seed history, and 1.5.19 to
+handle production's required member public IDs and to keep each tenant's schema
+cache separate. It creates the
 training kingdom at `training.amp.ansteorra.org`, built from the `ansteorra`
 tenant's configuration.
 How training works and what a rebuild copies is in
@@ -141,8 +143,9 @@ uses production's mail server and practice mail reaches real people.
 
 1. In Platform Admin → **Tenants** → `training` → configuration, set email mode
    **SMTP** with the same Mailpit host, port, and username as the POC training
-   tenant, and the SMTP password reference `tenant.training.smtp-password`
-   (the name only, never the password).
+   tenant, TLS off, and the SMTP password reference
+   `tenant.training.smtp-password` (the name only, never the password). Mailpit
+   does not offer STARTTLS, so with TLS on every training email fails to send.
 2. Copy the Mailpit password into the database secret store once. On
    production, `email-smtp-password` is **production's real SMTP password**:
    never put the Mailpit password under that name, and never map that secret to
@@ -253,6 +256,11 @@ administrative database access, so treat it as a production credential.
 
 ## 7. Run the first reset
 
+Rehearse it first on the image you are releasing, using a
+[production-shaped rehearsal](./production-shaped-rehearsal.md). POC's own
+training tenant does not have production's schema or cache, and both broke the
+first production reset on 1.5.18.
+
 From the workstation, validate first, then build. Only this first run passes
 `--new-training-tenant`:
 
@@ -278,6 +286,10 @@ Read the rebuild's output in Log Analytics (`ContainerAppConsoleLogs_CL | where
 ContainerGroupName_s startswith '<execution-name>'`). It arrives a few minutes
 after the execution ends, and it lists any seed names that production does not
 have.
+
+The provision job reruns a failed execution once. A failed rebuild leaves the
+tenant suspended and, once the first run has marked it, a training tenant. Fix
+the cause, rehearse the fix, and rerun without `--new-training-tenant`.
 
 ## 8. Verify
 
