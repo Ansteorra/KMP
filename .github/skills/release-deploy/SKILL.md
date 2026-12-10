@@ -26,7 +26,10 @@ Release-note preparation may be committed directly on `dev`, with a `dev` →
 5. Watch `Nightly / Dev Docker Image`. It requires successful push evidence for
    its exact SHA and source branch (`dev` for POC candidates, `main` for an
    explicit manual main build), then builds and smoke-tests one immutable
-   candidate image. There is no scheduled application build. Full UAT in
+   candidate image. Its evidence lookup retries GitHub API failures up to 8 times
+   in a row; if it still fails on an API error while the exact-SHA `Quality Gates`
+   run passed, rerun the failed job instead of bypassing the evidence check.
+   There is no scheduled application build. Full UAT in
    `verification.yml` is manual and does not deploy or replace release evidence.
 6. Watch `POC / Deploy to Azure`. It imports the tested image, verifies its
    digest, runs the worker canary and migrations, cuts over web traffic, and
