@@ -12,7 +12,9 @@ replaces its data with:
   gathering types and gathering activities, the award catalogue and approval
   processes, bestowal to-do templates, waiver types, workflows, email templates,
   and application settings. Migration history comes along too, so the schema
-  matches production.
+  matches production. So does the seed history (`cake_seeds`) when production
+  has one; a tenant restored from a legacy backup has none, and training then
+  has none either.
 - **Training personas** from
   [`resources/training/training-seed.json`](../resources/training/training-seed.json):
   the administrator, the demo and staff personas, and 25 regular members. Their
@@ -61,7 +63,9 @@ unless:
   written only when provisioning creates the tenant: Platform Admin's
   **Training tenant** option or `tenant provision --training`), and it may have
   at most one member and no gatherings, documents, officers, warrants, or
-  recommendations. Platform Admin config saves cannot add or remove either key.
+  recommendations. What provisioning seeds into every tenant is not counted: the
+  `admin@test.com` administrator and its "System Admin Warrant Set" warrant. The
+  one member allowed is the tenant super user that Platform Admin adds. Platform Admin config saves cannot add or remove either key.
   Asking to provision an existing tenant for training is refused before any
   secret is written, so `--rotate-password` cannot change its password.
   The member and activity counts are taken again once the tenant is suspended,

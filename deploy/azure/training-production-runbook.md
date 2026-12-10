@@ -1,8 +1,10 @@
 # Training kingdom: production setup runbook
 
-Follow this once, after the release that ships the training tenant (KMP 1.5.17)
-reaches production. It creates the training kingdom at
-`training.amp.ansteorra.org`, built from the `ansteorra` tenant's configuration.
+Follow this once, after KMP 1.5.18 reaches production. The training tenant
+shipped in 1.5.17, but its first reset needs 1.5.18 to accept a tenant created
+in Platform Admin and a production tenant without seed history. It creates the
+training kingdom at `training.amp.ansteorra.org`, built from the `ansteorra`
+tenant's configuration.
 How training works and what a rebuild copies is in
 [`app/docs/training-tenant.md`](../../app/docs/training-tenant.md). The generic
 steps for any environment are in the README's
@@ -17,15 +19,23 @@ steps for any environment are in the README's
 | Source tenant slug | `ansteorra` |
 | Training tenant slug | `training` |
 | Training hostname | `training.amp.ansteorra.org` |
+| Training database | `kmp_production_tenant_training` |
+| Training database role | `kmp_production_tenant_training_role` |
 
 Run the `az` commands from a workstation signed in to the production
-subscription. Nothing in this runbook changes the `ansteorra` tenant: resets
+subscription.
+
+Production and POC share one PostgreSQL server, and POC already has a
+`training` tenant whose database is `kmp_tenant_training`. Provisioning names a
+database after the slug unless told otherwise, and it adopts a database and role
+that already exist (changing the role's password). So always give production
+tenants the explicit `kmp_production_` names below. Nothing in this runbook changes the `ansteorra` tenant: resets
 refuse to write to any tenant that is not marked as a training tenant, and the
 first reset is the only one that may mark a new, empty tenant.
 
 ## 0. Confirm the release is live
 
-1. The 1.5.17 GitHub Release has been promoted to production and the production
+1. The 1.5.18 GitHub Release has been promoted to production and the production
    deploy succeeded.
 2. `.github/workflows/training-reset.yml` is on `main`. The workflow can only be
    run from the Actions tab once it is on the default branch.
@@ -45,7 +55,7 @@ first reset is the only one that may mark a new, empty tenant.
 - **Schema owner.** If provisioning fails with "must be owner of schema
   public", the server administrator runs
   `ALTER SCHEMA public OWNER TO <admin-role>` in the new, empty
-  `kmp_tenant_training` database, and provisioning is rerun. It reuses the
+  `kmp_production_tenant_training` database, and provisioning is rerun. It reuses the
   database and role.
 
 ## 2. Provision the tenant
@@ -56,8 +66,12 @@ In the production Platform Admin portal (the web app's default hostname), open
 - Slug: `training`
 - Display name: `Ansteorra Training`
 - Host: `training.amp.ansteorra.org`
-- Tenant super user email: your own address. The form requires one, and it is
-  the tenant's only member until the first reset replaces all members.
+- Database name: `kmp_production_tenant_training`
+- Database role: `kmp_production_tenant_training_role`
+- Tenant super user email: your own address. The form requires one. Until the
+  first reset replaces all members, the tenant has two: this super user and the
+  `admin@test.com` administrator every tenant's seeds create. The first reset
+  does not count the seeded administrator or its warrant.
 - Check **Training tenant**. The first reset refuses a tenant that was not
   created with this option, and it cannot be added afterwards.
 
