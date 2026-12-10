@@ -13,6 +13,17 @@
         "zip": "75001",
         "phone_number": "555-01{nn}"
     },
+    "production_names": {
+        "branches": {
+            "Canton of Wyldewode": "Hamlet of Wyldewode"
+        },
+        "offices": {
+            "Baronial Court Agenda Deputy": "Baronial Agenda Deputy",
+            "Local Armored Marshal": "Local Armored Officer",
+            "Principality Consort": "Principality Coronet",
+            "Principality Court Agenda Deputy": "Principality Agenda Deputy"
+        }
+    },
     "members": [
         {
             "key": "admin",

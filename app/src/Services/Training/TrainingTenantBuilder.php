@@ -551,7 +551,7 @@ class TrainingTenantBuilder
      */
     private function populate(TrainingSeed $seed, TrainingRebuildOptions $options): void
     {
-        $catalog = $this->catalog();
+        $catalog = $seed->applyProductionNames($this->catalog(), self::normalizeName(...));
         $planner = new TrainingScenarioPlanner($options->randomSeed);
 
         $this->report('Creating training personas.');

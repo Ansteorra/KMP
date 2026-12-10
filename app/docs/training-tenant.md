@@ -115,8 +115,22 @@ production config without changing anything). Every persona's password is
 `TestPassword`, the same as POC and local development.
 
 The rebuild prints a warning for each seed name that production does not have,
-for example a renamed office. Those personas skip the missing assignment. Update
-the seed file when production renames something.
+for example a renamed office. Those personas skip the missing assignment. When
+production renames something that the development database still has under the
+old name, map the seed name to production's in the seed's `production_names`
+section rather than renaming it in `members`, so the same seed works in both:
+
+```json
+"production_names": {
+    "branches": { "Canton of Wyldewode": "Hamlet of Wyldewode" },
+    "offices": { "Local Armored Marshal": "Local Armored Officer" }
+}
+```
+
+Kinds are `branches`, `offices`, `roles`, and `activities`. A mapping applies
+only when the target lacks the seed name and has the production name. The rebuild
+uses the production entry under the seed name, so the persona keeps its
+assignment.
 
 Seeded officer hires need a warrant period covering their start date. When a
 hire's seeded start is past production's last warrant period, it starts on the
@@ -144,7 +158,8 @@ POC before it reaches `main`. Production setup is in
 2. From `app/` in the development container, run
    `php scripts/seed/export-training-personas.php`. This rewrites `members`,
    records the reference date as `exported_on`, and keeps the hand-tuned sections
-   (`member_defaults`, `pending_hires`, `events`, `recommendations`). It refuses
+   (`member_defaults`, `production_names`, `pending_hires`, `events`,
+   `recommendations`). It refuses
    any database that is not the development fixture, and validates the whole seed
    before writing, so a bad export (for example a pending hire whose member was
    left out) leaves the committed file unchanged. Options:
