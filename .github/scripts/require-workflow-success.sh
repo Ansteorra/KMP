@@ -30,18 +30,38 @@ if [[ ! "$wait_seconds" =~ ^[0-9]+$ ]]; then
     echo "Invalid wait duration: $wait_seconds" >&2
     exit 64
 fi
+# A single failed GitHub API call (e.g. HTTP 503) must not fail the build, so lookups
+# retry up to this many times in a row; any answer that is not a run list counts as one.
+poll_seconds="${REQUIRE_WORKFLOW_POLL_SECONDS:-15}"
+api_attempts="${REQUIRE_WORKFLOW_API_ATTEMPTS:-8}"
+if [[ ! "$poll_seconds" =~ ^[0-9]+$ || ! "$api_attempts" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Invalid poll interval or API attempt limit." >&2
+    exit 64
+fi
 
 deadline=$((SECONDS + wait_seconds))
+api_failures=0
 
 while true; do
-    response="$(
+    if response="$(
         gh api \
             --method GET \
             "repos/${repository}/actions/workflows/${workflow_file}/runs" \
             -f branch="$branch" \
             -f head_sha="$commit_sha" \
             -F per_page=100
-    )"
+    )" && jq -e '.workflow_runs | type == "array"' >/dev/null 2>&1 <<< "$response"; then
+        api_failures=0
+    else
+        api_failures=$((api_failures + 1))
+        if ((api_failures >= api_attempts)); then
+            echo "GitHub API lookup of ${workflow_file} runs failed ${api_failures} times in a row." >&2
+            exit 1
+        fi
+        echo "GitHub API lookup of ${workflow_file} runs failed (attempt ${api_failures} of ${api_attempts}); retrying." >&2
+        sleep "$poll_seconds"
+        continue
+    fi
 
     successful_run="$(
         jq -r \
@@ -93,5 +113,5 @@ while true; do
     else
         echo "Waiting for ${workflow_file} to start for ${commit_sha}..."
     fi
-    sleep 15
+    sleep "$poll_seconds"
 done
