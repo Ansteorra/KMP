@@ -293,6 +293,24 @@ class TrainingSeedAndGuardTest extends TestCase
         }
     }
 
+    public function testArchiveGivesTheSystemMemberAPublicId(): void
+    {
+        $builder = (new ReflectionClass(TrainingTenantBuilder::class))->newInstanceWithoutConstructor();
+        $archive = (new ReflectionMethod($builder, 'archive'))->invoke(
+            $builder,
+            ['tables' => ['app_settings' => []], 'schema' => [], 'fingerprint' => [], 'row_count' => 0],
+            TrainingSeed::load(TrainingTenantBuilder::DEFAULT_SEED_PATH),
+        );
+        $payload = json_decode((string)gzdecode($archive), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertCount(1, $payload['tables']['members']);
+        $this->assertMatchesRegularExpression(
+            '/^[A-Za-z2-9]{8}$/',
+            (string)($payload['tables']['members'][0]['public_id'] ?? ''),
+            'A source whose members.public_id is NOT NULL needs one on the system member.',
+        );
+    }
+
     public function testSourceIsReadInOneReadOnlyRepeatableReadTransaction(): void
     {
         /** @var \Cake\Database\Connection $connection */

@@ -80,6 +80,34 @@ class TenantConnectionManagerTest extends TestCase
         $this->assertFalse(in_array(TenantConnectionManager::CONNECTION_ALIAS, ConnectionManager::configured(), true));
     }
 
+    public function testEachTenantDatabaseHasItsOwnSchemaCache(): void
+    {
+        $manager = new TenantConnectionManager(new ArraySecretStore([
+            'tenant.kingdom.db.password' => 'secret',
+            'tenant.training.db.password' => 'secret',
+            'tenant.renamed.db.password' => 'secret',
+        ]));
+        $tenant = fn(string $slug, string $database): TenantMetadata => new TenantMetadata(
+            $slug . '-id',
+            $slug,
+            ucfirst($slug),
+            'active',
+            'db.example.test',
+            $database,
+            $slug . '_role',
+        );
+
+        $kingdom = $manager->buildConnectionConfig($tenant('kingdom', 'kmp_kingdom'));
+        $training = $manager->buildConnectionConfig($tenant('training', 'kmp_training'));
+        $sameDatabase = $manager->buildConnectionConfig($tenant('renamed', 'KMP_KINGDOM'));
+
+        // Cake keys cached table descriptions by this prefix, not by the shared connection name.
+        $this->assertSame(TenantConnectionManager::CONNECTION_ALIAS, $kingdom['name']);
+        $this->assertNotSame($kingdom['cacheKeyPrefix'], $training['cacheKeyPrefix']);
+        $this->assertSame($kingdom['cacheKeyPrefix'], $sameDatabase['cacheKeyPrefix']);
+        $this->assertNotSame(TenantConnectionManager::CONNECTION_ALIAS, $kingdom['cacheKeyPrefix']);
+    }
+
     public function testMissingPasswordSecretFailsFast(): void
     {
         $manager = new TenantConnectionManager(new ArraySecretStore([]));

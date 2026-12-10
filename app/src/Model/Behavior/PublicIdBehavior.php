@@ -153,6 +153,17 @@ class PublicIdBehavior extends Behavior
      */
     protected function _generateRandomString(int $length): string
     {
+        return self::randomId($length);
+    }
+
+    /**
+     * Random public ID in the behavior's charset, for rows written without the ORM.
+     *
+     * @param int $length Length of string to generate
+     * @return string
+     */
+    public static function randomId(int $length = 8): string
+    {
         $charset = self::CHARSET;
         $charsetLength = strlen($charset);
         $randomString = '';
