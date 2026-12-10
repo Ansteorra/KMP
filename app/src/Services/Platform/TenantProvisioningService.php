@@ -10,6 +10,7 @@ use App\Services\Secrets\SecretStoreFactory;
 use App\Services\Secrets\SensitiveString;
 use App\Services\Secrets\WritableSecretStoreInterface;
 use App\Services\Storage\TenantDocumentProvisioner;
+use App\Services\TenantConnectionManager;
 use App\Services\TenantDefaultSettingsInitializer;
 use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Cake\Command\Command;
@@ -608,6 +609,10 @@ class TenantProvisioningService
         unset($baseConfig['url']);
 
         ConnectionManager::setConfig($connectionName, array_merge($baseConfig, [
+            'cacheKeyPrefix' => TenantConnectionManager::schemaCacheKeyPrefix(
+                (string)($platformConfig['host'] ?? 'localhost'),
+                $dbName,
+            ),
             'host' => $platformConfig['host'] ?? 'localhost',
             'database' => $dbName,
             'username' => $dbRole,

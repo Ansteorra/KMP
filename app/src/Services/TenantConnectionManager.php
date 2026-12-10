@@ -91,6 +91,23 @@ class TenantConnectionManager
     }
 
     /**
+     * Schema metadata cache prefix for one tenant database.
+     *
+     * Cake keys cached table descriptions by connection name, and every tenant uses the same
+     * connection name. Without a per-database prefix, tenants whose schemas differ (such as a
+     * training tenant built by restore) would read each other's descriptions, and a backup could
+     * record index names that do not exist in the database it describes.
+     *
+     * @param string|null $server Database server
+     * @param string $database Database name
+     * @return string
+     */
+    public static function schemaCacheKeyPrefix(?string $server, string $database): string
+    {
+        return self::CONNECTION_ALIAS . '_' . substr(sha1(strtolower((string)$server . '/' . $database)), 0, 16);
+    }
+
+    /**
      * Build the CakePHP connection config for a tenant DB.
      *
      * @param \App\KMP\TenantMetadata $tenant Tenant metadata
@@ -108,7 +125,10 @@ class TenantConnectionManager
                     $tenant->dbServer,
                     $tenant->dbName,
                 ),
-                ['name' => self::CONNECTION_ALIAS],
+                [
+                    'name' => self::CONNECTION_ALIAS,
+                    'cacheKeyPrefix' => self::schemaCacheKeyPrefix($tenant->dbServer, $tenant->dbName),
+                ],
             );
         }
 
@@ -126,6 +146,7 @@ class TenantConnectionManager
 
         return array_merge($baseConfig, [
             'name' => self::CONNECTION_ALIAS,
+            'cacheKeyPrefix' => self::schemaCacheKeyPrefix($tenant->dbServer, $tenant->dbName),
             'host' => $tenant->dbServer,
             'database' => $tenant->dbName,
             'username' => $tenant->dbRole,
