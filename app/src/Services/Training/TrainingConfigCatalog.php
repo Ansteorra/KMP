@@ -59,6 +59,16 @@ final class TrainingConfigCatalog
     ];
 
     /**
+     * Copied tables a production tenant may not have. A tenant restored from a legacy backup never
+     * ran seeds, so it has no `cake_seeds`; training then has none either.
+     *
+     * @var list<string>
+     */
+    public const OPTIONAL_TABLES = [
+        'cake_seeds',
+    ];
+
+    /**
      * Training's system administrator persona, the first member every rebuild creates.
      */
     public const SYSTEM_MEMBER_ID = 1;
@@ -106,6 +116,17 @@ final class TrainingConfigCatalog
      * A long unbroken run of key-like characters: a random token or key.
      */
     private const OPAQUE_TOKEN_PATTERN = '/^[A-Za-z0-9+\\/=_.-]{32,}$/';
+
+    /**
+     * Required configuration tables the source tenant does not have.
+     *
+     * @param list<string> $sourceTables Tables in the source tenant
+     * @return list<string>
+     */
+    public static function missingTables(array $sourceTables): array
+    {
+        return array_values(array_diff(self::TABLES, self::OPTIONAL_TABLES, $sourceTables));
+    }
 
     /**
      * Whether a table is copied from production.

@@ -565,8 +565,11 @@ One-time setup:
 1. Provision the tenant on production for training: Platform Admin → Tenants
    with **Training tenant** checked, or the provision job with
    `bin/cake tenant provision <slug> --training ...`. The first reset refuses a
-   tenant that was not created this way, or that has more than one member.
-   Check two prerequisites first:
+   tenant that was not created this way, or that has more than one member
+   besides the seeded `admin@test.com` administrator. When environments share a
+   PostgreSQL server, give the tenant an environment-specific database name and
+   role: provisioning adopts an existing database and role and changes the
+   role's password. Check two prerequisites first:
    - **Pool slots.** The training database is one more pool route. If the web
      app's `KMP_DB_POOL_DATABASE_SLOTS` is already full, every request to the new
      host fails with "PostgreSQL pool route or credentials are awaiting

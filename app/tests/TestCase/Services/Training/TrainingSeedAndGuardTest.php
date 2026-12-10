@@ -249,6 +249,50 @@ class TrainingSeedAndGuardTest extends TestCase
         }
     }
 
+    public function testOnlyRequiredConfigurationTablesMustExistInTheSource(): void
+    {
+        $withoutSeeds = array_values(array_diff(TrainingConfigCatalog::TABLES, ['cake_seeds']));
+        $this->assertSame([], TrainingConfigCatalog::missingTables($withoutSeeds));
+        $this->assertSame([], TrainingConfigCatalog::missingTables(TrainingConfigCatalog::TABLES));
+        $this->assertSame(
+            ['roles'],
+            TrainingConfigCatalog::missingTables(array_values(array_diff($withoutSeeds, ['roles']))),
+        );
+        $this->assertTrue(TrainingConfigCatalog::isCopied('cake_seeds'), 'A source that has seeds still copies them.');
+    }
+
+    public function testNewTenantSizeLeavesOutTheSeededAdministratorAndItsWarrant(): void
+    {
+        /** @var \Cake\Database\Connection $connection */
+        $connection = ConnectionManager::get('default');
+        $builder = (new ReflectionClass(TrainingTenantBuilder::class))->newInstanceWithoutConstructor();
+        $targetSize = new ReflectionMethod($builder, 'targetSize');
+        $warrant = $connection->execute(
+            'SELECT member_id, warrant_roster_id FROM warrants ORDER BY id LIMIT 1',
+        )->fetch('assoc');
+        $this->assertIsArray($warrant, 'The test database needs a warrant.');
+
+        $connection->begin();
+        try {
+            [$members, $records] = $targetSize->invoke($builder);
+            // Give one member the shape provisioning seeds: admin@test.com with the System Admin warrant.
+            $connection->update('members', ['email_address' => 'Admin@Test.com'], ['id' => $warrant['member_id']]);
+            $connection->update(
+                'warrant_rosters',
+                ['name' => TrainingTenantGuard::SEEDED_ADMIN_WARRANT_ROSTER],
+                ['id' => $warrant['warrant_roster_id']],
+            );
+            $seededWarrants = (int)$connection->execute(
+                'SELECT COUNT(*) FROM warrants WHERE member_id = ? AND warrant_roster_id = ?',
+                [$warrant['member_id'], $warrant['warrant_roster_id']],
+            )->fetchColumn(0);
+
+            $this->assertSame([$members - 1, $records - $seededWarrants], $targetSize->invoke($builder));
+        } finally {
+            $connection->rollback();
+        }
+    }
+
     public function testSourceIsReadInOneReadOnlyRepeatableReadTransaction(): void
     {
         /** @var \Cake\Database\Connection $connection */
