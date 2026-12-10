@@ -224,7 +224,8 @@ class TrainingTenantBuilder
     }
 
     /**
-     * Count the current tenant's members and rows in its activity tables.
+     * Count the current tenant's members and rows in its activity tables, leaving out what
+     * provisioning seeds into every tenant: the administrator and its System Admin warrant.
      *
      * @return array{0: int, 1: int}
      */
@@ -233,13 +234,26 @@ class TrainingTenantBuilder
         /** @var \Cake\Database\Connection $connection */
         $connection = ConnectionManager::get('default');
         $tables = $connection->getSchemaCollection()->listTables();
+        $seededAdmin = [TrainingTenantGuard::SEEDED_ADMIN_EMAIL];
         $records = 0;
         foreach (array_intersect(self::REAL_ACTIVITY_TABLES, $tables) as $table) {
             $quoted = $connection->getDriver()->quoteIdentifier($table);
             $records += (int)$connection->execute("SELECT COUNT(*) FROM {$quoted}")->fetchColumn(0);
         }
+        if (in_array('warrants', $tables, true) && in_array('warrant_rosters', $tables, true)) {
+            $records -= (int)$connection->execute(
+                'SELECT COUNT(*) FROM warrants w JOIN members m ON m.id = w.member_id '
+                . 'JOIN warrant_rosters r ON r.id = w.warrant_roster_id '
+                . 'WHERE LOWER(m.email_address) = ? AND r.name = ?',
+                [...$seededAdmin, TrainingTenantGuard::SEEDED_ADMIN_WARRANT_ROSTER],
+            )->fetchColumn(0);
+        }
+        $members = (int)$connection->execute(
+            'SELECT COUNT(*) FROM members WHERE LOWER(email_address) IS DISTINCT FROM ?',
+            $seededAdmin,
+        )->fetchColumn(0);
 
-        return [(int)$connection->execute('SELECT COUNT(*) FROM members')->fetchColumn(0), $records];
+        return [$members, $records];
     }
 
     /**
@@ -371,7 +385,7 @@ class TrainingTenantBuilder
         $tables = array_values(array_diff($schemaCollection->listTables(), $excluded));
         sort($tables);
 
-        $missing = array_diff(TrainingConfigCatalog::TABLES, $tables);
+        $missing = TrainingConfigCatalog::missingTables($tables);
         if ($missing !== []) {
             throw new RuntimeException('Source tenant is missing configuration tables: ' . implode(', ', $missing));
         }
