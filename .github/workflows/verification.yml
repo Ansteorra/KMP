@@ -245,7 +245,7 @@ jobs:
         run: cd app && npm ci --no-audit --no-fund
 
       - name: Install Playwright browser
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: bash .github/scripts/install-playwright-browser.sh ${{ matrix.browser }}
 
       - name: Build frontend assets
