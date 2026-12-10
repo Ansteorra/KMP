@@ -5,6 +5,7 @@ namespace App\Services\Training;
 
 use App\Application;
 use App\KMP\TenantMetadata;
+use App\Model\Behavior\PublicIdBehavior;
 use App\Services\BackupSchemaManifestService;
 use App\Services\BackupService;
 use App\Services\Cache\TenantCacheClearer;
@@ -433,6 +434,8 @@ class TrainingTenantBuilder
         $system = $seed->systemMember();
         $snapshot['tables']['members'] = [[
             'id' => 1,
+            // Required: production's members.public_id is NOT NULL.
+            'public_id' => PublicIdBehavior::randomId(),
             'password' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
             'sca_name' => $system['sca_name'],
             'first_name' => $system['first_name'] ?? 'Training',

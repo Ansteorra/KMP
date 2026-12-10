@@ -3,8 +3,20 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: fc46208284b8045dbd42287a7e343868395f5d31 -->
+<!-- LAST_SYNCED_COMMIT: ffe6dc6eaaad1a175b953cb5ed34c45e46667102 -->
 <!-- LAST_SYNCED_DATE: 2026-12-09 -->
+
+## KMP 1.5.19 — December 9, 2026
+
+KMP 1.5.19 finishes the fixes for setting up the training kingdom and makes backups more reliable.
+
+### Training Kingdom
+
+- The first reset of a new training kingdom no longer stops when the live kingdom requires every member to have a public ID.
+
+### Administration
+
+- Each kingdom's backups now always record that kingdom's own database layout. Previously, when kingdoms with different layouts ran on one deployment, such as the live kingdom and the training kingdom, a backup could record the other kingdom's index names and lose a rule that keeps some values unique, which could make the backup fail to restore.
 
 ## KMP 1.5.18 — December 9, 2026
 
