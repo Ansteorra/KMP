@@ -3,8 +3,17 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 7a16ae3e6d37065b2312263f0946784c054d8316 -->
+<!-- LAST_SYNCED_COMMIT: fc46208284b8045dbd42287a7e343868395f5d31 -->
 <!-- LAST_SYNCED_DATE: 2026-12-09 -->
+
+## KMP 1.5.18 — December 9, 2026
+
+KMP 1.5.18 fixes setting up the training kingdom.
+
+### Training Kingdom
+
+- Administrators can now run the first reset of a new training kingdom created in Platform Admin. It previously stopped before changing anything, saying the new kingdom already had members, because it counted the administrator every new kingdom starts with.
+- The first reset now also works when the live kingdom was restored from an older backup. It previously stopped before changing anything.
 
 ## KMP 1.5.17 — December 9, 2026
 
