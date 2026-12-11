@@ -989,14 +989,8 @@ class BestowalsController extends AppController
             )))));
             $stickyLookup = array_fill_keys($stickyGatheringIds, true);
 
-            if ($q === '') {
-                if ($stickyGatheringIds !== []) {
-                    $gatherings = array_intersect_key(
-                        $gatherings,
-                        array_fill_keys($stickyGatheringIds, true),
-                    );
-                }
-            } else {
+            // An empty search lists every eligible gathering; the current assignment leads the list.
+            if ($q !== '') {
                 $gatherings = array_filter(
                     $gatherings,
                     function ($display, $id) use ($q, $stickyLookup) {

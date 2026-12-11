@@ -644,6 +644,92 @@ class BestowalsControllerTest extends HttpIntegrationTestCase
      * @param \Closure $factory Factory
      * @return void
      */
+    public function testEmptyGatheringSearchListsEligibleGatheringsAfterCurrentCancelledAssignment(): void
+    {
+        $award = $this->getTableLocator()->get('Awards.Awards')->find()->firstOrFail();
+        $suffix = uniqid('', true);
+        $activities = $this->getTableLocator()->get('GatheringActivities');
+        $activity = $activities->saveOrFail($activities->newEntity(['name' => 'Lookup Court ' . $suffix]));
+        $awardActivities = $this->getTableLocator()->get('Awards.AwardGatheringActivities');
+        $awardActivities->saveOrFail($awardActivities->newEntity([
+            'award_id' => $award->id,
+            'gathering_activity_id' => $activity->id,
+        ]));
+        $cancelled = $this->createGatheringWithActivity(
+            'Lookup Cancelled ' . $suffix,
+            (int)$activity->id,
+            DateTime::now()->subDays(5),
+        );
+        $cancelled->cancelled_at = DateTime::now()->subDays(6);
+        $this->getTableLocator()->get('Gatherings')->saveOrFail($cancelled);
+        $first = $this->createGatheringWithActivity('Lookup First ' . $suffix, (int)$activity->id, DateTime::now()->addDays(10));
+        $second = $this->createGatheringWithActivity('Lookup Second ' . $suffix, (int)$activity->id, DateTime::now()->addDays(20));
+
+        $bestowals = $this->getTableLocator()->get('Awards.Bestowals');
+        $bestowal = $bestowals->saveOrFail($bestowals->newEntity([
+            'member_id' => self::ADMIN_MEMBER_ID,
+            'award_id' => $award->id,
+            'gathering_id' => $cancelled->id,
+            'lifecycle_status' => Bestowal::LIFECYCLE_OPEN,
+            'source' => Bestowal::SOURCE_AD_HOC,
+            'stack_rank' => 0,
+        ]));
+
+        $this->get('/awards/bestowals/gatherings-for-bestowal-auto-complete/' . $bestowal->id
+            . '?award_id=' . $award->id . '&selected_id=' . $cancelled->id);
+
+        $this->assertResponseOk();
+        $body = (string)$this->_response->getBody();
+        $currentHeading = strpos($body, 'Current assignment');
+        $cancelledPosition = strpos($body, $cancelled->name);
+        $firstPosition = strpos($body, $first->name);
+        $secondPosition = strpos($body, $second->name);
+        $this->assertNotFalse($currentHeading);
+        $this->assertNotFalse($cancelledPosition);
+        $this->assertNotFalse($firstPosition, 'Eligible gatherings must be listed without a search term.');
+        $this->assertNotFalse($secondPosition, 'Eligible gatherings must be listed without a search term.');
+        $this->assertLessThan($cancelledPosition, $currentHeading);
+        $this->assertLessThan($firstPosition, $cancelledPosition);
+        $this->assertResponseContains('Cancelled</span>');
+
+        $this->get('/awards/bestowals/gatherings-for-bestowal-auto-complete/' . $bestowal->id
+            . '?award_id=' . $award->id . '&selected_id=' . $cancelled->id . '&q=' . rawurlencode($second->name));
+
+        $this->assertResponseOk();
+        $this->assertResponseContains($second->name);
+        $this->assertResponseContains($cancelled->name);
+        $this->assertResponseNotContains($first->name);
+
+        $this->configRequest(['headers' => ['Turbo-Frame' => 'editBestowalQuick']]);
+        $this->get('/awards/bestowals/turbo-edit-form/' . $bestowal->id);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('This bestowal is scheduled for a cancelled gathering.');
+    }
+
+    private function createGatheringWithActivity(string $name, int $activityId, DateTime $start): object
+    {
+        $gatherings = $this->getTableLocator()->get('Gatherings');
+        $gatheringType = $this->getTableLocator()->get('GatheringTypes')->find()->select(['id'])->firstOrFail();
+        $gathering = $gatherings->saveOrFail($gatherings->newEntity([
+            'branch_id' => self::KINGDOM_BRANCH_ID,
+            'gathering_type_id' => $gatheringType->id,
+            'name' => $name,
+            'start_date' => $start,
+            'end_date' => $start->addDays(1),
+            'created_by' => self::ADMIN_MEMBER_ID,
+        ]));
+        $links = $this->getTableLocator()->get('GatheringsGatheringActivities');
+        $links->saveOrFail($links->newEntity([
+            'gathering_id' => $gathering->id,
+            'gathering_activity_id' => $activityId,
+            'sort_order' => 1,
+            'not_removable' => false,
+        ]));
+
+        return $gathering;
+    }
+
     private function mockServiceClean(string $class, Closure $factory): void
     {
         if ($class !== TriggerDispatcher::class) {
