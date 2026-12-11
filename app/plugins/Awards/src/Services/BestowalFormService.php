@@ -74,8 +74,15 @@ class BestowalFormService
         );
         $gatheringList = $gatheringData['gatherings'];
         $cancelledGatheringIds = $gatheringData['cancelledGatheringIds'];
-        $assignedGatheringCancelled = $bestowal->gathering_id !== null
-            && in_array((int)$bestowal->gathering_id, $cancelledGatheringIds, true);
+        // The lookup keeps the assigned gathering selectable, so read its own cancelled flag.
+        $assignedGatheringCancelled = false;
+        foreach ($gatheringData['rankedGatherings'] as $group) {
+            foreach ($group['items'] as $item) {
+                if ((int)$item['id'] === (int)$bestowal->gathering_id && !empty($item['cancelled'])) {
+                    $assignedGatheringCancelled = true;
+                }
+            }
+        }
         $memberAttendanceGatherings = $bestowal->member_id !== null
             ? $this->gatheringLookupService->getMemberAttendanceGatherings((int)$bestowal->member_id)
             : [];
