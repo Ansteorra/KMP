@@ -7,6 +7,7 @@ namespace Queue\Model\Table;
 use ArrayObject;
 use Cake\Core\Configure;
 use Cake\Core\Plugin;
+use Cake\Database\Driver\Postgres;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotImplementedException;
 use Cake\I18n\DateTime;
@@ -1054,18 +1055,20 @@ class QueuedJobsTable extends BaseTable
 		}
 	}
 
-	/**
-	 * get the name of the driver
-	 *
-	 * @return string
-	 */
-	protected function getDriverName(): string
-	{
-		$className = explode('\\', $this->getConnection()->config()['driver']);
-		$name = end($className) ?: '';
+    /**
+     * Pooled web connections use a Postgres subclass with the same SQL dialect.
+     */
+    protected function getDriverName(): string
+    {
+        $driver = $this->getConnection()->getDriver();
+        if ($driver instanceof Postgres) {
+            return static::DRIVER_POSTGRES;
+        }
 
-		return $name;
-	}
+        $className = explode('\\', $driver::class);
+
+        return end($className) ?: '';
+    }
 
 	/**
 	 * @param array<mixed> $conditions
