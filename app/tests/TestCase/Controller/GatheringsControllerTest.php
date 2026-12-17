@@ -2670,12 +2670,19 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
 
         $this->assertResponseOk();
         $document = new DOMDocument();
-        @$document->loadHTML((string)$this->_response->getBody());
+        $previousErrors = libxml_use_internal_errors(true);
+        try {
+            $this->assertTrue($document->loadHTML((string)$this->_response->getBody()));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrors);
+        }
         $xpath = new DOMXPath($document);
-        foreach ([
+        $selectors = [
             '//span[kmp-icon[@name="building"]]',
             '//footer[contains(@class, "gathering-public-footer")]//p[1]',
-        ] as $selector) {
+        ];
+        foreach ($selectors as $selector) {
             $container = $xpath->query($selector)->item(0);
             $this->assertNotNull($container);
             $this->assertStringContainsString($branch->name, $container->textContent);
