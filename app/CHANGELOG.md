@@ -3,7 +3,7 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: c43ba4dc6f233abc53b421e6f3e665e200ee6192 -->
+<!-- LAST_SYNCED_COMMIT: 9d0161d47724977d1009e31965dca7a5a6451b2c -->
 <!-- LAST_SYNCED_DATE: 2026-12-17 -->
 
 ## KMP 1.5.20 — December 17, 2026
@@ -22,6 +22,10 @@ KMP 1.5.20 makes it easier to move a bestowal to another gathering and to find t
 ### Training Kingdom
 
 - Training resets now recognize renamed branches and offices. This restores missing home branches and office assignments for practice members, along with a pending hire that earlier resets skipped.
+
+### Administration
+
+- Administrators can open the queue dashboard again to check job status and processing times. A database error previously prevented the page from loading on sites using connection pooling.
 
 ### Security
 
