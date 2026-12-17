@@ -129,9 +129,10 @@ A mirror can pass the probe and then stall part-way through a transfer, which
 APT's timeouts do not catch. So the dependency step gets up to 3 attempts of
 150 seconds each, and every retry moves the mirror that was first to the end of
 the list. After a timed-out attempt, the installer stops any APT processes left
-running and finishes an interrupted `dpkg`. The browser download gets 2 attempts
+running and allows an interrupted `dpkg` up to 10 seconds to recover, with a
+3-second kill delay. The browser download gets 2 attempts
 of 150 seconds. The limits can be overridden with `KMP_BROWSER_DEPS_ATTEMPTS`,
-`KMP_BROWSER_DEPS_SECONDS`, `KMP_BROWSER_DOWNLOAD_ATTEMPTS`, and
+`KMP_BROWSER_DEPS_SECONDS`, `KMP_BROWSER_RECOVERY_SECONDS`, `KMP_BROWSER_DOWNLOAD_ATTEMPTS`, and
 `KMP_BROWSER_DOWNLOAD_SECONDS`. Every workflow step that runs the installer sets
 `timeout-minutes: 15`, above the worst case for all retries (healthy installs
 take under a minute), so a stall cannot hold the Quality Gates past the dev image

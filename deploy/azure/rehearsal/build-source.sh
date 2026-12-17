@@ -14,6 +14,7 @@
 # databases are dropped and rebuilt on every run, so their names must contain
 # "rehearsal".
 set -efu
+umask 077
 export LC_ALL=C
 check() {
     case "$2" in
@@ -35,15 +36,8 @@ done
 B="${PLATFORM_DATABASE_ADMIN_URL%%\?*}"; B="${B%/*}"; S="?sslmode=${REHEARSAL_SSLMODE:-require}"
 printf '%s' "$COPY_CONFIG_PHP" > /tmp/copy-config.php
 
-# Without any -t arguments pg_dump would copy every table. Validate before rebuilding either database.
-TABLES="$(php /tmp/copy-config.php tables)"
-set --
-for t in $TABLES; do
-    check table "$t"
-    set -- "$@" -t "public.$t"
-done
-[ "$#" -gt 0 ] || { echo "error: empty configuration table list" >&2; exit 1; }
-echo "Copying configuration from $(( $# / 2 )) tables."
+# Verify the source allowlist before rebuilding either database.
+php /tmp/copy-config.php check
 
 for db in "$REHEARSAL_SOURCE_DB" "$REHEARSAL_TRAINING_DB"; do
     psql "$B/postgres$S" -X -q -v ON_ERROR_STOP=1 \
@@ -56,11 +50,10 @@ pg_dump "$B/$SOURCE_DB$S" --schema-only --section=pre-data --no-owner --no-acl -
 pg_dump "$B/$SOURCE_DB$S" --schema-only --section=post-data --no-owner --no-acl -f /tmp/post.sql
 PGOPTIONS="-c role=$REHEARSAL_OWNER" psql "$B/$REHEARSAL_SOURCE_DB$S" -X -q -v ON_ERROR_STOP=1 -o /dev/null -f /tmp/pre.sql
 
-pg_dump "$B/$SOURCE_DB$S" --data-only --no-owner --no-acl "$@" -f /tmp/data.sql
-PGOPTIONS="-c role=$REHEARSAL_OWNER" psql "$B/$REHEARSAL_SOURCE_DB$S" -X -q -v ON_ERROR_STOP=1 -o /dev/null -f /tmp/data.sql
-php /tmp/copy-config.php scrub
+# Only schema is dumped. The administrative process sanitizes rows before any target write.
+php /tmp/copy-config.php copy
 PGOPTIONS="-c role=$REHEARSAL_OWNER" psql "$B/$REHEARSAL_SOURCE_DB$S" -X -q -v ON_ERROR_STOP=1 -o /dev/null -f /tmp/post.sql
-rm -f /tmp/pre.sql /tmp/post.sql /tmp/data.sql
+rm -f /tmp/pre.sql /tmp/post.sql
 
 psql "$B/$REHEARSAL_SOURCE_DB$S" -XAt \
     -c "SELECT 'tables=' || count(*) FROM pg_tables WHERE schemaname = 'public'" \

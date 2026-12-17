@@ -42,10 +42,10 @@ if command[0] == 'tee':
         with (pathlib.Path(os.environ['BROWSER_SETUP_STATE']) / 'mirror-lists.jsonl').open('a') as record:
             record.write(json.dumps(body.splitlines()) + '\\n')
     sys.exit(0)
-if command[0] in ['pkill', 'dpkg']:
+if command[0] in ['pkill', 'timeout']:
     with (pathlib.Path(os.environ['BROWSER_SETUP_STATE']) / 'recovery.jsonl').open('a') as record:
         record.write(json.dumps(command[1:]) + '\\n')
-    sys.exit(1)
+    sys.exit(124 if command[0] == 'timeout' else 1)
 raise SystemExit('Unexpected privileged command: ' + repr(command))
 ''')
         self.command('curl', '''
@@ -163,7 +163,7 @@ sys.exit(subprocess.run(args[2:]).returncode)
         recovery = self.records('recovery.jsonl')
         self.assertIn(['-TERM', '-x', 'apt-get'], recovery)
         self.assertIn(['-KILL', '-f', '^/usr/lib/apt/methods/'], recovery)
-        self.assertEqual(['--configure', '-a'], recovery[-1], 'An interrupted dpkg is finished before the retry.')
+        self.assertEqual(['--kill-after=3', '10', 'dpkg', '--configure', '-a'], recovery[-1])
         self.assertEqual(['install-deps', 'install'], [call['args'][2] for call in self.records('cli.jsonl')],
                          'The stalled attempt never reached npx; the retry and the download did.')
 
@@ -201,9 +201,9 @@ sys.exit(subprocess.run(args[2:]).returncode)
         self.assertGreaterEqual(len(steps), 3)
         script = INSTALLER.read_text()
         default = lambda name: int(re.search(name + r':-(\d+)\}', script).group(1))
-        # Every attempt can use its limit plus the 10-second kill-after; stalls also wait out the kill grace.
-        worst = (default('KMP_BROWSER_DEPS_ATTEMPTS') * (default('KMP_BROWSER_DEPS_SECONDS') + 10
-                                                         + default('KMP_BROWSER_KILL_GRACE'))
+        # Four probes, each attempt's kill delay and bounded dpkg recovery after a stall.
+        recovery = default('KMP_BROWSER_KILL_GRACE') + default('KMP_BROWSER_RECOVERY_SECONDS') + 3
+        worst = (4 * 10 + default('KMP_BROWSER_DEPS_ATTEMPTS') * (default('KMP_BROWSER_DEPS_SECONDS') + 10 + recovery)
                  + default('KMP_BROWSER_DOWNLOAD_ATTEMPTS') * (default('KMP_BROWSER_DOWNLOAD_SECONDS') + 10))
         for name, step in steps:
             with self.subTest(workflow=name):
@@ -221,6 +221,7 @@ sys.exit(subprocess.run(args[2:]).returncode)
             (['--force'], {}),
             (['chromium'], {'KMP_BROWSER_DEPS_ATTEMPTS': '0'}),
             (['chromium'], {'KMP_BROWSER_DOWNLOAD_SECONDS': 'soon'}),
+            (['chromium'], {'KMP_BROWSER_RECOVERY_SECONDS': '0'}),
         ]:
             with self.subTest(browsers=browsers, environment=environment):
                 self.assertEqual(64, self.run_installer(*browsers, **environment).returncode)

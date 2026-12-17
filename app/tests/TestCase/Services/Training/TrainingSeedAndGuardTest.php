@@ -189,6 +189,23 @@ class TrainingSeedAndGuardTest extends TestCase
         );
     }
 
+    public function testProductionNamesOnlyResolveDirectMatchesInEitherOrder(): void
+    {
+        $key = TrainingTenantBuilder::normalizeName(...);
+        $catalog = ['offices' => [$key('Current') => ['id' => 7]]];
+        $aliases = ['Renamed' => 'Current', 'Old' => 'Renamed'];
+        foreach ([$aliases, array_reverse($aliases, true)] as $map) {
+            $seed = TrainingSeed::fromJson((string)json_encode([
+                'version' => 1,
+                'members' => [['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test']],
+                'production_names' => ['offices' => $map],
+            ]));
+            $resolved = $seed->applyProductionNames($catalog, $key);
+            $this->assertSame(7, $resolved['offices'][$key('Renamed')]['id']);
+            $this->assertArrayNotHasKey($key('Old'), $resolved['offices']);
+        }
+    }
+
     public function testSeedRejectsMalformedProductionNames(): void
     {
         $member = ['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test'];

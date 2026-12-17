@@ -372,17 +372,18 @@ final class TrainingSeed
      */
     public function applyProductionNames(array $catalog, callable $key): array
     {
+        $resolved = $catalog;
         foreach ($this->data['production_names'] ?? [] as $kind => $map) {
             foreach ($map as $seedName => $productionName) {
                 $seedKey = $key((string)$seedName);
                 $productionKey = $key($productionName);
                 if (!isset($catalog[$kind][$seedKey]) && isset($catalog[$kind][$productionKey])) {
-                    $catalog[$kind][$seedKey] = $catalog[$kind][$productionKey];
+                    $resolved[$kind][$seedKey] = $catalog[$kind][$productionKey];
                 }
             }
         }
 
-        return $catalog;
+        return $resolved;
     }
 
     /**

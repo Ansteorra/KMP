@@ -128,7 +128,8 @@ section rather than renaming it in `members`, so the same seed works in both:
 ```
 
 Kinds are `branches`, `offices`, `roles`, and `activities`. A mapping applies
-only when the target lacks the seed name and has the production name. The rebuild
+only when the original catalogue lacks the seed name and has the production
+name. Mappings cannot chain, so JSON key order makes no difference. The rebuild
 uses the production entry under the seed name, so the persona keeps its
 assignment.
 
@@ -181,7 +182,7 @@ Mailpit, so practice mail can be read there and never reaches real people.
 Training runs production's workflows and settings, which name real officers.
 Set this before the first reset: without it the tenant uses the platform's mail
 server and practice mail reaches real people.
-Mailpit requires authentication, so the setting also names the password
-reference `tenant.<slug>.smtp-password`, and the password is imported into the
-database secret store once; see the training section of
-`deploy/azure/README.md`.
+Use a dedicated Mailpit account with STARTTLS or implicit TLS. Import the
+password into the database secret store under `tenant.<slug>.smtp-password`.
+Keep tenant mail disabled until the secure listener and account are ready.
+See the [training runbook](../../deploy/azure/training-production-runbook.md#5-point-the-tenants-email-at-mailpit).

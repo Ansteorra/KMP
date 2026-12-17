@@ -85,8 +85,8 @@ Own award domains, levels, recommendations, recommendation feedback approvals, b
 - Recipients do not need member accounts. Bestowal creation copies `member_sca_name` from the approved recommendation.
   Award changes preserve the assigned gathering. Warn inline when the proposed award/date filter makes it
   ineligible; the current selection's presence in the picker is not eligibility evidence. An empty picker
-  search lists every eligible gathering, led by a separate Current assignment group; cancelled options carry
-  a text badge. The read-only
+  search lists every eligible gathering. Only the saved gathering belongs in Current assignment, even when
+  a different selection remains visible through filtering. Cancelled options carry a text badge. The read-only
   check must authorize the actual bestowal and proposed delegation scope and must never mutate assignments.
   Check the selected court session independently against the proposed award/activity link and gathering;
   warn on incompatibility without clearing the court or gathering. Explicit court removal retains the gathering.

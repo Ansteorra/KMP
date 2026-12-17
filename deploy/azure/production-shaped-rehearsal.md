@@ -32,6 +32,10 @@ as one execution of an existing job. It copies the job's template and changes
 only the arguments and the variables you add, so the job definition never
 changes.
 
+For an offline regression test, run `bash deploy/azure/test-rehearsal.sh` with
+Composer dependencies installed in `app/`. It uses `kmp-app:dev` (or
+`KMP_TEST_PHP_IMAGE`) and disposable PostgreSQL 16 fixtures.
+
 ## Before you start
 
 - **POC is on the image under test.** For a fix, first rehearse on the released
@@ -52,19 +56,22 @@ changes.
 
   ```bash
   REDIS_KEY="$(az redisenterprise database list-keys -g <poc-rg> --cluster-name <poc-redis> --query primaryKey -o tsv)"
+  REDIS_KEY_URI="$(printf '%s' "$REDIS_KEY" | jq -sRr @uri)"
   REDIS_HOST="$(az redisenterprise show -g <poc-rg> -n <poc-redis> --query hostName -o tsv)"
   az containerapp job secret set -g <poc-rg> -n <prefix>-migrate \
-    --secrets "rehearsal-redis-url=rediss://:${REDIS_KEY}@${REDIS_HOST}:10000" -o none
-  unset REDIS_KEY REDIS_HOST
+    --secrets "rehearsal-redis-url=rediss://:${REDIS_KEY_URI}@${REDIS_HOST}:10000" -o none
+  unset REDIS_KEY REDIS_KEY_URI REDIS_HOST
   ```
 
 ## 1. Build the databases
 
 Run [`rehearsal/build-source.sh`](./rehearsal/build-source.sh) in production's
 administrative migrate job. Only the server administrator can read the
-production database. The script reads production with read-only dumps and a
-read-only connection, then writes only the two rehearsal databases, which it
-drops and rebuilds each time. Use distinct database names containing `rehearsal`.
+production database. The script dumps only schema. It reads the training
+configuration tables in one read-only snapshot and scrubs all rows in the admin
+job before inserting any into POC. A failed scrub leaves no configuration data
+for the POC owner to read. The script drops and rebuilds both rehearsal databases
+each time. Use distinct database names containing `rehearsal`.
 The build checks for all required configuration tables before dropping either
 database and stops if the table list is empty.
 
@@ -98,9 +105,11 @@ bin/cake tenant provision rehearsal-training --display-name "Rehearsal Training"
 P="${PLATFORM_DATABASE_ADMIN_URL%%\?*}"
 psql "${P}?sslmode=require" -X -v ON_ERROR_STOP=1 \
   -c "UPDATE tenants SET status = 'archived' WHERE slug = 'rehearsal-source'" \
-  -c "UPDATE tenants SET status = 'suspended' WHERE slug = 'rehearsal-training'"
+  -c "UPDATE tenants SET status = 'suspended' WHERE slug = 'rehearsal-training'" \
+  -c "SELECT slug, id FROM tenants WHERE slug IN ('rehearsal-source', 'rehearsal-training')"
 ```
 
+Record the two tenant UUIDs from this execution for cleanup and any retries.
 The training rebuild reads an archived source. The target stays suspended while
 you rehearse. Lifecycle rules do not allow an archived tenant to come back, so
 the status changes here and in later steps are direct updates.
@@ -146,15 +155,26 @@ production. Gaps that always apply:
 ## 5. Clean up
 
 Archive both tenants, then remove them with
-[`rehearsal/remove-tenants.sh`](./rehearsal/remove-tenants.sh) in the POC migrate
-job. Every named tenant must be archived and use a database and role whose
-names both contain `rehearsal`. It removes the tenant rows, secrets, backup files, databases, and roles.
+[`rehearsal/remove-tenants.php`](./rehearsal/remove-tenants.php) in the POC
+migrate job. Substitute the original UUIDs from step 2. The script locks all
+archived rows, verifies the IDs and requires `rehearsal` in every database and
+role name. It removes backup files, databases and roles before committing the
+secret and registry deletions. If an external operation fails, fix the cause
+and retry with the same UUIDs. Completed file and database removals persist.
+
+Wait for successful cleanup before removing containers. Keep the names reserved
+until container removal finishes.
 
 ```bash
 bash deploy/azure/rehearsal/run-job-script.sh --resource-group <poc-rg> \
-  --job <prefix>-migrate --script deploy/azure/rehearsal/remove-tenants.sh \
-  --env REHEARSAL_SLUGS="rehearsal-source rehearsal-training" \
+  --job <prefix>-migrate --script deploy/azure/rehearsal/remove-tenants.php \
+  --env REHEARSAL_TENANTS="rehearsal-source=<source-uuid> rehearsal-training=<training-uuid>" \
   --workspace <poc-log-analytics-workspace-id>
+```
+
+After the job succeeds, remove the rehearsal containers and temporary Redis secret.
+
+```bash
 for c in tenant-rehearsal-source tenant-rehearsal-training; do
   az storage container-rm delete -g <poc-rg> --storage-account <poc-documents-account> -n "$c" --yes
 done

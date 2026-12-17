@@ -141,12 +141,26 @@ Do this **before** the first reset. Training runs production's workflows and
 settings, which name real officers; without its own SMTP setting the tenant
 uses production's mail server and practice mail reaches real people.
 
-1. In Platform Admin → **Tenants** → `training` → configuration, set email mode
-   **SMTP** with the same Mailpit host, port, and username as the POC training
-   tenant, TLS off, and the SMTP password reference
-   `tenant.training.smtp-password` (the name only, never the password). Mailpit
-   does not offer STARTTLS, so with TLS on every training email fails to send.
-2. Copy the Mailpit password into the database secret store once. On
+1. Keep training email **Disabled** until the sink is ready. Configure
+   [Mailpit SMTP](https://mailpit.axllent.org/docs/configuration/smtp/) with a
+   trusted certificate matching the hostname, its private key and mandatory
+   encryption. Restrict network access to approved senders. Use a dedicated
+   training account. Rotate any previously shared or plaintext credentials
+   across training, POC and UAT before enabling delivery.
+2. In Platform Admin → **Tenants** → `training` → configuration, choose **SMTP**.
+   Enter the listener port, dedicated username and password reference
+   `tenant.training.smtp-password`. Choose the matching
+   [CakePHP transport settings](https://book.cakephp.org/5.x/core-libraries/email.html).
+
+   | Mailpit listener | SMTP host example | TLS checkbox (STARTTLS) |
+   | --- | --- | --- |
+   | `MP_SMTP_REQUIRE_TLS=true` | `ssl://mailpit.example.org` | Clear (encrypted from connection start) |
+   | `MP_SMTP_REQUIRE_STARTTLS=true` | `mailpit.example.org` | Check |
+
+   Verify the certificate chain and hostname from the sending network.
+   A port number alone does not enable TLS. KMP rejects a plaintext tenant
+   password configuration before looking up the secret.
+3. Copy the Mailpit password into the database secret store once. On
    production, `email-smtp-password` is **production's real SMTP password**:
    never put the Mailpit password under that name, and never map that secret to
    the training reference. Use a temporary secret on the provision job instead:

@@ -19,7 +19,8 @@ deps_seconds="${KMP_BROWSER_DEPS_SECONDS:-150}"
 download_attempts="${KMP_BROWSER_DOWNLOAD_ATTEMPTS:-2}"
 download_seconds="${KMP_BROWSER_DOWNLOAD_SECONDS:-150}"
 kill_grace="${KMP_BROWSER_KILL_GRACE:-3}"
-for value in "$deps_attempts" "$deps_seconds" "$download_attempts" "$download_seconds"; do
+recovery_seconds="${KMP_BROWSER_RECOVERY_SECONDS:-10}"
+for value in "$recovery_seconds" "$deps_attempts" "$deps_seconds" "$download_attempts" "$download_seconds"; do
     [[ "$value" =~ ^[1-9][0-9]*$ ]] || { echo "Browser install attempts and limits must be positive whole numbers." >&2; exit 64; }
 done
 [[ "$kill_grace" =~ ^[0-9]+$ ]] || { echo "The kill grace must be a whole number of seconds." >&2; exit 64; }
@@ -80,7 +81,7 @@ stop_package_manager() {
     sudo pkill -KILL -x apt-get || true
     sudo pkill -KILL -f '^/usr/lib/apt/methods/' || true
     # A stall during package installation can leave dpkg part-way; finish it so the retry can run.
-    sudo dpkg --configure -a || true
+    sudo timeout --kill-after=3 "$recovery_seconds" dpkg --configure -a || true
 }
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../../app"

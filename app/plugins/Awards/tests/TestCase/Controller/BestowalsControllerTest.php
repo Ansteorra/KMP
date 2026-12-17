@@ -637,13 +637,6 @@ class BestowalsControllerTest extends HttpIntegrationTestCase
         $this->assertRedirectContains('/awards/bestowals/view/' . $bestowalId);
     }
 
-    /**
-     * Mock a service with CakePHP's integration-test container.
-     *
-     * @param string $class Class name
-     * @param \Closure $factory Factory
-     * @return void
-     */
     public function testEmptyGatheringSearchListsEligibleGatheringsAfterCurrentCancelledAssignment(): void
     {
         $award = $this->getTableLocator()->get('Awards.Awards')->find()->firstOrFail();
@@ -700,6 +693,18 @@ class BestowalsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseContains($cancelled->name);
         $this->assertResponseNotContains($first->name);
 
+        // Keep an unsaved selection through filtering, but only the saved gathering is current.
+        $this->get('/awards/bestowals/gatherings-for-bestowal-auto-complete/' . $bestowal->id
+            . '?award_id=' . $award->id . '&selected_id=' . $first->id . '&q=unmatched');
+
+        $this->assertResponseOk();
+        $this->assertResponseContains($cancelled->name);
+        $this->assertResponseContains($first->name);
+        $this->assertResponseNotContains($second->name);
+        $body = (string)$this->_response->getBody();
+        $this->assertSame(1, substr_count($body, 'Current</span>'));
+        $this->assertLessThan(strpos($body, $first->name), strpos($body, $cancelled->name));
+
         $this->configRequest(['headers' => ['Turbo-Frame' => 'editBestowalQuick']]);
         $this->get('/awards/bestowals/turbo-edit-form/' . $bestowal->id);
 
@@ -730,6 +735,13 @@ class BestowalsControllerTest extends HttpIntegrationTestCase
         return $gathering;
     }
 
+    /**
+     * Mock a service with CakePHP's integration-test container.
+     *
+     * @param string $class Class name
+     * @param \Closure $factory Factory
+     * @return void
+     */
     private function mockServiceClean(string $class, Closure $factory): void
     {
         if ($class !== TriggerDispatcher::class) {
