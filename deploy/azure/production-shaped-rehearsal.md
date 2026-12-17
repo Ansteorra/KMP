@@ -64,7 +64,9 @@ Run [`rehearsal/build-source.sh`](./rehearsal/build-source.sh) in production's
 administrative migrate job. Only the server administrator can read the
 production database. The script reads production with read-only dumps and a
 read-only connection, then writes only the two rehearsal databases, which it
-drops and rebuilds each time.
+drops and rebuilds each time. Use distinct database names containing `rehearsal`.
+The build checks for all required configuration tables before dropping either
+database and stops if the table list is empty.
 
 ```bash
 bash deploy/azure/rehearsal/run-job-script.sh --resource-group kmp-production-rg \
@@ -145,8 +147,8 @@ production. Gaps that always apply:
 
 Archive both tenants, then remove them with
 [`rehearsal/remove-tenants.sh`](./rehearsal/remove-tenants.sh) in the POC migrate
-job. It refuses unless every named tenant is archived and uses a rehearsal
-database. It removes the tenant rows, secrets, backup files, databases, and roles.
+job. Every named tenant must be archived and use a database and role whose
+names both contain `rehearsal`. It removes the tenant rows, secrets, backup files, databases, and roles.
 
 ```bash
 bash deploy/azure/rehearsal/run-job-script.sh --resource-group <poc-rg> \

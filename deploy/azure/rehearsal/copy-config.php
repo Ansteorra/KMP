@@ -34,13 +34,14 @@ ConnectionManager::setConfig('rehearsal_source_probe', ['database' => $env('SOUR
 ConnectionManager::setConfig('rehearsal_target', ['database' => $env('REHEARSAL_SOURCE_DB')] + $base);
 $probe = ConnectionManager::get('rehearsal_source_probe');
 $probe->execute('SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY');
-$target = ConnectionManager::get('rehearsal_target');
-$target->execute('SET ROLE ' . $target->getDriver()->quoteIdentifier($env('REHEARSAL_OWNER')));
-
 $copied = array_values(array_filter(
     array_diff($probe->getSchemaCollection()->listTables(), BackupService::excludedTables()),
     [TrainingConfigCatalog::class, 'isCopied'],
 ));
+$missing = TrainingConfigCatalog::missingTables($copied);
+if ($missing !== []) {
+    throw new RuntimeException('Source tenant is missing configuration tables: ' . implode(', ', $missing));
+}
 sort($copied);
 
 if (($argv[1] ?? '') === 'tables') {
@@ -51,6 +52,9 @@ if (($argv[1] ?? '') !== 'scrub') {
     fwrite(STDERR, "Usage: php copy-config.php tables|scrub\n");
     exit(64);
 }
+
+$target = ConnectionManager::get('rehearsal_target');
+$target->execute('SET ROLE ' . $target->getDriver()->quoteIdentifier($env('REHEARSAL_OWNER')));
 
 $describe = static function (string $table) use ($target): array {
     $schema = $target->getSchemaCollection()->describe($table);

@@ -3,11 +3,11 @@
 # Runs inside that environment's administrative job (through run-job-script.sh).
 # Needs REHEARSAL_SLUGS: space-separated tenant slugs, each starting with
 # "rehearsal-". Refuses unless every tenant exists, is archived, and uses a
-# database whose name contains "rehearsal". Removes the tenant rows (hosts,
+# database and role whose names contain "rehearsal". Removes the tenant rows (hosts,
 # backups, and request metrics go with them; audit and job history keep their
 # rows without the tenant link), the tenants' secrets, backup files, databases,
 # and roles. Blob containers are removed separately with Azure CLI.
-set -eu
+set -efu
 P="${PLATFORM_DATABASE_ADMIN_URL%%\?*}"; B="${P%/*}"; S="?sslmode=${REHEARSAL_SSLMODE:-require}"
 [ -n "${REHEARSAL_SLUGS:-}" ] || { echo "error: REHEARSAL_SLUGS is required" >&2; exit 64; }
 list=""
@@ -19,9 +19,11 @@ done
 count=$(echo "$REHEARSAL_SLUGS" | wc -w)
 
 targets=$(psql "$P$S" -XAt -F ' ' -c "SELECT slug, db_name, db_role FROM tenants
-    WHERE slug IN ($list) AND status = 'archived' AND db_name LIKE '%rehearsal%' ORDER BY slug")
+    WHERE slug IN ($list) AND status = 'archived' AND db_name ~ '^[a-z_][a-z0-9_]{0,62}$'
+      AND db_role ~ '^[a-z_][a-z0-9_]{0,62}$' AND db_name LIKE '%rehearsal%' AND db_role LIKE '%rehearsal%'
+    ORDER BY slug")
 [ "$(printf '%s\n' "$targets" | grep -c .)" -eq "$count" ] \
-    || { echo "error: every tenant must exist, be archived, and use a rehearsal database; nothing removed" >&2; exit 1; }
+    || { echo "error: every tenant must exist, be archived, and use a rehearsal database and role; nothing removed" >&2; exit 1; }
 
 # Backup files first, while the tenants still exist. The PHP below is single-quoted on purpose.
 # shellcheck disable=SC2016
