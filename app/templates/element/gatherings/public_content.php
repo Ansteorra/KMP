@@ -24,6 +24,7 @@ use Cake\I18n\DateTime;
 $isAuthenticated = isset($user) && $user !== null;
 $kingdomAttendances = $kingdomAttendances ?? [];
 $eventWebsite = $gathering->publicEventUrl();
+$hostingWebsite = $gathering->branch->eventWebsite();
 
 // Get current time in the gathering's timezone for accurate status
 $gatheringTimezone = \App\KMP\TimezoneHelper::getGatheringTimezone($gathering, $this->getRequest()->getAttribute('identity'));
@@ -120,7 +121,11 @@ if (!isset($scheduleByDate)) {
 
             <span class="meta-item">
                 <kmp-icon name="building"  aria-hidden="true"></kmp-icon>
-                <?= h($gathering->branch->name) ?>
+                <?php if ($hostingWebsite !== null) : ?>
+                    <?= $this->Html->link($gathering->branch->name, $hostingWebsite, ['class' => 'text-reset']) ?>
+                <?php else : ?>
+                    <?= h($gathering->branch->name) ?>
+                <?php endif; ?>
             </span>
 
             <?php if ($eventWebsite !== null) : ?>

@@ -2651,6 +2651,56 @@ class GatheringsControllerTest extends HttpIntegrationTestCase
         $this->assertResponseNotContains('id="calendar-rsvp-' . $event->id . '"');
     }
 
+    #[DataProvider('hostingGroupWebsiteCases')]
+    public function testPublicLandingLinksHostingGroupName(array $links, ?string $website): void
+    {
+        $branches = $this->getTableLocator()->get('Branches');
+        $branch = $branches->get(self::TEST_BRANCH_STARGATE_ID);
+        $branch->name = 'Hosts & Friends';
+        $branch->links = $links;
+        $branches->saveOrFail($branch);
+        $event = $this->createCalendarGathering('Hosting group website fixture', true, [
+            'branch_id' => $branch->id,
+            'public_page_enabled' => true,
+            'website_url' => 'https://example.org/event',
+        ]);
+        $this->session(['Auth' => null]);
+
+        $this->get('/gatherings/public-landing/' . $event->public_id);
+
+        $this->assertResponseOk();
+        $document = new DOMDocument();
+        @$document->loadHTML((string)$this->_response->getBody());
+        $xpath = new DOMXPath($document);
+        foreach ([
+            '//span[kmp-icon[@name="building"]]',
+            '//footer[contains(@class, "gathering-public-footer")]//p[1]',
+        ] as $selector) {
+            $container = $xpath->query($selector)->item(0);
+            $this->assertNotNull($container);
+            $this->assertStringContainsString($branch->name, $container->textContent);
+            $anchors = $xpath->query('./a', $container);
+            $this->assertSame($website === null ? 0 : 1, $anchors->length);
+            if ($website !== null) {
+                $this->assertSame($website, $anchors->item(0)->getAttribute('href'));
+                $this->assertSame($branch->name, $anchors->item(0)->textContent);
+            }
+        }
+    }
+
+    public static function hostingGroupWebsiteCases(): array
+    {
+        return [
+            'main website, not social or event website' => [[
+                ['type' => 'facebook', 'url' => 'https://facebook.example.org/hosts'],
+                ['type' => 'link', 'url' => 'https://hosts.example.org/?a=1&b=2'],
+            ], 'https://hosts.example.org/?a=1&b=2'],
+            'no links' => [[], null],
+            'social links only' => [[['type' => 'facebook', 'url' => 'https://facebook.example.org/hosts']], null],
+            'unsafe website' => [[['type' => 'link', 'url' => 'javascript:alert(1)']], null],
+        ];
+    }
+
     public function testPublicLandingRsvpPrecedesDetailsAndUsesEventLocalSocietyDates(): void
     {
         $event = $this->createCalendarGathering('Early RSVP fixture', true, [
