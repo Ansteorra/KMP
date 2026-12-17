@@ -13,13 +13,15 @@ $safeQuery = preg_quote((string)$q, '/');
             $isCancelled = !empty($item['cancelled']);
             $isSelectedCancelled = $isCancelled && ((int)$selectedId === $gatheringId);
             $isDisabled = $isCancelled && !$isSelectedCancelled;
-            $rank = (string)($item['rank'] ?? 'other');
+            $rank = !empty($item['current']) ? 'current' : (string)($item['rank'] ?? 'other');
             $badgeClass = match ($rank) {
+                'current' => 'text-bg-primary',
                 'rsvp' => 'text-bg-success',
                 'suggested' => 'text-bg-warning',
                 default => 'text-bg-secondary',
             };
             $badgeText = match ($rank) {
+                'current' => __('Current'),
                 'rsvp' => __('Best match'),
                 'suggested' => __('Suggested'),
                 default => __('Eligible'),
@@ -57,7 +59,12 @@ $safeQuery = preg_quote((string)$q, '/');
                 data-ac-label="<?= h($label) ?>">
                 <div class="d-flex justify-content-between gap-2 align-items-start">
                     <span><?= $renderedLabel ?></span>
-                    <span class="badge <?= h($badgeClass) ?> flex-shrink-0"><?= h($badgeText) ?></span>
+                    <span class="d-flex gap-1 flex-shrink-0">
+                        <?php if ($isCancelled) : ?>
+                            <span class="badge text-bg-danger"><?= __('Cancelled') ?></span>
+                        <?php endif; ?>
+                        <span class="badge <?= h($badgeClass) ?>"><?= h($badgeText) ?></span>
+                    </span>
                 </div>
                 <?php if ($countParts !== []) : ?>
                     <div class="small text-muted mt-1"><?= h(implode(' | ', $countParts)) ?></div>

@@ -585,29 +585,24 @@ One-time setup:
    `asuid.<host>` with the app's custom-domain verification ID, then
    `az containerapp hostname add` and `az containerapp hostname bind
    --validation-method CNAME`.
-3. In Platform Admin → Tenants → the tenant's configuration, set email mode
-   **SMTP** with Mailpit's host, port and username, and the SMTP password
-   reference `tenant.<slug>.smtp-password` (the name only, never the password).
-   Mailpit requires authentication: without a password, every message fails
-   in the queue job with "530 5.7.0 Authentication required".
-   Then copy the password into the database secret store once. Release deploys
-   run the same import, but their job has no environment value for this name.
-   Start one execution of the provision job (POC: `<prefix>-migrate`) with the
-   password mapped to `KMP_SECRET_TENANT_<SLUG>_SMTP_PASSWORD`, copying the job's
-   template so its environment is kept (`--args` and `--env-vars` would replace
-   it). POC's migrate job already holds Mailpit's password as `email-smtp-password`.
-   Elsewhere that secret holds the environment's real SMTP password, so add a
-   separate, temporary job secret instead
-   (`az containerapp job secret set ... --secrets "training-mailpit-password=..."`),
-   use its name as the `secretRef` below in place of `email-smtp-password`, and
-   remove it after the import.
+3. Follow the [training Mailpit setup](./training-production-runbook.md#5-point-the-tenants-email-at-mailpit)
+   for an encrypted listener and dedicated account per environment. Keep email
+   disabled until ready. In Platform Admin → Tenants → the tenant's configuration,
+   select **SMTP**. Use the Mailpit host, port, username, matching TLS settings
+   and the reference `tenant.<slug>.smtp-password`. Rotate any credentials
+   previously shared across environments or used over plaintext.
+   For a new tenant, add its password as a temporary `training-mailpit-password`
+   secret on the provision job (POC uses `<prefix>-migrate`). Keep the
+   environment's `email-smtp-password` separate. Copy the job template to
+   preserve its environment, map the temporary secret to
+   `KMP_SECRET_TENANT_<SLUG>_SMTP_PASSWORD` and remove it after the import.
 
    ```bash
    az containerapp job show -g <rg> -n <job> -o json | jq '
      .properties.template
      | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
      | .containers[0].env += [{name: "KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD",
-                               secretRef: "email-smtp-password"}]
+                               secretRef: "training-mailpit-password"}]
      | {containers: [.containers[] | {image, name, command, args, env, resources}
          | with_entries(select(.value != null))]}' > template.json
    az containerapp job start -g <rg> -n <job> --yaml template.json
@@ -659,7 +654,10 @@ Then run it again without `--dry-run`. Read
 the output in Log Analytics (`ContainerAppConsoleLogs_CL | where
 ContainerGroupName_s startswith '<execution-name>'`); it arrives a few minutes
 after the execution ends. A POC rehearsal copies POC's configuration, not
-production's.
+production's. Before a production operation that POC's own data cannot prove,
+such as a first conversion, use a
+[production-shaped rehearsal](./production-shaped-rehearsal.md), which copies
+production's schema and configuration into POC.
 
 ## Common operations
 

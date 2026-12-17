@@ -214,6 +214,44 @@ class TenantMailConfiguratorTest extends TestCase
         $this->assertSame($this->originalTransport, TransportFactory::getConfig('default'));
     }
 
+    public function testPlaintextSmtpCannotReadPasswordOrFallBackToPlatformMail(): void
+    {
+        $store = $this->createMock(SecretStoreInterface::class);
+        $store->expects($this->never())->method('get');
+        $restore = (new TenantMailConfigurator($store))->apply($this->tenant([
+            'mode' => 'smtp',
+            'host' => 'mailpit.example.org',
+            'port' => 465,
+            'tls' => false,
+            'smtp_password_secret_ref' => 'tenant.demo.smtp-password',
+        ]));
+        try {
+            $config = TransportFactory::getConfig('default');
+            $this->assertSame(RejectedTenantMailTransport::class, $config['className']);
+            $this->assertArrayNotHasKey('password', $config);
+        } finally {
+            $restore();
+        }
+    }
+
+    public function testImplicitTlsSmtpAllowsPasswordWithoutStartTls(): void
+    {
+        $restore = $this->configurator(['tenant.demo.smtp-password' => 's3cret'])->apply($this->tenant([
+            'mode' => 'smtp',
+            'host' => 'ssl://mailpit.example.org',
+            'port' => 465,
+            'smtp_password_secret_ref' => 'tenant.demo.smtp-password',
+        ]));
+        try {
+            $config = TransportFactory::getConfig('default');
+            $this->assertSame('ssl://mailpit.example.org', $config['host']);
+            $this->assertFalse($config['tls']);
+            $this->assertSame('s3cret', $config['password']);
+        } finally {
+            $restore();
+        }
+    }
+
     public function testSmtpModeOmitsBlankUsernameAndUnresolvedPassword(): void
     {
         $restore = $this->configurator()->apply($this->tenant([

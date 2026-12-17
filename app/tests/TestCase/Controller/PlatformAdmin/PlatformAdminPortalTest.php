@@ -1113,12 +1113,30 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
                 ] : []),
                 'email_mode' => 'smtp', 'email_smtp_host' => 'smtp.example.test', 'email_smtp_port' => '587',
                 'email_smtp_password_secret_ref' => 'tenant.example.smtp-password',
+                'email_smtp_tls' => '1',
             ]);
             $this->assertResponseOk();
             $this->assertResponseContains('EMAIL example');
             $after = $this->platform()->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example'])->fetchColumn(0);
             $this->assertSame($before, $after);
         }
+    }
+
+    public function testPlaintextSmtpPasswordIsRejectedBeforeSaving(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $query = 'SELECT tenant_config FROM tenants WHERE slug = ?';
+        $before = $this->platform()->execute($query, ['example'])->fetchColumn(0);
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/example/config', [
+            'email_mode' => 'smtp',
+            'email_smtp_host' => 'mailpit.example.test',
+            'email_smtp_password_secret_ref' => 'tenant.example.smtp-password',
+            'email_smtp_tls' => '0',
+        ]);
+        $this->assertResponseOk();
+        $this->assertResponseContains('SMTP passwords require STARTTLS');
+        $this->assertSame($before, $this->platform()->execute($query, ['example'])->fetchColumn(0));
     }
 
     public function testMailReferencesCannotSelectOtherTenantOrPlatformSecrets(): void

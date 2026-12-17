@@ -28,7 +28,7 @@ use Cake\Datasource\ConnectionManager;
  * are written by name so `bin/cake training rebuild` can bind them to the
  * production catalogue. Dates are stored as day offsets from `exported_on`, which
  * --check reuses so the comparison does not change from day to day.
- * Hand-tuned sections (`pending_hires`, `events`, `recommendations`) are kept.
+ * Hand-tuned sections (`production_names`, `pending_hires`, `events`, `recommendations`) are kept.
  * Usage and options: app/docs/training-tenant.md, "Tuning the seed".
  */
 

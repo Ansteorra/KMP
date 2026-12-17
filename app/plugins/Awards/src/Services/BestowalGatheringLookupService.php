@@ -38,10 +38,8 @@ class BestowalGatheringLookupService
             : $this->collectAwardIdsFromBestowal($bestowal);
         $memberId = $bestowal->member_id !== null ? (int)$bestowal->member_id : null;
         $recommendationIds = $this->collectRecommendationIdsFromBestowal($bestowal);
-        $includeGatheringIds = array_values(array_filter([
-            $selectedGatheringId,
-            $bestowal->gathering_id !== null ? (int)$bestowal->gathering_id : null,
-        ]));
+        $assignedGatheringId = $bestowal->gathering_id !== null ? (int)$bestowal->gathering_id : null;
+        $includeGatheringIds = array_values(array_filter([$selectedGatheringId, $assignedGatheringId]));
 
         return $this->buildGatheringOptions(
             $awardIds,
@@ -51,6 +49,7 @@ class BestowalGatheringLookupService
             false,
             $recommendationIds,
             $startedOnly,
+            $assignedGatheringId,
         );
     }
 
@@ -228,6 +227,7 @@ class BestowalGatheringLookupService
      * @param bool $bulkMode When true, attendance counts use *(N) suffix for multiple members.
      * @param array<int> $recommendationIds Recommendation IDs with suggested gatherings.
      * @param bool $startedOnly Limit choices to gatherings that have started and were not cancelled.
+     * @param int|null $assignedGatheringId Saved assignment for a single bestowal.
      * @return array{gatherings: array<int, string>, cancelledGatheringIds: array<int, int>, rankedGatherings: array<int, array<string, mixed>>}
      */
     private function buildGatheringOptions(
@@ -238,6 +238,7 @@ class BestowalGatheringLookupService
         bool $bulkMode,
         array $recommendationIds = [],
         bool $startedOnly = false,
+        ?int $assignedGatheringId = null,
     ): array {
         $includeGatheringIds = array_values(array_unique(array_filter(array_map('intval', $includeGatheringIds))));
 
@@ -331,6 +332,10 @@ class BestowalGatheringLookupService
                 $gatherings = $prepended + $gatherings;
             }
             $cancelledGatheringIds = array_values(array_diff($cancelledGatheringIds, $includeGatheringIds));
+        }
+
+        if (!$startedOnly && $assignedGatheringId !== null && isset($rankItems[$assignedGatheringId])) {
+            $rankItems[$assignedGatheringId]['current'] = true;
         }
 
         $rankedGatherings = $this->groupRankedGatherings($rankItems);
@@ -638,23 +643,28 @@ class BestowalGatheringLookupService
             'rsvpCount' => $rsvpCount,
             'suggestedCount' => $suggestedCount,
             'cancelled' => $gathering->cancelled_at !== null,
+            'current' => false,
         ];
     }
 
     /**
+     * Group options so the current assignment leads, followed by RSVP, suggested, and other gatherings.
+     *
      * @param array<int, array<string, mixed>> $items Ranked items by gathering ID.
      * @return array<int, array<string, mixed>>
      */
     private function groupRankedGatherings(array $items): array
     {
         $groups = [
+            'current' => ['key' => 'current', 'label' => __('Current assignment'), 'items' => []],
             'rsvp' => ['key' => 'rsvp', 'label' => __('Best match: recipient RSVP'), 'items' => []],
             'suggested' => ['key' => 'suggested', 'label' => __('Suggested by recommendation'), 'items' => []],
             'other' => ['key' => 'other', 'label' => __('Other eligible gatherings'), 'items' => []],
         ];
 
         foreach ($items as $item) {
-            $groups[$item['rank'] ?? 'other']['items'][] = $item;
+            $groupKey = !empty($item['current']) ? 'current' : ($item['rank'] ?? 'other');
+            $groups[$groupKey]['items'][] = $item;
         }
 
         foreach ($groups as &$group) {

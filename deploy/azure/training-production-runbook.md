@@ -1,8 +1,10 @@
 # Training kingdom: production setup runbook
 
-Follow this once, after KMP 1.5.18 reaches production. The training tenant
+Follow this once, after KMP 1.5.19 reaches production. The training tenant
 shipped in 1.5.17, but its first reset needs 1.5.18 to accept a tenant created
-in Platform Admin and a production tenant without seed history. It creates the
+in Platform Admin and a production tenant without seed history, and 1.5.19 to
+handle production's required member public IDs and to keep each tenant's schema
+cache separate. It creates the
 training kingdom at `training.amp.ansteorra.org`, built from the `ansteorra`
 tenant's configuration.
 How training works and what a rebuild copies is in
@@ -139,11 +141,26 @@ Do this **before** the first reset. Training runs production's workflows and
 settings, which name real officers; without its own SMTP setting the tenant
 uses production's mail server and practice mail reaches real people.
 
-1. In Platform Admin → **Tenants** → `training` → configuration, set email mode
-   **SMTP** with the same Mailpit host, port, and username as the POC training
-   tenant, and the SMTP password reference `tenant.training.smtp-password`
-   (the name only, never the password).
-2. Copy the Mailpit password into the database secret store once. On
+1. Keep training email **Disabled** until the sink is ready. Configure
+   [Mailpit SMTP](https://mailpit.axllent.org/docs/configuration/smtp/) with a
+   trusted certificate matching the hostname, its private key and mandatory
+   encryption. Restrict network access to approved senders. Use a dedicated
+   training account. Rotate any previously shared or plaintext credentials
+   across training, POC and UAT before enabling delivery.
+2. In Platform Admin → **Tenants** → `training` → configuration, choose **SMTP**.
+   Enter the listener port, dedicated username and password reference
+   `tenant.training.smtp-password`. Choose the matching
+   [CakePHP transport settings](https://book.cakephp.org/5.x/core-libraries/email.html).
+
+   | Mailpit listener | SMTP host example | TLS checkbox (STARTTLS) |
+   | --- | --- | --- |
+   | `MP_SMTP_REQUIRE_TLS=true` | `ssl://mailpit.example.org` | Clear (encrypted from connection start) |
+   | `MP_SMTP_REQUIRE_STARTTLS=true` | `mailpit.example.org` | Check |
+
+   Verify the certificate chain and hostname from the sending network.
+   A port number alone does not enable TLS. KMP rejects a plaintext tenant
+   password configuration before looking up the secret.
+3. Copy the Mailpit password into the database secret store once. On
    production, `email-smtp-password` is **production's real SMTP password**:
    never put the Mailpit password under that name, and never map that secret to
    the training reference. Use a temporary secret on the provision job instead:
@@ -253,6 +270,11 @@ administrative database access, so treat it as a production credential.
 
 ## 7. Run the first reset
 
+Rehearse it first on the image you are releasing, using a
+[production-shaped rehearsal](./production-shaped-rehearsal.md). POC's own
+training tenant does not have production's schema or cache, and both broke the
+first production reset on 1.5.18.
+
 From the workstation, validate first, then build. Only this first run passes
 `--new-training-tenant`:
 
@@ -278,6 +300,10 @@ Read the rebuild's output in Log Analytics (`ContainerAppConsoleLogs_CL | where
 ContainerGroupName_s startswith '<execution-name>'`). It arrives a few minutes
 after the execution ends, and it lists any seed names that production does not
 have.
+
+The provision job reruns a failed execution once. A failed rebuild leaves the
+tenant suspended and, once the first run has marked it, a training tenant. Fix
+the cause, rehearse the fix, and rerun without `--new-training-tenant`.
 
 ## 8. Verify
 

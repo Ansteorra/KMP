@@ -53,6 +53,15 @@ final class TenantMailConfigGuard
                     'Use an approved email secret reference for this tenant and provider.',
                 );
             }
+            if (
+                $mode === 'smtp'
+                && ($email['tls'] ?? false) !== true
+                && !str_starts_with((string)($email['host'] ?? ''), 'ssl://')
+            ) {
+                throw new InvalidArgumentException(
+                    'SMTP passwords require STARTTLS or an implicit TLS host beginning with ssl://.',
+                );
+            }
         }
 
         $endpoint = trim((string)($email['endpoint_url'] ?? ''));

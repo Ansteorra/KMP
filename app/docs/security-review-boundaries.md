@@ -40,8 +40,10 @@ API endpoints are blank (provider default) or exactly the provider's mail URL:
 `https://api.sendgrid.com/v3/mail/send`, `https://api.eu.sendgrid.com/v3/mail/send`, or
 `https://api.resend.com/emails`. Cross-provider endpoints, custom hosts, query strings,
 raw environment references, platform credentials, and other tenants' names are rejected
-before any secret lookup. SMTP hosts remain an explicit privileged configuration choice
-with step-up; network egress policy remains an operator responsibility.
+before any secret lookup. SMTP password references require STARTTLS (`tls` set to
+`true`) or implicit TLS (a host beginning with `ssl://`). This applies to admin saves
+and existing tenant configurations at delivery time. SMTP hosts remain a privileged
+choice requiring step-up. Operators control network egress.
 
 The runtime repeats validation for existing stored overrides. Invalid configurations use
 a rejecting transport: unrelated tenant requests remain usable, but mail cannot silently

@@ -3,8 +3,34 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: ffe6dc6eaaad1a175b953cb5ed34c45e46667102 -->
-<!-- LAST_SYNCED_DATE: 2026-12-09 -->
+<!-- LAST_SYNCED_COMMIT: 9d0161d47724977d1009e31965dca7a5a6451b2c -->
+<!-- LAST_SYNCED_DATE: 2026-12-17 -->
+
+## KMP 1.5.20 — December 17, 2026
+
+KMP 1.5.20 makes it easier to move a bestowal to another gathering and to find the group hosting an event.
+
+### Awards
+
+- When editing a bestowal, open the gathering list to see all eligible gatherings without typing a search term. The saved assignment appears first and keeps the **Current** label while you choose a replacement.
+- If the assigned gathering was cancelled, the edit form now warns you. The list also marks cancelled gatherings with a **Cancelled** label.
+
+### Gatherings
+
+- On a public gathering page, select the hosting group’s name in the event summary or footer to visit the group’s website. If the group has no valid website, its name stays plain text.
+
+### Training Kingdom
+
+- Training resets now recognize renamed branches and offices. This restores missing home branches and office assignments for practice members, along with a pending hire that earlier resets skipped.
+
+### Administration
+
+- Administrators can open the queue dashboard again to check job status and processing times. A database error previously prevented the page from loading on sites using connection pooling.
+
+### Security
+
+- Kingdoms that use a password for their own SMTP server now need an encrypted connection. Administrators can enable STARTTLS or use an implicit TLS host. KMP blocks delivery until the connection is configured securely.
+- Updated the libraries that process PDFs, read configuration data and handle web requests to address security vulnerabilities.
 
 ## KMP 1.5.19 — December 9, 2026
 
