@@ -1411,16 +1411,16 @@
         },
         {
             "name": "friendsofcake/cakepdf",
-            "version": "5.3.0",
+            "version": "5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/FriendsOfCake/CakePdf.git",
-                "reference": "9c478eba9fa697513b5fd7ec69cdf0a37d81869c"
+                "reference": "a2cd29ca2a981dff896dd254101f42443d748cbf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/FriendsOfCake/CakePdf/zipball/9c478eba9fa697513b5fd7ec69cdf0a37d81869c",
-                "reference": "9c478eba9fa697513b5fd7ec69cdf0a37d81869c",
+                "url": "https://api.github.com/repos/FriendsOfCake/CakePdf/zipball/a2cd29ca2a981dff896dd254101f42443d748cbf",
+                "reference": "a2cd29ca2a981dff896dd254101f42443d748cbf",
                 "shasum": ""
             },
             "require": {
@@ -1455,9 +1455,9 @@
             "homepage": "http://github.com/friendsofcake/CakePdf",
             "support": {
                 "issues": "https://github.com/FriendsOfCake/CakePdf/issues",
-                "source": "https://github.com/FriendsOfCake/CakePdf/tree/5.3.0"
+                "source": "https://github.com/FriendsOfCake/CakePdf/tree/5.4.0"
             },
-            "time": "2026-06-19T18:25:26+00:00"
+            "time": "2026-12-04T10:32:37+00:00"
         },
         {
             "name": "friendsofcake/cakephp-csvview",
