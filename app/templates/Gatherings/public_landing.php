@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 /**
  * Public Landing Page for Gathering
@@ -14,6 +15,7 @@ use Cake\I18n\Date;
 // Set page title
 $this->assign('title', h($gathering->name));
 $this->append('css', $this->Vite->css('gatherings_public'));
+$hostingWebsite = $gathering->branch->eventWebsite();
 ?>
 <?php
 // Show mobile back button when coming from mobile app
@@ -50,7 +52,12 @@ if ($fromMobile) {
 <footer class="gathering-public-footer">
     <div class="container">
         <p>
-            Hosted by <?= h($gathering->branch->name) ?>
+            Hosted by
+            <?php if ($hostingWebsite !== null) : ?>
+                <?= $this->Html->link($gathering->branch->name, $hostingWebsite, ['class' => 'text-reset']) ?>
+            <?php else : ?>
+                <?= h($gathering->branch->name) ?>
+            <?php endif; ?>
         </p>
         <p class="gathering-public-footer-meta">
             © <?= date('Y') ?> Kingdom Management Portal

@@ -76,6 +76,10 @@ A published event without either option has a plain-text title. This rule also a
 to existing gatherings that have both destinations configured.
 The calendar shows `preregister_url` while `Gathering::is_preregistration_open` is true.
 
+On public gathering landing pages, the hosting group's name in the event summary and
+footer links to the group's own website (its first valid plain web link), independently
+of the event website. Without a valid group website, the name remains plain text.
+
 Organizers create gatherings two ways:
 
 - **Quick create** (`/gatherings/add`) is one form: name, hosting group, gathering type, start,
