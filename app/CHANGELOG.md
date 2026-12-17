@@ -3,7 +3,7 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 210fdbbabbd45675c93b60474e67b569c629662f -->
+<!-- LAST_SYNCED_COMMIT: c43ba4dc6f233abc53b421e6f3e665e200ee6192 -->
 <!-- LAST_SYNCED_DATE: 2026-12-17 -->
 
 ## KMP 1.5.20 — December 17, 2026
@@ -12,7 +12,7 @@ KMP 1.5.20 makes it easier to move a bestowal to another gathering and to find t
 
 ### Awards
 
-- When editing a bestowal, open the gathering list to see all eligible gatherings without typing a search term. The current assignment appears first.
+- When editing a bestowal, open the gathering list to see all eligible gatherings without typing a search term. The saved assignment appears first and keeps the **Current** label while you choose a replacement.
 - If the assigned gathering was cancelled, the edit form now warns you. The list also marks cancelled gatherings with a **Cancelled** label.
 
 ### Gatherings
@@ -25,6 +25,7 @@ KMP 1.5.20 makes it easier to move a bestowal to another gathering and to find t
 
 ### Security
 
+- Kingdoms that use a password for their own SMTP server now need an encrypted connection. Administrators can enable STARTTLS or use an implicit TLS host. KMP blocks delivery until the connection is configured securely.
 - Updated the libraries that process PDFs, read configuration data and handle web requests to address security vulnerabilities.
 
 ## KMP 1.5.19 — December 9, 2026
