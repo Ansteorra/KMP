@@ -659,7 +659,10 @@ Then run it again without `--dry-run`. Read
 the output in Log Analytics (`ContainerAppConsoleLogs_CL | where
 ContainerGroupName_s startswith '<execution-name>'`); it arrives a few minutes
 after the execution ends. A POC rehearsal copies POC's configuration, not
-production's.
+production's. Before a production operation that POC's own data cannot prove,
+such as a first conversion, use a
+[production-shaped rehearsal](./production-shaped-rehearsal.md), which copies
+production's schema and configuration into POC.
 
 ## Common operations
 
