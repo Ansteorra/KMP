@@ -143,6 +143,112 @@ class TrainingSeedAndGuardTest extends TestCase
         $this->assertSame([], $seed->events()['names']);
     }
 
+    public function testProductionNamesResolveSeedNamesThatProductionRenamed(): void
+    {
+        $seed = TrainingSeed::fromJson((string)json_encode([
+            'version' => 1,
+            'members' => [['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test']],
+            'production_names' => [
+                'offices' => [
+                    'Local Armored Marshal' => 'Local Armored Officer',
+                    'Local Herald' => 'Local Herald Renamed',
+                    'Local Rapier Marshal' => 'Missing Office',
+                ],
+                'branches' => ['Canton of Wyldewode' => 'Hamlet of Wyldewode'],
+            ],
+        ]));
+        $key = TrainingTenantBuilder::normalizeName(...);
+        $catalog = [
+            'offices' => [
+                $key('Local Armored Officer') => ['id' => 7, 'name' => 'Local Armored Officer'],
+                $key('Local Herald') => ['id' => 8, 'name' => 'Local Herald'],
+                $key('Local Herald Renamed') => ['id' => 9, 'name' => 'Local Herald Renamed'],
+            ],
+            'branches' => [$key('Hamlet of Wyldewode') => ['id' => 30, 'name' => 'Hamlet of Wyldewode']],
+            'kingdom' => ['id' => 1],
+        ];
+
+        $resolved = $seed->applyProductionNames($catalog, $key);
+
+        $this->assertSame(7, $resolved['offices'][$key('Local Armored Marshal')]['id']);
+        $this->assertSame(30, $resolved['branches'][$key('  canton of   WYLDEWODE ')]['id']);
+        $this->assertSame(8, $resolved['offices'][$key('Local Herald')]['id'], 'A name the database has is kept.');
+        $this->assertArrayNotHasKey(
+            $key('Local Rapier Marshal'),
+            $resolved['offices'],
+            'A mapping to a name production lacks still leaves the seed name missing, so the rebuild warns.',
+        );
+        $this->assertSame($catalog['kingdom'], $resolved['kingdom']);
+        $this->assertSame(
+            $catalog,
+            TrainingSeed::fromJson((string)json_encode([
+                'version' => 1,
+                'members' => [['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test']],
+            ]))->applyProductionNames($catalog, $key),
+            'A seed without production_names leaves the catalogue unchanged.',
+        );
+    }
+
+    public function testSeedRejectsMalformedProductionNames(): void
+    {
+        $member = ['key' => 'a', 'sca_name' => 'A', 'email_address' => 'a@example.test'];
+        $cases = [
+            'a list' => ['Local Armored Officer'],
+            'an unknown kind' => ['gathering_types' => ['Feast' => 'Banquet']],
+            'a kind as a list' => ['offices' => ['Local Armored Officer']],
+            'a production name as a list' => ['offices' => ['Local Armored Marshal' => ['Local Armored Officer']]],
+            'an empty production name' => ['offices' => ['Local Armored Marshal' => ' ']],
+        ];
+        foreach ($cases as $case => $names) {
+            try {
+                TrainingSeed::fromJson((string)json_encode([
+                    'version' => 1,
+                    'members' => [$member],
+                    'production_names' => $names,
+                ]));
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('production_names', $e->getMessage(), $case);
+                continue;
+            }
+            $this->fail(sprintf('production_names should be rejected: %s.', $case));
+        }
+    }
+
+    public function testCommittedSeedMapsTheNamesProductionRenamed(): void
+    {
+        $seed = TrainingSeed::load(TrainingTenantBuilder::DEFAULT_SEED_PATH);
+        $key = TrainingTenantBuilder::normalizeName(...);
+        // Production's names, as of the 2026-12-10 production reset.
+        $production = [
+            'branches' => ['Hamlet of Wyldewode'],
+            'offices' => [
+                'Baronial Agenda Deputy',
+                'Local Armored Officer',
+                'Principality Coronet',
+                'Principality Agenda Deputy',
+            ],
+        ];
+        $catalog = [];
+        foreach ($production as $kind => $names) {
+            foreach ($names as $i => $name) {
+                $catalog[$kind][$key($name)] = ['id' => $i + 1, 'name' => $name];
+            }
+        }
+        $resolved = $seed->applyProductionNames($catalog, $key);
+
+        foreach (
+            [
+                ['branches', 'Canton of Wyldewode'],
+                ['offices', 'Baronial Court Agenda Deputy'],
+                ['offices', 'Local Armored Marshal'],
+                ['offices', 'Principality Consort'],
+                ['offices', 'Principality Court Agenda Deputy'],
+            ] as [$kind, $seedName]
+        ) {
+            $this->assertArrayHasKey($key($seedName), $resolved[$kind], $seedName . ' resolves in production.');
+        }
+    }
+
     public function testMemberDefaultsUseFictionalPhoneRange(): void
     {
         $seed = TrainingSeed::fromJson((string)json_encode([

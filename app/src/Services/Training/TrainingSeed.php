@@ -11,6 +11,7 @@ use RuntimeException;
  *
  * Records refer to production roles, offices, branches, activities, and
  * gathering types by name; dates are day offsets from the rebuild date.
+ * `production_names` maps seed names that production renamed to production's names.
  */
 final class TrainingSeed
 {
@@ -18,6 +19,11 @@ final class TrainingSeed
      * Largest number of practice recommendations a rebuild creates, from a seed or --recommendations.
      */
     public const MAX_RECOMMENDATIONS = 500;
+
+    /**
+     * Catalogue kinds whose seed names production_names can map to production names.
+     */
+    public const PRODUCTION_NAME_KINDS = ['branches', 'offices', 'roles', 'activities'];
 
     /**
      * @param array<string, mixed> $data Decoded seed
@@ -116,8 +122,46 @@ final class TrainingSeed
             self::assertOptionalString($hire, 'branch', 'Pending hire');
         }
         self::assertSections($data);
+        self::assertProductionNames($data);
 
         return new self($data);
+    }
+
+    /**
+     * Check the optional production_names section: per kind, seed names mapped to production names.
+     *
+     * @param array<string, mixed> $data Decoded seed
+     * @return void
+     */
+    private static function assertProductionNames(array $data): void
+    {
+        $names = $data['production_names'] ?? [];
+        if (!is_array($names) || ($names !== [] && array_is_list($names))) {
+            throw new RuntimeException('Training seed production_names must be an object.');
+        }
+        foreach ($names as $kind => $map) {
+            if (!in_array($kind, self::PRODUCTION_NAME_KINDS, true)) {
+                throw new RuntimeException(sprintf(
+                    'Training seed production_names.%s is not one of %s.',
+                    (string)$kind,
+                    implode(', ', self::PRODUCTION_NAME_KINDS),
+                ));
+            }
+            if (!is_array($map) || ($map !== [] && array_is_list($map))) {
+                throw new RuntimeException(sprintf('Training seed production_names.%s must be an object.', $kind));
+            }
+            foreach ($map as $seedName => $productionName) {
+                if (
+                    !is_string($seedName) || trim($seedName) === ''
+                    || !is_string($productionName) || trim($productionName) === ''
+                ) {
+                    throw new RuntimeException(sprintf(
+                        'Training seed production_names.%s must map seed names to production names.',
+                        $kind,
+                    ));
+                }
+            }
+        }
     }
 
     /**
@@ -313,6 +357,32 @@ final class TrainingSeed
         }
 
         return $rows;
+    }
+
+    /**
+     * Let seed names that production renamed resolve to production's names.
+     *
+     * For each kind in production_names, a seed name the catalogue does not have is pointed at the
+     * catalogue entry for the mapped production name. A name the catalogue already has is left as
+     * it is, so the same seed works against databases that still use the seed's names.
+     *
+     * @param array<string, mixed> $catalog Catalogue with name-indexed kinds
+     * @param callable(string): string $key Name normaliser used by the catalogue
+     * @return array<string, mixed>
+     */
+    public function applyProductionNames(array $catalog, callable $key): array
+    {
+        foreach ($this->data['production_names'] ?? [] as $kind => $map) {
+            foreach ($map as $seedName => $productionName) {
+                $seedKey = $key((string)$seedName);
+                $productionKey = $key($productionName);
+                if (!isset($catalog[$kind][$seedKey]) && isset($catalog[$kind][$productionKey])) {
+                    $catalog[$kind][$seedKey] = $catalog[$kind][$productionKey];
+                }
+            }
+        }
+
+        return $catalog;
     }
 
     /**
