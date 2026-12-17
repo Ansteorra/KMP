@@ -25,7 +25,18 @@ assert args[:3] == ['api', '--method', 'GET'], args
 assert 'repos/example/kmp/actions/workflows/tests.yml/runs' in args, args
 assert 'branch=' + os.environ['EXPECTED_BRANCH'] in args, args
 assert 'head_sha=' + os.environ['GITHUB_SHA'] in args, args
-if os.environ.get('API_FAILURE'):
+calls = os.environ.get('API_CALLS')
+count = 0
+if calls:
+    with open(calls, 'a+') as record:
+        record.seek(0)
+        count = len(record.read().splitlines())
+        record.write('call\\n')
+if os.environ.get('API_FAILURE') or count < int(os.environ.get('API_FAILURES_FIRST', '0')):
+    if os.environ.get('API_GARBAGE'):
+        print('<html>503 Service Unavailable</html>')
+        sys.exit(0)
+    print('gh: HTTP 503', file=sys.stderr)
     sys.exit(1)
 print(os.environ['WORKFLOW_RESPONSE'])
 ''')
@@ -41,6 +52,8 @@ print(os.environ['WORKFLOW_RESPONSE'])
             'EXPECTED_BRANCH': branch,
             'GITHUB_OUTPUT': str(self.bin / 'output'),
             'WORKFLOW_RESPONSE': json.dumps({'workflow_runs': runs}),
+            'REQUIRE_WORKFLOW_POLL_SECONDS': '0',
+            'API_CALLS': str(self.bin / 'api-calls'),
         })
         return env
 
@@ -98,12 +111,62 @@ print(os.environ['WORKFLOW_RESPONSE'])
                 self.assertNotEqual(0, result.returncode)
                 self.assertNotIn('Verified successful', result.stdout)
 
+    def api_calls(self):
+        path = self.bin / 'api-calls'
+        return len(path.read_text().splitlines()) if path.exists() else 0
+
     def test_api_failure_cannot_pass(self):
-        env = self.environment('dev', [self.run_record()])
-        env['API_FAILURE'] = '1'
-        result = subprocess.run(['bash', '-c', self.gate_command()], cwd=ROOT,
+        for garbage in ['', '1']:
+            with self.subTest(non_json_answer=bool(garbage)):
+                (self.bin / 'api-calls').unlink(missing_ok=True)
+                env = self.environment('dev', [self.run_record()])
+                env.update({'API_FAILURE': '1', 'API_GARBAGE': garbage})
+                result = subprocess.run(['bash', '-c', self.gate_command()], cwd=ROOT,
+                                        env=env, capture_output=True, text=True, timeout=5)
+                self.assertNotEqual(0, result.returncode)
+                self.assertNotIn('Verified successful', result.stdout)
+                self.assertIn('failed 8 times in a row', result.stderr)
+                self.assertEqual(8, self.api_calls())
+
+    def test_brief_api_failures_are_retried_before_the_gate_passes(self):
+        for garbage in ['', '1']:
+            with self.subTest(non_json_answer=bool(garbage)):
+                (self.bin / 'api-calls').unlink(missing_ok=True)
+                env = self.environment('dev', [self.run_record()])
+                env.update({'API_FAILURES_FIRST': '3', 'API_GARBAGE': garbage})
+                result = subprocess.run(['bash', '-c', self.gate_command()], cwd=ROOT,
+                                        env=env, capture_output=True, text=True, timeout=5)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn('attempt 3 of 8', result.stderr)
+                self.assertIn('Verified successful tests.yml run for ' + SHA, result.stdout)
+                self.assertEqual(4, self.api_calls())
+
+    def test_release_lookup_without_waiting_still_retries_api_failures(self):
+        env = self.environment('main', [self.run_record()])
+        env['API_FAILURES_FIRST'] = '2'
+        result = subprocess.run(['bash', '.github/scripts/require-workflow-success.sh',
+                                 'tests.yml', SHA, 'main', 'push', '0'], cwd=ROOT,
                                 env=env, capture_output=True, text=True, timeout=5)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('Verified successful', result.stdout)
+
+    def test_failed_run_is_not_retried_as_an_api_failure(self):
+        result = subprocess.run(['bash', '-c', self.gate_command()], cwd=ROOT,
+                                env=self.environment('dev', [self.run_record(conclusion='failure')]),
+                                capture_output=True, text=True, timeout=5)
         self.assertNotEqual(0, result.returncode)
+        self.assertEqual(1, self.api_calls())
+
+    def test_invalid_retry_settings_are_rejected(self):
+        for name, value in [('REQUIRE_WORKFLOW_API_ATTEMPTS', '0'), ('REQUIRE_WORKFLOW_POLL_SECONDS', 'soon')]:
+            with self.subTest(**{name: value}):
+                env = self.environment('dev', [self.run_record()])
+                env[name] = value
+                result = subprocess.run(['bash', '.github/scripts/require-workflow-success.sh',
+                                         'tests.yml', SHA, 'dev', 'push', '0'], cwd=ROOT,
+                                        env=env, capture_output=True, text=True, timeout=5)
+                self.assertEqual(64, result.returncode)
+                self.assertNotIn('Verified successful', result.stdout)
 
     def test_security_build_refreshes_native_packages_for_pushes_as_well_as_schedules(self):
         security = (ROOT / '.github/workflows/security.yml').read_text()
