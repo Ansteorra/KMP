@@ -333,6 +333,12 @@ class BestowalGatheringLookupService
             $cancelledGatheringIds = array_values(array_diff($cancelledGatheringIds, $includeGatheringIds));
         }
 
+        foreach ($includeGatheringIds as $includedId) {
+            if (isset($rankItems[$includedId])) {
+                $rankItems[$includedId]['current'] = true;
+            }
+        }
+
         $rankedGatherings = $this->groupRankedGatherings($rankItems);
         $gatherings = [];
         foreach ($rankedGatherings as $group) {
@@ -638,23 +644,28 @@ class BestowalGatheringLookupService
             'rsvpCount' => $rsvpCount,
             'suggestedCount' => $suggestedCount,
             'cancelled' => $gathering->cancelled_at !== null,
+            'current' => false,
         ];
     }
 
     /**
+     * Group options so the current assignment leads, followed by RSVP, suggested, and other gatherings.
+     *
      * @param array<int, array<string, mixed>> $items Ranked items by gathering ID.
      * @return array<int, array<string, mixed>>
      */
     private function groupRankedGatherings(array $items): array
     {
         $groups = [
+            'current' => ['key' => 'current', 'label' => __('Current assignment'), 'items' => []],
             'rsvp' => ['key' => 'rsvp', 'label' => __('Best match: recipient RSVP'), 'items' => []],
             'suggested' => ['key' => 'suggested', 'label' => __('Suggested by recommendation'), 'items' => []],
             'other' => ['key' => 'other', 'label' => __('Other eligible gatherings'), 'items' => []],
         ];
 
         foreach ($items as $item) {
-            $groups[$item['rank'] ?? 'other']['items'][] = $item;
+            $groupKey = !empty($item['current']) ? 'current' : ($item['rank'] ?? 'other');
+            $groups[$groupKey]['items'][] = $item;
         }
 
         foreach ($groups as &$group) {
