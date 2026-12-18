@@ -28,6 +28,9 @@ param securitySalt = readEnvironmentVariable('SECURITY_SALT')
 param backupEncryptionKey = readEnvironmentVariable('BACKUP_ENCRYPTION_KEY')
 param platformSecretsMasterKey = readEnvironmentVariable('PLATFORM_SECRETS_MASTER_KEY')
 
+param emailDriver = 'smtp'
+param mailpitApiUrl = readEnvironmentVariable('MAILPIT_API_URL', '')
+param mailpitApiUsername = readEnvironmentVariable('MAILPIT_API_USERNAME', 'capture')
 param emailSmtpHost = readEnvironmentVariable('EMAIL_SMTP_HOST')
 param emailSmtpPort = int(readEnvironmentVariable('EMAIL_SMTP_PORT', '1025'))
 param emailSmtpUsername = readEnvironmentVariable('EMAIL_SMTP_USERNAME', '')

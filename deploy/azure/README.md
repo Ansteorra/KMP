@@ -553,7 +553,9 @@ configured reviewer.
 The [standalone Mailpit deployment and cutover guide](mailpit.md) covers
 the optional HTTPS Send API for POC or an existing training tenant. It can
 run alongside the SMTP inbox. For API capture, follow that guide in place
-of the SMTP configuration in step 3 below.
+of the SMTP configuration in step 3 below. Retain the
+[Mailpit deployment inputs](mailpit.md#keep-capture-on-infrastructure-updates)
+for every full infrastructure deployment, including updates to existing jobs.
 
 ## Training tenant
 

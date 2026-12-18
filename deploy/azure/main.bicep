@@ -118,6 +118,17 @@ param backupEncryptionKey string
 @description('Master key used by the database-backed platform secret store. Generate with `openssl rand -hex 32`.')
 param platformSecretsMasterKey string
 
+@description('Default mail transport. Global Mailpit capture is only for test environments.')
+@allowed(['smtp', 'mailpit'])
+param emailDriver string = 'smtp'
+
+@description('Optional HTTPS Mailpit Send API URL for tenant overrides or global test capture.')
+param mailpitApiUrl string = ''
+
+@description('Mailpit send-only login name. Never include the password.')
+@minLength(1)
+param mailpitApiUsername string = 'capture'
+
 @description('SMTP host for outbound mail (e.g. Mailpit reused from UAT).')
 param emailSmtpHost string
 
@@ -924,6 +935,24 @@ var applicationInsightsEnv = enableApplicationInsights ? concat([
   { name: 'PERF_DB_QUERY_LOG_ENABLED', value: string(enableFullApplicationTelemetry) }
 ], directApplicationInsightsEnv) : []
 
+// Tenant capture uses the shared endpoint but its own database-backed password.
+var mailpitDefault = emailDriver == 'mailpit'
+var effectiveEmailDriver = mailpitDefault && (toLower(runtimeEnvironment) == 'production' || toLower(releaseChannel) == 'release')
+  ? fail('Production must use SMTP by default. Select Mailpit on the training tenant only.')
+  : mailpitDefault && empty(mailpitApiUrl) ? fail('Global Mailpit capture requires mailpitApiUrl.') : emailDriver
+var mailpitEnv = empty(mailpitApiUrl) ? [] : [
+  {
+    name: 'MAILPIT_API_URL'
+    value: startsWith(mailpitApiUrl, 'https://') && endsWith(mailpitApiUrl, '/api/v1/send') && !contains(mailpitApiUrl, '@')
+      ? mailpitApiUrl
+      : fail('Use an HTTPS Mailpit URL ending in /api/v1/send without credentials.')
+  }
+  {
+    name: 'MAILPIT_API_USERNAME'
+    value: empty(trim(mailpitApiUsername)) || contains(mailpitApiUsername, ':') ? fail('Invalid Mailpit username.') : mailpitApiUsername
+  }
+]
+
 var commonEnv = concat([
   { name: 'KMP_TURBO_ENABLED', value: string(enableTurbo) }
   { name: 'APACHE_MAX_REQUEST_WORKERS', value: string(apacheMaxRequestWorkers) }
@@ -955,7 +984,7 @@ var commonEnv = concat([
   { name: 'REDIS_PERSISTENT', value: string(enableManagedRedis && managedRedisPersistentConnections) }
   { name: 'KMP_SESSION_DEFAULTS', value: enableManagedRedis ? 'cache' : 'php' }
   { name: 'KMP_SESSION_CACHE_CONFIG', value: 'default' }
-  { name: 'EMAIL_DRIVER', value: 'smtp' }
+  { name: 'EMAIL_DRIVER', value: effectiveEmailDriver }
   { name: 'EMAIL_SMTP_HOST', value: emailSmtpHost }
   { name: 'EMAIL_SMTP_PORT', value: string(emailSmtpPort) }
   { name: 'EMAIL_SMTP_USERNAME', value: emailSmtpUsername }
@@ -969,7 +998,9 @@ var commonEnv = concat([
   { name: 'AZURE_STORAGE_CONTAINER_PREFIX', value: documentContainerPrefix }
   { name: 'BACKUP_STORAGE_ADAPTER', value: 'azure' }
   { name: 'AZURE_BACKUP_STORAGE_CONTAINER', value: backupContainerName }
-], applicationInsightsEnv)
+], applicationInsightsEnv, mailpitEnv, mailpitDefault ? [
+  { name: 'MAILPIT_API_PASSWORD', secretRef: 'mailpit-api-password' }
+] : [])
 
 var webEnv = concat(commonEnv, [
   { name: 'KMP_DB_POOL_ENABLED', value: string(enableDatabasePool) }
@@ -983,6 +1014,15 @@ var webEnv = concat(commonEnv, [
 ], enableLiveUpdates ? [{ name: 'KMP_LIVE_PRIVATE_KEY', secretRef: 'live-signing-key' }] : [])
 
 // Secrets (pulled from Key Vault via UAMI)
+// Provision the send password separately. Infrastructure updates never write or rotate it.
+var mailpitSecrets = mailpitDefault ? [
+  {
+    name: 'mailpit-api-password'
+    keyVaultUrl: uri(runtimeKv.properties.vaultUri, 'secrets/mailpit-api-password')
+    identity: uami.id
+  }
+] : []
+
 var commonSecrets = concat([
   {
     name: 'database-url'
@@ -1025,7 +1065,7 @@ var commonSecrets = concat([
     keyVaultUrl: secretAppInsightsConnectionString.properties.secretUri
     identity: uami.id
   }
-] : [])
+] : [], mailpitSecrets)
 
 var adminSecrets = concat(map(commonSecrets, secret => union(secret, { identity: adminUami.id })), [
   { name: 'database-admin-url', keyVaultUrl: secretDatabaseAdminUrl.properties.secretUri, identity: adminUami.id }

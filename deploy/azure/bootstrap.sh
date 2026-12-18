@@ -59,9 +59,19 @@ require() {
 }
 for v in AZURE_SUBSCRIPTION_ID AZURE_TENANT_ID AZURE_REGION AZURE_RESOURCE_GROUP \
          AZURE_NAME_PREFIX SECURITY_SALT POSTGRES_ADMIN_PASSWORD BACKUP_ENCRYPTION_KEY \
-         DOCUMENT_CONTAINERS_JSON PLATFORM_SECRETS_MASTER_KEY POSTGRES_RUNTIME_PASSWORD PLATFORM_POSTGRES_RUNTIME_PASSWORD EMAIL_SMTP_HOST EMAIL_SMTP_PORT EMAIL_FROM; do
+         DOCUMENT_CONTAINERS_JSON PLATFORM_SECRETS_MASTER_KEY POSTGRES_RUNTIME_PASSWORD PLATFORM_POSTGRES_RUNTIME_PASSWORD EMAIL_FROM; do
     require "$v"
 done
+
+case "${EMAIL_DRIVER:-smtp}" in
+    smtp) require EMAIL_SMTP_HOST; require EMAIL_SMTP_PORT ;;
+    mailpit) require MAILPIT_API_URL ;;
+    *) echo 'EMAIL_DRIVER must be smtp or mailpit.' >&2; exit 2 ;;
+esac
+if [[ -n "${MAILPIT_API_URL:-}" && ! "$MAILPIT_API_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/api/v1/send$ ]]; then
+    echo 'Set MAILPIT_API_URL to the HTTPS Mailpit endpoint ending in /api/v1/send.' >&2
+    exit 2
+fi
 
 python3 "$HERE/check-storage-inventory.py"
 
@@ -155,8 +165,11 @@ az deployment group create \
         securitySalt="$SECURITY_SALT" \
         backupEncryptionKey="$BACKUP_ENCRYPTION_KEY" \
         platformSecretsMasterKey="$PLATFORM_SECRETS_MASTER_KEY" \
-        emailSmtpHost="$EMAIL_SMTP_HOST" \
-        emailSmtpPort="$EMAIL_SMTP_PORT" \
+        emailDriver="${EMAIL_DRIVER:-smtp}" \
+        mailpitApiUrl="${MAILPIT_API_URL:-}" \
+        mailpitApiUsername="${MAILPIT_API_USERNAME:-capture}" \
+        emailSmtpHost="${EMAIL_SMTP_HOST:-}" \
+        emailSmtpPort="${EMAIL_SMTP_PORT:-1025}" \
         emailSmtpUsername="${EMAIL_SMTP_USERNAME:-}" \
         emailSmtpPassword="${EMAIL_SMTP_PASSWORD:-}" \
         emailSmtpTls="${EMAIL_SMTP_TLS:-false}" \

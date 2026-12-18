@@ -43,10 +43,9 @@ Closing the inbox browser tab allows idle scale-down.
    before selecting this provider. Older builds can treat unknown modes as
    platform defaults. Pause training and drain pending practice mail during
    a switch. Do not mix old and new workers.
-2. Set `MAILPIT_API_URL` to the inbox origin plus `/api/v1/send` on KMP web
-   and all jobs that send mail. Set `MAILPIT_API_USERNAME` if using a username
-   other than `capture`. Keep these deployment settings consistent on redeploy.
-   KMP accepts HTTPS only, rejects redirects and requires a message ID.
+2. Save the [deployment inputs](#keep-capture-on-infrastructure-updates)
+   for web and jobs before switching. KMP accepts HTTPS only, rejects
+   redirects and requires a message ID.
 3. For a **single existing training tenant**, leave the platform driver alone.
    After onboarding, choose **Mailpit API (test inbox only)** in Platform Admin
    and set the API credential reference to `tenant.training.mailpit-password`
@@ -57,10 +56,40 @@ Closing the inbox browser tab allows idle scale-down.
    in Key Vault. Pass the secret URI and the job identity to Azure CLI.
    Never put a password in command arguments or use the inbox reader login
    or production SMTP credential. Missing credentials block delivery.
-4. For an entire **test-only environment** using the production entrypoint,
-   set `EMAIL_DRIVER=mailpit` and supply the password portion of `send-login`
-   as `MAILPIT_API_PASSWORD` through a secret reference. The main infrastructure
-   template defaults to SMTP. Do not select this global mode in production.
+4. For an entire **test-only environment**, use the global capture settings
+   below. Existing tenant overrides still take precedence.
+
+## Keep capture on infrastructure updates
+
+Full deployments replace the web and job environment lists. Save these
+non-secret settings in the deployment inputs and supply them on **every**
+full deployment. Without them the template defaults to SMTP with no API
+endpoint, even if someone previously configured the endpoint in Azure.
+
+```dotenv
+MAILPIT_API_URL=https://mailpit.example.org/api/v1/send
+MAILPIT_API_USERNAME=capture
+```
+
+- **Training in production** — Export both values for
+  [production.bicepparam](production.bicepparam). It pins `emailDriver` to
+  `smtp`. Training uses its imported tenant password. The template adds no
+  global Mailpit password to web or jobs.
+- **POC or staging** — For global capture, also set `EMAIL_DRIVER=mailpit`.
+  Save the three values in the private `nightly.env` used by POC bootstrap,
+  or export them for [staging.bicepparam](staging.bicepparam). Before enabling
+  the runtime, store only the password portion of `send-login` as
+  `mailpit-api-password` in the KMP **runtime** Key Vault. For a new vault,
+  use the [infrastructure-only phase](security-rollout.md) first. Web and
+  jobs resolve `MAILPIT_API_PASSWORD` through their own managed identities.
+  The template references the versionless secret and never writes it.
+- **Direct template deployment** — Pass `mailpitApiUrl`, `mailpitApiUsername`
+  and `emailDriver` to [main.bicep](main.bicep). Never pass the send password
+  as a deployment argument.
+
+Before resuming practice mail, check the driver, endpoint and send username
+on web and the queue job. Confirm the password reference for global capture,
+then verify delivery below. Do not rerun bootstrap just to switch mail.
 
 ## Verify delivery
 
