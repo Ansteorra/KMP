@@ -51,21 +51,28 @@ Closing the inbox browser tab allows idle scale-down.
    After onboarding, choose **Mailpit API (test inbox only)** in Platform Admin
    and set the API credential reference to `tenant.training.mailpit-password`
    (substitute the actual slug). Confirm the change with a reason and a fresh
-   TOTP. The endpoint is platform-owned. Import only the password portion of
-   `send-login` under that reference. The one-off admin job procedure in
-   [step 5](training-production-runbook.md#5-point-the-tenants-email-at-mailpit)
-   applies with `KMP_SECRET_TENANT_TRAINING_MAILPIT_PASSWORD` instead of the SMTP
-   variable. Use a dedicated temporary job secret and remove it afterward.
-   Import fills missing references only. Never copy the UI login or production
-   SMTP password. Missing credentials block delivery.
+   TOTP. The endpoint is platform-owned. Follow the
+   [training mail import procedure](training-production-runbook.md#import-the-training-mail-password)
+   with `MAILPIT_MODE=mailpit`. Store only the password portion of `send-login`
+   in Key Vault. Pass the secret URI and the job identity to Azure CLI.
+   Never put a password in command arguments or use the inbox reader login
+   or production SMTP credential. Missing credentials block delivery.
 4. For an entire **test-only environment** using the production entrypoint,
    set `EMAIL_DRIVER=mailpit` and supply the password portion of `send-login`
    as `MAILPIT_API_PASSWORD` through a secret reference. The main infrastructure
    template defaults to SMTP. Do not select this global mode in production.
 
+## Verify delivery
+
 Verify anonymous reads and sends return 401 and the send login cannot read the
 inbox. Test a synthetic message through the normal queue, including both body
-formats and an attachment. Check the message survives scale-down and confirm
+formats and an attachment. If a request times out or the reply lacks a message
+ID, KMP reports failure without switching to SMTP. Mailpit may already have
+captured the message. The mail queue allows one automatic retry by default.
+Check the inbox for the subject and recipient and check the job's status
+before manually retrying. A second send can create a duplicate.
+
+Check the message survives scale-down and confirm
 that normal production tenants retain their provider. If rolling back, restore
 the training tenant's previous authenticated Mailpit SMTP configuration and
 verify capture **before** reverting KMP. Never roll training back to real mail.
