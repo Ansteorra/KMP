@@ -27,7 +27,7 @@ Final-image audits execute `docker/verify-php-version.php` using the image's PHP
 interpreter before the Trivy scan, independently of the image's bundled checker.
 The container entrypoint is bypassed; networking is disabled and the filesystem
 and policy mount are read-only. The check rejects affected PHP versions even
-when the scanner database has not yet indexed the critical October 2026 CVEs.
+when the scanner database has not yet indexed the latest PHP advisories.
 See [the PHP update contract](../docker/README.md#php-security-updates) for the
 branch-specific minimum versions and image refresh workflow.
 

@@ -28,11 +28,11 @@ class PhpRuntimeTest(unittest.TestCase):
 
     def test_each_supported_branch_requires_its_own_fix(self):
         versions = {
-            '8.3.0': False, '8.3.35': False, '8.3.36': True, '8.3.37': True,
-            '8.4.0': False, '8.4.24': False, '8.4.26': False, '8.4.27': True, '8.4.28': True,
-            '8.5.10': False, '8.5.11': False, '8.5.12': True, '8.5.13': True,
-            '8.2.35': False, '8.1.99': False, '8.6.0': False, '8.6.0RC3': False,
-            '8.5.12RC1': False, '8.5.12-dev': False, '9.0.0': False, '': False,
+            '8.3.36': False, '8.3.37': False, '8.3.38': True, '8.3.39': True,
+            '8.4.27': False, '8.4.28': False, '8.4.29': True, '8.4.30': True,
+            '8.5.12': False, '8.5.13': False, '8.5.14': True, '8.5.15': True,
+            '8.2.37': False, '8.1.99': False, '8.6.0': False, '8.6.1': False,
+            '8.5.14RC1': False, '8.5.14-dev': False, '9.0.0': False, '': False,
         }
         path = '/policy.php' if os.environ.get('KMP_TEST_PHP_IMAGE') else str(POLICY)
         script = ('$supportsPhpVersion = require $argv[1]; '
@@ -49,13 +49,13 @@ class PhpRuntimeTest(unittest.TestCase):
         path = '/policy.php' if os.environ.get('KMP_TEST_PHP_IMAGE') else str(POLICY)
         result = self.php(path)
         match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)', version.stdout)
-        minimums = {(8, 3): 36, (8, 4): 27, (8, 5): 12}
+        minimums = {(8, 3): 38, (8, 4): 29, (8, 5): 14}
         parts = tuple(map(int, match.groups())) if match else ()
         supported = bool(parts and parts[:2] in minimums
                          and parts[2] >= minimums[parts[:2]])
         if not supported:
             self.assertNotEqual(0, result.returncode)
-            self.assertIn('CVE-2026-109618', result.stderr)
+            self.assertIn('CVE-2026-151113', result.stderr)
         else:
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertIn(version.stdout, result.stdout)
@@ -65,8 +65,8 @@ class PhpRuntimeTest(unittest.TestCase):
         command = re.search(r"RUN php -r '([^']+)'", source)
         self.assertIsNotNone(command)
         script = command[1].replace('PHP_VERSION', '$argv[1]')
-        for version, expected in {'8.4.26': False, '8.4.27': True, '8.4.28': True,
-                                  '8.4.27RC1': False, '8.5.12': False}.items():
+        for version, expected in {'8.4.28': False, '8.4.29': True, '8.4.30': True,
+                                  '8.4.29RC1': False, '8.5.14': False}.items():
             with self.subTest(version=version):
                 result = self.php('-r', script, version)
                 self.assertEqual(expected, result.returncode == 0, result.stderr)

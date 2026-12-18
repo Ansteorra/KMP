@@ -29,7 +29,7 @@ RUN apt-get update && export DEBIAN_FRONTEND=noninteractive && \
     rm -rf /var/lib/apt/lists/*
 
 # Fail closed if the package repository has not shipped the critical PHP fixes.
-RUN php -r 'exit(preg_match("/^8[.]4[.][0-9]+$/D", PHP_VERSION) && version_compare(PHP_VERSION, "8.4.27", ">=") ? 0 : 1);'
+RUN php -r 'exit(preg_match("/^8[.]4[.][0-9]+$/D", PHP_VERSION) && version_compare(PHP_VERSION, "8.4.29", ">=") ? 0 : 1);'
 
 # Install PostgreSQL 16 from the PGDG repository to match Azure Database for
 # PostgreSQL Flexible Server (deploy/azure/main.bicep pins version '16'). Both

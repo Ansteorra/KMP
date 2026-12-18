@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e1aa160f1a1b98c3450ee96a35b2ded",
+    "content-hash": "22d83318c10e690a0ddecdb22ee1e707",
     "packages": [
         {
             "name": "admad/cakephp-glide",
@@ -10939,7 +10939,7 @@
     },
     "platform-dev": {},
     "platform-overrides": {
-        "php": "8.3.36"
+        "php": "8.3.38"
     },
     "plugin-api-version": "2.9.0"
 }
