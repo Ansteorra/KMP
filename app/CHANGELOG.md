@@ -3,8 +3,14 @@
 Stay up to date with the latest features, improvements, and announcements for the Kingdom Management Portal.
 
 <!-- CHANGELOG_SYNC_MARKER: This line is used by the sync-changelog prompt to track the last synced commit -->
-<!-- LAST_SYNCED_COMMIT: 9d0161d47724977d1009e31965dca7a5a6451b2c -->
-<!-- LAST_SYNCED_DATE: 2026-12-17 -->
+<!-- LAST_SYNCED_COMMIT: 74f814db7db036c57c1212e837d19104df95958d -->
+<!-- LAST_SYNCED_DATE: 2026-12-18 -->
+
+## KMP 1.5.21 — December 18, 2026
+
+### Training Kingdom
+
+- Platform administrators can now choose **Mailpit API (test inbox only)** for an existing training kingdom. Practice messages and attachments go to the test inbox over HTTPS. If Mailpit cannot confirm delivery, KMP reports the failure and does not retry through the live mail server.
 
 ## KMP 1.5.20 — December 17, 2026
 
