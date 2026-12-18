@@ -70,6 +70,10 @@ return [
                 'connectionString' => env('AZURE_COMMUNICATION_CONNECTION_STRING'),
                 'apiVersion' => env('AZURE_COMMUNICATION_API_VERSION', '2023-03-31'),
             ],
+            'mailpit' => [
+                'className' => \App\Mailer\Transport\MailpitApiTransport::class,
+                'password' => env('MAILPIT_API_PASSWORD'),
+            ],
             'sendgrid' => [
                 'className' => \App\Mailer\Transport\SendGridApiTransport::class,
                 'apiKey' => env('EMAIL_API_KEY'),

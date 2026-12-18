@@ -35,8 +35,14 @@ Only exact tenant-local mail names are accepted (optionally prefixed by `secret:
 | SendGrid | `email-api-key`, `sendgrid-key`, `email.sendgrid.api_key` |
 | Resend | `email-api-key`, `resend-key`, `email.resend.api_key` |
 | Azure Communication Services | `acs-connection`, `email.azure.connection_string` |
+| Mailpit API | `mailpit-password` (required, send-only) |
 
-API endpoints are blank (provider default) or exactly the provider's mail URL:
+Mailpit captures practice mail in a shared test inbox. Only the deployment
+sets its HTTPS Send API URL and username. A stored endpoint override, missing
+credential or unconfirmed send blocks delivery. Select this mode only after
+onboarding. See the [Mailpit runbook](../../deploy/azure/mailpit.md).
+
+SendGrid and Resend endpoints are blank (provider default) or exactly the provider's mail URL:
 `https://api.sendgrid.com/v3/mail/send`, `https://api.eu.sendgrid.com/v3/mail/send`, or
 `https://api.resend.com/emails`. Cross-provider endpoints, custom hosts, query strings,
 raw environment references, platform credentials, and other tenants' names are rejected

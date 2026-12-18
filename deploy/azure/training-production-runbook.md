@@ -137,9 +137,10 @@ page.
 
 ## 5. Point the tenant's email at Mailpit
 
-Do this **before** the first reset. Training runs production's workflows and
-settings, which name real officers; without its own SMTP setting the tenant
-uses production's mail server and practice mail reaches real people.
+Do this **before** the first reset. Training runs workflows that name real
+officers. Without a tenant-specific capture provider, practice messages can
+reach real people. For the HTTPS option, follow the [Mailpit API guide](mailpit.md)
+instead of configuring SMTP below.
 
 1. Keep training email **Disabled** until the sink is ready. Configure
    [Mailpit SMTP](https://mailpit.axllent.org/docs/configuration/smtp/) with a

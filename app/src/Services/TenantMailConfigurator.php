@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\KMP\TenantMetadata;
 use App\Mailer\Transport\AzureCommunicationTransport;
+use App\Mailer\Transport\MailpitApiTransport;
 use App\Mailer\Transport\RejectedTenantMailTransport;
 use App\Mailer\Transport\ResendApiTransport;
 use App\Mailer\Transport\SendGridApiTransport;
@@ -108,6 +109,10 @@ class TenantMailConfigurator
             '', 'default' => null,
             'disabled' => ['className' => 'Debug'],
             'smtp' => $this->smtpConfig($tenant, $email),
+            'mailpit' => [
+                'className' => MailpitApiTransport::class,
+                'password' => $this->resolveSecret($tenant, (string)$email['api_secret_ref']),
+            ],
             'azure' => $this->azureConfig($tenant, $email),
             'sendgrid', 'resend' => $this->apiConfig($tenant, $email, $mode),
             default => $this->unknownMode($tenant, $mode),

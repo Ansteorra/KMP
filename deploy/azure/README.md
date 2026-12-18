@@ -548,6 +548,13 @@ The script creates separate `kmp-poc-github-oidc` and
 the `production` environment, accepts `v*` release tags, and requires the
 configured reviewer.
 
+## Mailpit capture over HTTPS
+
+The [standalone Mailpit deployment and cutover guide](mailpit.md) covers
+the optional HTTPS Send API for POC or an existing training tenant. It can
+run alongside the SMTP inbox. For API capture, follow that guide in place
+of the SMTP configuration in step 3 below.
+
 ## Training tenant
 
 The training tenant is a disposable practice kingdom for new Crowns and

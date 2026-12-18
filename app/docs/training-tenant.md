@@ -177,12 +177,12 @@ Personas keep the development seed's demo sign-in addresses (`@ampdemo.com`,
 `@example.test`, and the seed administrator). Contact details are fictional, and
 phone numbers are in the reserved 555-01xx range.
 
-The training tenant's email is an ordinary tenant SMTP setting pointed at
-Mailpit, so practice mail can be read there and never reaches real people.
-Training runs production's workflows and settings, which name real officers.
-Set this before the first reset: without it the tenant uses the platform's mail
-server and practice mail reaches real people.
-Use a dedicated Mailpit account with STARTTLS or implicit TLS. Import the
-password into the database secret store under `tenant.<slug>.smtp-password`.
-Keep tenant mail disabled until the secure listener and account are ready.
-See the [training runbook](../../deploy/azure/training-production-runbook.md#5-point-the-tenants-email-at-mailpit).
+Configure the training tenant to capture mail in Mailpit before the first
+reset. Training runs workflows that name real officers. Inheriting the
+platform mail server could send practice mail to real people.
+
+Use [authenticated SMTP](../../deploy/azure/training-production-runbook.md#5-point-the-tenants-email-at-mailpit)
+with STARTTLS or implicit TLS and `tenant.<slug>.smtp-password`, or the
+[Mailpit HTTPS API](../../deploy/azure/mailpit.md) with `tenant.<slug>.mailpit-password`.
+Store the dedicated send password under the matching tenant secret reference.
+Keep tenant mail disabled until capture is ready. Verify capture before allowing practice.

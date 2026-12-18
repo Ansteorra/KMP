@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Services;
 
 use App\KMP\TenantMetadata;
 use App\Mailer\Transport\AzureCommunicationTransport;
+use App\Mailer\Transport\MailpitApiTransport;
 use App\Mailer\Transport\RejectedTenantMailTransport;
 use App\Mailer\Transport\ResendApiTransport;
 use App\Mailer\Transport\SendGridApiTransport;
@@ -287,6 +288,42 @@ class TenantMailConfiguratorTest extends TestCase
         $this->assertSame('sg-key', $config['apiKey']);
         $this->assertSame('https://api.eu.sendgrid.com/v3/mail/send', $config['endpoint']);
         $restore();
+    }
+
+    public function testMailpitUsesOnlyTheTenantSendSecretAndRestoresTheDefault(): void
+    {
+        $before = TransportFactory::getConfig('default');
+        $restore = $this->configurator(['tenant.demo.mailpit-password' => 'send-only'])->apply($this->tenant([
+            'mode' => 'mailpit',
+            'api_secret_ref' => 'db://tenant.demo.mailpit-password',
+        ]));
+        try {
+            $this->assertSame([
+                'className' => MailpitApiTransport::class,
+                'password' => 'send-only',
+            ], TransportFactory::getConfig('default'));
+        } finally {
+            $restore();
+        }
+        $this->assertSame($before, TransportFactory::getConfig('default'));
+    }
+
+    public function testMailpitRejectsOtherSecretsAndDestinations(): void
+    {
+        $cases = [
+            [],
+            ['api_secret_ref' => 'tenant.other.mailpit-password'],
+            ['api_secret_ref' => 'tenant.demo.smtp-password'],
+            ['api_secret_ref' => 'tenant.demo.mailpit-password', 'endpoint_url' => 'https://example.test/api/v1/send'],
+        ];
+        foreach ($cases as $case) {
+            $restore = $this->configurator()->apply($this->tenant(['mode' => 'mailpit'] + $case));
+            try {
+                $this->assertInstanceOf(RejectedTenantMailTransport::class, TransportFactory::get('default'));
+            } finally {
+                $restore();
+            }
+        }
     }
 
     public function testResendModeUsesResendTransport(): void

@@ -52,6 +52,7 @@ declare(strict_types=1);
                 <li><?= __('Disabled — the tenant sends no mail: messages are accepted and discarded. Not allowed while onboarding a new tenant, because the initial super user claims access by email.') ?></li>
                 <li><?= __('Azure Communication Services — uses the ACS connection string secret reference, plus an optional API version override.') ?></li>
                 <li><?= __('SMTP — uses host, port (1-65535), optional username, an SMTP password secret reference, and the TLS toggle.') ?></li>
+                <li><?= __('Mailpit API captures test messages in the shared platform inbox. Recipients do not receive them. Use the tenant mailpit-password reference and keep inbox credentials separate.') ?></li>
                 <li><?= __('SendGrid / Resend — uses the tenant API key secret reference. Leave the endpoint blank for the provider default, or use the official global/EU SendGrid mail endpoint or Resend mail endpoint.') ?></li>
             </ul>
             <p>

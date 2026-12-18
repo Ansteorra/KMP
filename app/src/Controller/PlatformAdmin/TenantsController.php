@@ -82,6 +82,11 @@ class TenantsController extends PlatformAdminAppController
                     // Recorded only when the tenant is created; a first training rebuild requires it.
                     $newConfig['training'] = ['provisioned' => true];
                 }
+                if (($newConfig['email']['mode'] ?? 'default') === 'mailpit') {
+                    throw new InvalidArgumentException(
+                        'Choose Mailpit after onboarding so the first administrator can receive the invitation.',
+                    );
+                }
                 if (($newConfig['email']['mode'] ?? 'default') === 'disabled') {
                     throw new InvalidArgumentException(
                         'Email delivery cannot be disabled while onboarding the initial tenant super user.',
