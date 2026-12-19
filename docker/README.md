@@ -75,30 +75,28 @@ check immediately after building its image.
 
 ## PHP security updates
 
-The October 21, 2026 PHP releases fix
-[CVE-2026-109618](https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w)
-and [CVE-2026-109619](https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp).
-KMP container builds require at least PHP 8.3.36, 8.4.27, or 8.5.12 within the
-corresponding supported branch. Older PHP 8.5 releases fail even though their
-version number is higher than PHP 8.4.27. Prereleases and unreviewed minor
-branches fail. See the [PHP advisory](https://www.php.net/archive/2026.php#2026-10-21-5).
-`app/composer.json` sets `config.platform.php` to the 8.3 floor, so the
-lockfile and Dependabot updates stay installable on every supported branch.
-Raise it only when the version policy drops PHP 8.3.
+The [December 17, 2026 PHP security release](https://www.php.net/ChangeLog-8.php#8.5.14)
+fixes two critical Apache module vulnerabilities,
+[CVE-2026-151113](https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q)
+and [CVE-2026-150630](https://github.com/php/php-src/security/advisories/GHSA-q3c8-9r63-7m6r),
+among other issues. KMP container builds require at least PHP 8.3.38, 8.4.29,
+or 8.5.14 within the corresponding supported branch. Prereleases and unreviewed
+minor branches fail. Keep `config.platform.php` in `app/composer.json` at the
+8.3 security minimum so dependency updates work on every supported branch.
 
 Update the matching PHP tag and registry-verified manifest digest in both
 `Dockerfile.base` and `Dockerfile.prod`. Rebuilding a digest-pinned image or
 upgrading Debian packages does not update PHP compiled into the official image.
 The local-development image also checks the actual interpreter before installing
-dependencies. The devcontainer package build requires PHP 8.4.27 or later in 8.4.
+dependencies. The devcontainer package build requires PHP 8.4.29 or later in 8.4.
 CI and production builds check prebuilt base overrides as well as the default base.
 
-The production/base pins select the official PHP 8.5.13 Apache/Trixie manifest
-`sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1`,
+The production/base pins select the official PHP 8.5.14 Apache/Trixie manifest
+`sha256:52245f6a7419677c7564380cd0ea12910198550b8bf041de9726ab13aabac570`,
 verified to include Linux AMD64 and ARM64 images. Replace both pins together
-when refreshing this runtime; never substitute an unverified digest or bypass
-the version check. The local Bookworm tag may remain affected until its publisher
-refreshes it.
+when refreshing this runtime. Refresh the shared browser-test base with the
+`Build KMP Base Image` workflow when its PHP version falls below the new
+minimum. Keep the version check enabled in every build.
 
 For local development, `Dockerfile.app` accepts a `PHP_IMAGE` build argument.
 Use it with a verified patched Apache/Bookworm image when rebuilding before the

@@ -11,7 +11,7 @@ to create and publish an environment, then use it from web, mobile, or desktop.
 Connect GitHub and select the KMP repository in **Work in > Cloud > Create
 environment**. During the setup conversation, request these prerequisites:
 
-- PHP **8.4.27 or later in the 8.4 series**, Composer 2, and extensions `apcu`,
+- PHP **8.4.29 or later in the 8.4 series**, Composer 2, and extensions `apcu`,
   `bcmath`, `curl`, `dom`, `gd`, `grpc`, `intl`, `mbstring`, `pdo_pgsql`,
   `pdo_sqlite`, `sodium`, `xml`, `xmlwriter`, `yaml`, and `zip`. Composer checks
   the complete locked requirements too. SQLite is only for DebugKit metadata;

@@ -147,12 +147,13 @@ declare(strict_types=1);
                     'type' => 'select',
                     'label' => __('Email mode'),
                     'value' => $formData['email_mode'],
-                    'disabled' => $isEdit ? [] : ['disabled'],
+                    'disabled' => $isEdit ? [] : ['disabled', 'mailpit'],
                     'options' => [
                         'default' => __('Platform default'),
                         'disabled' => __('Disabled'),
                         'azure' => __('Azure Communication Services'),
                         'smtp' => __('SMTP'),
+                        'mailpit' => __('Mailpit API (test inbox only)'),
                         'sendgrid' => __('SendGrid'),
                         'resend' => __('Resend'),
                     ],
@@ -193,8 +194,9 @@ declare(strict_types=1);
             </div>
             <div class="col-12 col-lg-4">
                 <?= $this->Form->control('email_api_secret_ref', [
-                    'label' => __('SendGrid/Resend API key secret reference'),
+                    'label' => __('API credential secret reference'),
                     'value' => $formData['email_api_secret_ref'],
+                    'help' => __('Use the tenant API key reference for SendGrid or Resend. For Mailpit, use the tenant send password reference (for example, tenant.training.mailpit-password). Never paste a password or key.'),
                 ]) ?>
             </div>
             <div class="col-12 col-lg-3">

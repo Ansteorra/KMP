@@ -548,6 +548,15 @@ The script creates separate `kmp-poc-github-oidc` and
 the `production` environment, accepts `v*` release tags, and requires the
 configured reviewer.
 
+## Mailpit capture over HTTPS
+
+The [standalone Mailpit deployment and cutover guide](mailpit.md) covers
+the optional HTTPS Send API for POC or an existing training tenant. It can
+run alongside the SMTP inbox. For API capture, follow that guide in place
+of the SMTP configuration in step 3 below. Retain the
+[Mailpit deployment inputs](mailpit.md#keep-capture-on-infrastructure-updates)
+for every full infrastructure deployment, including updates to existing jobs.
+
 ## Training tenant
 
 The training tenant is a disposable practice kingdom for new Crowns and
@@ -591,26 +600,10 @@ One-time setup:
    select **SMTP**. Use the Mailpit host, port, username, matching TLS settings
    and the reference `tenant.<slug>.smtp-password`. Rotate any credentials
    previously shared across environments or used over plaintext.
-   For a new tenant, add its password as a temporary `training-mailpit-password`
-   secret on the provision job (POC uses `<prefix>-migrate`). Keep the
-   environment's `email-smtp-password` separate. Copy the job template to
-   preserve its environment, map the temporary secret to
-   `KMP_SECRET_TENANT_<SLUG>_SMTP_PASSWORD` and remove it after the import.
-
-   ```bash
-   az containerapp job show -g <rg> -n <job> -o json | jq '
-     .properties.template
-     | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
-     | .containers[0].env += [{name: "KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD",
-                               secretRef: "training-mailpit-password"}]
-     | {containers: [.containers[] | {image, name, command, args, env, resources}
-         | with_entries(select(.value != null))]}' > template.json
-   az containerapp job start -g <rg> -n <job> --yaml template.json
-   ```
-
-   The log should report `1 imported`. The import only fills a missing secret,
-   so it cannot change a password that is already stored. Mail that failed
-   before the import is not resent.
+   Follow the [training mail import procedure](./training-production-runbook.md#import-the-training-mail-password)
+   with `MAILPIT_MODE=smtp` and the environment's admin job. It uses a
+   temporary Key Vault reference and fills missing secrets only. Verify
+   capture with a new synthetic message before enabling practice.
 4. Create a `training` GitHub environment limited to `main`, preferably with a
    required reviewer: its identity can start the provision job, which has
    administrative database access. Add variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,

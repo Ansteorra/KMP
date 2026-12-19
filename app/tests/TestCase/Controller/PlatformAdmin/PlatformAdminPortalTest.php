@@ -470,6 +470,25 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $this->assertSame(0, $tenantCount);
     }
 
+    public function testTenantCreationRejectsMailpitForTheInvitation(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $this->post('http://platform.kmp.localhost/platform-admin/tenants/add', [
+            'slug' => 'newkingdom',
+            'display_name' => 'New Kingdom',
+            'status' => 'provisioning',
+            'region' => 'us',
+            'primary_host' => 'newkingdom.test',
+            'initial_super_user_email' => 'superuser@newkingdom.test',
+            'db_server' => 'db.internal',
+            'email_mode' => 'mailpit',
+            'email_api_secret_ref' => 'tenant.newkingdom.mailpit-password',
+        ]);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Choose Mailpit after onboarding');
+    }
+
     public function testTenantCreationRejectsDisabledEmailDelivery(): void
     {
         $this->enablePortal();
@@ -1091,6 +1110,40 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         $this->assertSame('tenant-1', $audit['tenant_id']);
     }
 
+    public function testMailpitModeSavesOnlyTheApprovedReferenceAndKeepsTraining(): void
+    {
+        $this->enablePortal();
+        $this->loginAsPlatformAdmin();
+        $this->platform()->update(
+            'tenants',
+            ['tenant_config' => json_encode(['training' => ['enabled' => true]])],
+            ['slug' => 'example'],
+        );
+        $url = 'http://platform.kmp.localhost/platform-admin/tenants/example/config';
+        $this->get($url);
+        $this->assertResponseContains('Mailpit API (test inbox only)');
+        $this->assertResponseContains('API credential secret reference');
+        $this->assertResponseContains('tenant.training.mailpit-password');
+        $this->loginAsPlatformAdmin();
+        $this->post($url, [
+            'email_mode' => 'mailpit',
+            'email_api_secret_ref' => 'tenant.example.mailpit-password',
+            'email_endpoint_url' => 'https://api.resend.com/emails',
+            'email_smtp_password_secret_ref' => 'tenant.example.smtp-password',
+            'confirmation' => 'EMAIL example',
+            'reason' => 'Use the training inbox for practice messages.',
+            'totp' => $this->totpCode(),
+        ]);
+        $this->assertRedirectContains('/platform-admin/tenants/example');
+        $row = $this->platform()->execute('SELECT tenant_config FROM tenants WHERE slug = ?', ['example']);
+        $config = json_decode((string)$row->fetchColumn(0), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertTrue($config['training']['enabled']);
+        $this->assertSame([
+            'api_secret_ref' => 'tenant.example.mailpit-password',
+            'mode' => 'mailpit',
+        ], $config['email']);
+    }
+
     public function testTenantConfigEditRequiresPlatformAdminSession(): void
     {
         $this->enablePortal();
@@ -1391,7 +1444,7 @@ class PlatformAdminPortalTest extends HttpIntegrationTestCase
         ]);
 
         $this->assertResponseOk();
-        $this->assertResponseContains('Email mode must be default, disabled, azure, smtp, resend, or sendgrid.');
+        $this->assertResponseContains('Email mode must be default, disabled, azure, smtp, resend, sendgrid, or mailpit.');
     }
 
     public function testTenantConfigRejectsUnknownFields(): void

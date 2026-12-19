@@ -137,9 +137,10 @@ page.
 
 ## 5. Point the tenant's email at Mailpit
 
-Do this **before** the first reset. Training runs production's workflows and
-settings, which name real officers; without its own SMTP setting the tenant
-uses production's mail server and practice mail reaches real people.
+Do this **before** the first reset. Training runs workflows that name real
+officers. Without a tenant-specific capture provider, practice messages can
+reach real people. For the HTTPS option, follow the [Mailpit API guide](mailpit.md)
+instead of configuring SMTP below.
 
 1. Keep training email **Disabled** until the sink is ready. Configure
    [Mailpit SMTP](https://mailpit.axllent.org/docs/configuration/smtp/) with a
@@ -160,37 +161,76 @@ uses production's mail server and practice mail reaches real people.
    Verify the certificate chain and hostname from the sending network.
    A port number alone does not enable TLS. KMP rejects a plaintext tenant
    password configuration before looking up the secret.
-3. Copy the Mailpit password into the database secret store once. On
-   production, `email-smtp-password` is **production's real SMTP password**:
-   never put the Mailpit password under that name, and never map that secret to
-   the training reference. Use a temporary secret on the provision job instead:
+3. Import the dedicated SMTP password using the procedure below with
+   `MAILPIT_MODE=smtp`.
 
-   ```bash
-   read -rs MAILPIT_SMTP_PASSWORD
-   az containerapp job secret set -g kmp-production-rg -n kmpprod-provision \
-     --secrets "training-mailpit-password=$MAILPIT_SMTP_PASSWORD"
-   unset MAILPIT_SMTP_PASSWORD
+### Import the training mail password
 
-   az containerapp job show -g kmp-production-rg -n kmpprod-provision -o json | jq '
-     .properties.template
-     | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
-     | .containers[0].env += [{name: "KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD",
-                               secretRef: "training-mailpit-password"}]
-     | {containers: [.containers[] | {image, name, command, args, env, resources}
-         | with_entries(select(.value != null))]}' > template.json
-   az containerapp job start -g kmp-production-rg -n kmpprod-provision --yaml template.json
-   ```
+Save the tenant's secret reference in Platform Admin first. The importer
+reads the saved references and only fills missing secrets. Keep practice
+paused until you verify capture.
 
-   Copying the job's template keeps its environment (`--args` and `--env-vars`
-   would replace it). When the execution succeeds, its log reports
-   `1 imported`. The import only fills a missing secret, so it cannot change a
-   stored password. Then remove the temporary secret:
+| `MAILPIT_MODE` | Saved reference for `training` | Key Vault secret contents |
+| --- | --- | --- |
+| `smtp` | `tenant.training.smtp-password` | Dedicated Mailpit SMTP password |
+| `mailpit` | `tenant.training.mailpit-password` | Password portion of the Mailpit Send API login |
 
-   ```bash
-   az containerapp job secret remove -g kmp-production-rg -n kmpprod-provision \
-     --secret-names training-mailpit-password
-   rm template.json
-   ```
+Use the Azure portal to store the selected password in a dedicated Key Vault
+secret readable by the admin job's managed identity. Never use the environment's
+`email-smtp-password` (production's real SMTP password) or the inbox reader
+credential. Keep passwords out of command arguments, templates and logs.
+
+Set these Bash variables before running the one-off import.
+
+- `RG` and `JOB` identify the target resource group and admin job. Production
+  uses `kmp-production-rg` and `kmpprod-provision`. POC uses its own group and
+  `<prefix>-migrate` job.
+- `MAILPIT_MODE` selects the row above. For another tenant slug, replace
+  `TRAINING` in the variable names below with the uppercase slug, replacing
+  hyphens with underscores.
+- `MAILPIT_SECRET_URI` is the versioned Key Vault secret identifier.
+  `JOB_IDENTITY_ID` is the resource ID of the job's user-assigned identity.
+
+```bash
+(
+  set -euo pipefail
+  case "${MAILPIT_MODE:?}" in
+    smtp)    import_var=KMP_SECRET_TENANT_TRAINING_SMTP_PASSWORD ;;
+    mailpit) import_var=KMP_SECRET_TENANT_TRAINING_MAILPIT_PASSWORD ;;
+    *) exit 1 ;;
+  esac
+  [[ "${MAILPIT_SECRET_URI:?}" == https://*.vault.azure.net/secrets/*/* ]] || exit 1
+  target=(-g "${RG:?}" -n "${JOB:?}")
+  workdir="$(mktemp -d)"
+  trap 'rm -f "$workdir/template.json"; rmdir "$workdir"' EXIT
+
+  az containerapp job show "${target[@]}" -o json | jq -e --arg name "$import_var" '
+    if any(.properties.configuration.secrets[]?; .name == "mailpit-import")
+    then error("mailpit-import already exists") else .properties.template end
+    | if any(.containers[0].env[]?; .name == $name)
+      then error("Import variable already exists") else . end
+    | .containers[0].args = ["bin/cake", "platform", "secrets", "import-env"]
+    | .containers[0].env += [{name: $name, secretRef: "mailpit-import"}]
+    | {containers: [.containers[] | {image, name, command, args, env, resources}
+        | with_entries(select(.value != null))]}' > "$workdir/template.json"
+  az containerapp job secret set "${target[@]}" -o none \
+    --secrets "mailpit-import=keyvaultref:${MAILPIT_SECRET_URI},identityref:${JOB_IDENTITY_ID:?}"
+  az containerapp job start "${target[@]}" --yaml "$workdir/template.json" --query name -o tsv
+)
+```
+
+The copied template preserves the job environment for this execution only.
+Wait for the named execution to finish and check its import counts. Expect
+`1 imported` for one new password. An existing secret is never overwritten.
+After the execution finishes, even on failure, remove the temporary job
+reference. Also remove it if creating the reference succeeded but starting
+the job failed. Leave the Key Vault secret in place.
+
+```bash
+az containerapp job secret remove -g "${RG:?}" -n "${JOB:?}" --secret-names mailpit-import
+```
+
+Send a synthetic message and confirm it appears in the intended inbox.
 
 ## 6. Create the `training` GitHub environment and its Azure identity
 

@@ -75,6 +75,7 @@ $this->assign('title', __('Tenant Config: {0}', $tenant['slug']));
                         'disabled' => __('Disabled'),
                         'azure' => __('Azure Communication Services'),
                         'smtp' => __('SMTP'),
+                        'mailpit' => __('Mailpit API (test inbox only)'),
                         'sendgrid' => __('SendGrid'),
                         'resend' => __('Resend'),
                     ],
@@ -104,9 +105,9 @@ $this->assign('title', __('Tenant Config: {0}', $tenant['slug']));
             </div>
             <div class="col-12 col-lg-6">
                 <?= $this->Form->control('email_api_secret_ref', [
-                    'label' => __('SendGrid or Resend API key secret reference'),
+                    'label' => __('API credential secret reference'),
                     'value' => $formData['email_api_secret_ref'],
-                    'help' => __('Reference/name only, never the secret value.'),
+                    'help' => __('Use the tenant API key reference for SendGrid or Resend. For Mailpit, use the tenant send password reference (for example, tenant.training.mailpit-password). Never paste a password or key.'),
                 ]) ?>
             </div>
             <div class="col-12 col-lg-6">

@@ -36,8 +36,8 @@ doctor() {
     for tool in php composer node npm git; do
         require_command "$tool"
     done
-    php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 4 && version_compare(PHP_VERSION, "8.4.27", ">=") ? 0 : 1);' \
-        || fail 'PHP 8.4.27 or later in the 8.4 series is required, matching CI.'
+    php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 4 && version_compare(PHP_VERSION, "8.4.29", ">=") ? 0 : 1);' \
+        || fail 'PHP 8.4.29 or later in the 8.4 series is required, matching CI.'
     node -e 'process.exit(Number(process.versions.node.split(".")[0]) === 24 ? 0 : 1)' \
         || fail 'Node.js 24 is required, matching CI.'
     # shellcheck disable=SC2016 # PHP variables must remain literal.

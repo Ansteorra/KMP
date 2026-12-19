@@ -13,6 +13,7 @@ final class TenantMailConfigGuard
         'sendgrid' => ['email-api-key', 'sendgrid-key', 'email.sendgrid.api_key'],
         'resend' => ['email-api-key', 'resend-key', 'email.resend.api_key'],
         'azure' => ['acs-connection', 'email.azure.connection_string'],
+        'mailpit' => ['mailpit-password'],
     ];
 
     private const API_ENDPOINTS = [
@@ -37,6 +38,14 @@ final class TenantMailConfigGuard
             default => 'api_secret_ref',
         };
         $reference = trim((string)($email[$field] ?? ''));
+        if ($mode === 'mailpit') {
+            if ($reference === '') {
+                throw new InvalidArgumentException('Mailpit requires a tenant send password reference.');
+            }
+            if (trim((string)($email['endpoint_url'] ?? '')) !== '') {
+                throw new InvalidArgumentException('Only the platform can configure the Mailpit endpoint.');
+            }
+        }
         if ($reference !== '') {
             foreach (['secret://', 'db://'] as $scheme) {
                 if (str_starts_with($reference, $scheme)) {

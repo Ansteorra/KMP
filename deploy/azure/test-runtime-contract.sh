@@ -33,6 +33,35 @@ assert_contains "$bicep" "{ name: 'KMP_PROXY_MODE', value: 'azure-container-apps
 assert_contains "$here/main.json" "createObject('name', 'KMP_PROXY_MODE', 'value', 'azure-container-apps')"
 assert_contains "$here/update-web-runtime.sh" '{"name": "KMP_PROXY_MODE", "value": "azure-container-apps"}'
 assert_contains "$here/cutover-unified-worker.sh" '{"name": "KMP_PROXY_MODE", "value": "azure-container-apps"}'
+# Shared web and job settings must survive a full deployment. Tenant-only
+# capture keeps SMTP and must never attach the global Mailpit password.
+assert_contains "$here/bootstrap.sh" 'emailDriver="${EMAIL_DRIVER:-smtp}"'
+assert_contains "$here/bootstrap.sh" 'mailpitApiUrl="${MAILPIT_API_URL:-}"'
+assert_contains "$here/bootstrap.sh" 'mailpitApiUsername="${MAILPIT_API_USERNAME:-capture}"'
+for params in "$here/production.bicepparam" "$here/staging.bicepparam"; do
+    assert_contains "$params" "param mailpitApiUrl = readEnvironmentVariable('MAILPIT_API_URL', '')"
+    assert_contains "$params" "param mailpitApiUsername = readEnvironmentVariable('MAILPIT_API_USERNAME', 'capture')"
+done
+assert_contains "$here/production.bicepparam" "param emailDriver = 'smtp'"
+assert_contains "$here/staging.bicepparam" "param emailDriver = readEnvironmentVariable('EMAIL_DRIVER', 'smtp')"
+assert_contains "$bicep" "param emailDriver string = 'smtp'"
+assert_contains "$bicep" "var mailpitDefault = emailDriver == 'mailpit'"
+assert_contains "$bicep" "{ name: 'EMAIL_DRIVER', value: effectiveEmailDriver }"
+assert_contains "$bicep" '], applicationInsightsEnv, mailpitEnv, mailpitDefault ? ['
+assert_contains "$bicep" "{ name: 'MAILPIT_API_PASSWORD', secretRef: 'mailpit-api-password' }"
+assert_contains "$bicep" 'var mailpitSecrets = mailpitDefault ? ['
+assert_contains "$bicep" "keyVaultUrl: uri(runtimeKv.properties.vaultUri, 'secrets/mailpit-api-password')"
+assert_contains "$bicep" '] : [], mailpitSecrets)'
+for env in webEnv jobEnvWorker administrativeEnv; do
+    assert_contains "$bicep" "var $env = concat(commonEnv,"
+done
+for setting in MAILPIT_API_URL MAILPIT_API_USERNAME; do
+    assert_contains "$bicep" "name: '$setting'"
+    assert_contains "$here/main.json" "createObject('name', '$setting', 'value',"
+done
+assert_contains "$here/main.json" "createObject('name', 'MAILPIT_API_PASSWORD', 'secretRef', 'mailpit-api-password')"
+assert_contains "$here/main.json" "'secrets/mailpit-api-password'"
+
 assert_contains "$bicep" "param queueWorkerCron string = '*/3 * * * *'"
 assert_contains "$bicep" 'param queueWorkerReplicaTimeoutSeconds int = 3600'
 assert_contains "$bicep" 'param enableScheduleHourlyJob bool = false'
