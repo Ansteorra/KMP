@@ -1,13 +1,13 @@
 # Reviewed, reproducible PHP/native runtime. Dependency pins are updated through PRs.
 # Keep both stages identical to the matching stages in Dockerfile.prod.
-FROM php:8.5.14-apache-trixie@sha256:52245f6a7419677c7564380cd0ea12910198550b8bf041de9726ab13aabac570 AS php-extensions
+FROM php:8.6.1-apache-trixie@sha256:2d32fba858407e43fb6693f2c90054dede2f4277c74380910c4482f4091491ac AS php-extensions
 COPY docker/verify-php-version.php /usr/local/bin/verify-kmp-php-version.php
 COPY --from=mlocati/php-extension-installer:latest@sha256:b6d3fa381b9ba5cf051117c1c601d6a523b590e534bf3d56eb4fbe352949c138 /usr/bin/install-php-extensions /usr/local/bin/
 COPY docker/build-php-extensions.sh /usr/local/bin/build-kmp-php-extensions
 ARG PHP_BUILD_JOBS=4
 RUN IPE_PROCESSOR_COUNT="${PHP_BUILD_JOBS}" sh /usr/local/bin/build-kmp-php-extensions
 
-FROM php:8.5.14-apache-trixie@sha256:52245f6a7419677c7564380cd0ea12910198550b8bf041de9726ab13aabac570 AS runtime-base
+FROM php:8.6.1-apache-trixie@sha256:2d32fba858407e43fb6693f2c90054dede2f4277c74380910c4482f4091491ac AS runtime-base
 COPY docker/verify-php-version.php /usr/local/bin/verify-kmp-php-version.php
 RUN php /usr/local/bin/verify-kmp-php-version.php
 COPY --from=php-extensions /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
