@@ -47,7 +47,7 @@ jobs:
           ref: ${{ github.event.inputs.ref || github.ref }}
 
       - name: Setup PHP 8.4
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4.29'
           extensions: mbstring, intl, pdo_pgsql, gd, apcu, redis, grpc, protobuf, yaml
@@ -186,7 +186,7 @@ jobs:
           ref: ${{ github.event.inputs.ref || github.ref }}
 
       - name: Setup PHP 8.4
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4.29'
           extensions: mbstring, intl, pdo_pgsql, gd, apcu, redis, grpc, protobuf, yaml
